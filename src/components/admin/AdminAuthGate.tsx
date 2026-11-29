@@ -412,6 +412,40 @@ export function AdminAuthGate() {
                     </div>
                   )}
 
+                  {!adminAuthStatus.backendAvailable && (
+                    <div className="space-y-3">
+                      <div
+                        role="status"
+                        className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 space-y-1.5 leading-relaxed"
+                      >
+                        <div className="font-semibold flex items-center gap-1.5">
+                          <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <span>Static Vite Hosting Detected</span>
+                        </div>
+                        <p>
+                          Sign in below with your authorized Google Admin account (
+                          <span className="font-mono">{adminAuthStatus.defaultEmail}</span>
+                          ). To enable password login and server-side Resend emails, deploy with the{' '}
+                          <strong>Express</strong> Node.js preset (Entry file:{' '}
+                          <span className="font-mono">server.ts</span>).
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleGoogleLogin}
+                        disabled={loadingGoogle}
+                        className="w-full py-3 px-4 rounded-xl bg-[#0B2559] hover:bg-[#123375] dark:bg-[#C8921F] dark:hover:bg-[#E0A82E] text-white dark:text-[#061229] text-sm font-semibold transition-colors disabled:opacity-60"
+                      >
+                        {loadingGoogle
+                          ? 'Connecting to Google Auth...'
+                          : 'Sign In with Google (Super Admin)'}
+                      </button>
+                    </div>
+                  )}
+
+                  {adminAuthStatus.backendAvailable && (
+                  <>
                   <form
                     onSubmit={handleCredentialsSubmit}
                     noValidate
@@ -590,6 +624,8 @@ export function AdminAuthGate() {
                       ? 'Connecting to Google Auth...'
                       : 'Sign In with Google (Firebase Cloud Sync)'}
                   </button>
+                  </>
+                  )}
                 </>
               )}
 

@@ -232,6 +232,7 @@ interface AdvisoryContextValue {
   adminSessionMode: 'none' | 'credentials' | 'firebase';
   adminAuthStatus: {
     loading: boolean;
+    backendAvailable: boolean;
     mode: 'env' | 'claimed' | 'unclaimed';
     configured: boolean;
     defaultEmail: string;
@@ -499,6 +500,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
   const [adminSessionExpiresAt, setAdminSessionExpiresAt] = useState<string | null>(null);
   const [adminAuthStatus, setAdminAuthStatus] = useState<{
     loading: boolean;
+    backendAvailable: boolean;
     mode: 'env' | 'claimed' | 'unclaimed';
     configured: boolean;
     defaultEmail: string;
@@ -506,6 +508,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     updatedAt: string | null;
   }>({
     loading: true,
+    backendAvailable: true,
     mode: 'unclaimed',
     configured: false,
     defaultEmail: 'nts2tech@gmail.com',
@@ -521,6 +524,24 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     return existing && existing.length >= 16 ? existing : '';
   });
 
+  const parseAdminApiJson = useCallback(async <T,>(res: Response): Promise<T> => {
+    const contentType = (res.headers.get('content-type') || '').toLowerCase();
+    const rawText = await res.text();
+    const trimmed = rawText.trim();
+    if (!contentType.includes('application/json') || trimmed.startsWith('<')) {
+      throw new Error(
+        'Backend API (/api/admin) is not running on static Vite hosting. Use "Sign In with Google" below, or deploy with the Express (server.ts) preset.'
+      );
+    }
+    try {
+      return JSON.parse(trimmed) as T;
+    } catch {
+      throw new Error(
+        'Server returned an unexpected response. Use "Sign In with Google" or verify Express backend deployment.'
+      );
+    }
+  }, []);
+
   const refreshAdminAuthStatus = useCallback(async () => {
     try {
       const res = await fetch('/api/admin/auth/status', {
@@ -528,15 +549,16 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         cache: 'no-store',
       });
       if (!res.ok) throw new Error('Unable to load admin auth status');
-      const data = (await res.json()) as {
+      const data = await parseAdminApiJson<{
         mode: 'env' | 'claimed' | 'unclaimed';
         configured: boolean;
         defaultEmail: string;
         canRotateInApp: boolean;
         updatedAt: string | null;
-      };
+      }>(res);
       setAdminAuthStatus({
         loading: false,
+        backendAvailable: true,
         mode: data.mode,
         configured: data.configured,
         defaultEmail: data.defaultEmail || 'nts2tech@gmail.com',
@@ -544,9 +566,13 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         updatedAt: data.updatedAt ?? null,
       });
     } catch {
-      setAdminAuthStatus((prev) => ({ ...prev, loading: false }));
+      setAdminAuthStatus((prev) => ({
+        ...prev,
+        loading: false,
+        backendAvailable: false,
+      }));
     }
-  }, []);
+  }, [parseAdminApiJson]);
 
   // Load admin auth status & lazily generate TOTP secret when visiting /admin
   useEffect(() => {
@@ -1108,13 +1134,13 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password, confirmPassword }),
         });
-        const data = (await res.json()) as {
+        const data = await parseAdminApiJson<{
           token?: string;
           email?: string;
           expiresAt?: string;
           canRotateInApp?: boolean;
           error?: string;
-        };
+        }>(res);
         if (!res.ok || !data.token || !data.email) {
           throw new Error(data.error || 'Could not activate admin credentials.');
         }
@@ -1126,6 +1152,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         setMfaVerified(!mfaEnabled);
         setAdminAuthStatus({
           loading: false,
+          backendAvailable: true,
           mode: 'claimed',
           configured: true,
           defaultEmail: data.email,
@@ -1140,7 +1167,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           'security'
         );
       },
-      [firebaseUser, mfaEnabled, appendAuditLog]
+      [firebaseUser, mfaEnabled, appendAuditLog, parseAdminApiJson]
     );
 
   const signInWithCredentials: AdvisoryContextValue['signInWithCredentials'] =
@@ -1151,14 +1178,14 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password }),
         });
-        const data = (await res.json()) as {
+        const data = await parseAdminApiJson<{
           token?: string;
           email?: string;
           expiresAt?: string;
           mode?: 'env' | 'claimed';
           canRotateInApp?: boolean;
           error?: string;
-        };
+        }>(res);
         if (!res.ok || !data.token || !data.email) {
           throw new Error(data.error || 'Invalid Admin ID or password.');
         }
@@ -1221,7 +1248,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
             confirmPassword: confirmPassword || undefined,
           }),
         });
-        const data = (await res.json()) as {
+        const data = await parseAdminApiJson<{
           token?: string;
           email?: string;
           expiresAt?: string;
@@ -1229,7 +1256,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           emailChanged?: boolean;
           passwordChanged?: boolean;
           error?: string;
-        };
+        }>(res);
         if (!res.ok || !data.token || !data.email) {
           throw new Error(data.error || 'Unable to update admin credentials.');
         }
@@ -1299,12 +1326,12 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: normalizedEmail }),
         });
-        const data = (await res.json()) as {
+        const data = await parseAdminApiJson<{
           ok?: boolean;
           message?: string;
           emailProviderConfigured?: boolean;
           error?: string;
-        };
+        }>(res);
         if (!res.ok) {
           throw new Error(
             data.error || 'Unable to process password reset request right now.'
@@ -1352,12 +1379,12 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
             confirmPassword,
           }),
         });
-        const data = (await res.json()) as {
+        const data = await parseAdminApiJson<{
           ok?: boolean;
           email?: string;
           message?: string;
           error?: string;
-        };
+        }>(res);
         if (!res.ok || !data.ok) {
           throw new Error(data.error || 'Invalid or expired password reset token.');
         }
@@ -1391,12 +1418,12 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ idToken, newPassword, confirmPassword }),
           });
-          const data = (await res.json()) as {
+          const data = await parseAdminApiJson<{
             ok?: boolean;
             email?: string;
             message?: string;
             error?: string;
-          };
+          }>(res);
           if (!res.ok || !data.ok) {
             throw new Error(
               data.error || 'Google account verification failed for password reset.'
@@ -1520,17 +1547,17 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           headers: { Authorization: authHeader },
         });
         if (!resp.ok) return null;
-        return (await resp.json()) as {
+        return await parseAdminApiJson<{
           configured: boolean;
           fromEmail: string;
           isCustomDomain: boolean;
           adminRecipient: string;
-        };
+        }>(resp);
       } catch {
         return null;
       }
     },
-    [resolveAdminAuthHeader]
+    [resolveAdminAuthHeader, parseAdminApiJson]
   );
 
   const sendTestAdminEmail: AdvisoryContextValue['sendTestAdminEmail'] = useCallback(
@@ -1546,13 +1573,13 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           Authorization: authHeader,
         },
       });
-      const payload = (await resp.json().catch(() => ({}))) as {
+      const payload = await parseAdminApiJson<{
         ok?: boolean;
         recipient?: string;
         usedFallbackSender?: boolean;
         message?: string;
         error?: string;
-      };
+      }>(resp);
       if (!resp.ok || !payload.ok) {
         throw new Error(
           payload.error || 'Could not send test email. Verify RESEND_API_KEY in Secrets.'
@@ -1565,7 +1592,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         message: payload.message || 'Test email delivered successfully.',
       };
     },
-    [resolveAdminAuthHeader, activeActorEmail]
+    [resolveAdminAuthHeader, activeActorEmail, parseAdminApiJson]
   );
 
   const dispatchServerLeadEmail = useCallback(

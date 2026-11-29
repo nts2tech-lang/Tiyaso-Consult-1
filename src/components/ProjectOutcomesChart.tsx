@@ -149,12 +149,15 @@ export function ProjectOutcomesChart() {
         }
       });
 
+    let rafId: number | null = null;
+    let labelTimerId: number | null = null;
+
     if (!isInView && !prefersReducedMotion) {
       mergedPaths.attr('d', (d) =>
         baseArc({ ...d, startAngle: 0, endAngle: 0 }) ?? ''
       );
     } else if (prefersReducedMotion) {
-      mergedPaths.interrupt().attr('d', (d) => {
+      mergedPaths.attr('d', (d) => {
         prevAnglesRef.current.set(d.data.key, {
           startAngle: d.startAngle,
           endAngle: d.endAngle,
@@ -165,38 +168,54 @@ export function ProjectOutcomesChart() {
       const hasPrev = prevAnglesRef.current.size > 0;
       const duration = hasPrev ? 520 : 760;
 
-      mergedPaths
-        .interrupt()
-        .transition()
-        .duration(duration)
-        .ease(d3.easeCubicOut)
-        .attrTween('d', (d) => {
-          const prev = prevAnglesRef.current.get(d.data.key) ?? {
-            startAngle: 0,
-            endAngle: 0,
-          };
-          const interpolateStart = d3.interpolateNumber(
-            prev.startAngle,
-            d.startAngle
-          );
-          const interpolateEnd = d3.interpolateNumber(prev.endAngle, d.endAngle);
+      const tweens = new Map<
+        ProjectOutcomeKey,
+        {
+          start: (t: number) => number;
+          end: (t: number) => number;
+        }
+      >();
+      for (const d of arcs) {
+        const prev = prevAnglesRef.current.get(d.data.key) ?? {
+          startAngle: 0,
+          endAngle: 0,
+        };
+        tweens.set(d.data.key, {
+          start: d3.interpolateNumber(prev.startAngle, d.startAngle),
+          end: d3.interpolateNumber(prev.endAngle, d.endAngle),
+        });
+      }
 
-          return (t: number) => {
-            const nextStart = interpolateStart(t);
-            const nextEnd = interpolateEnd(t);
-            prevAnglesRef.current.set(d.data.key, {
+      const startTime = performance.now();
+      const step = (now: number) => {
+        const rawProgress = Math.min(1, (now - startTime) / duration);
+        const eased = d3.easeCubicOut(rawProgress);
+
+        mergedPaths.attr('d', (d) => {
+          const tween = tweens.get(d.data.key);
+          const nextStart = tween ? tween.start(eased) : d.startAngle;
+          const nextEnd = tween ? tween.end(eased) : d.endAngle;
+          prevAnglesRef.current.set(d.data.key, {
+            startAngle: nextStart,
+            endAngle: nextEnd,
+          });
+          return (
+            baseArc({
+              ...d,
               startAngle: nextStart,
               endAngle: nextEnd,
-            });
-            return (
-              baseArc({
-                ...d,
-                startAngle: nextStart,
-                endAngle: nextEnd,
-              }) ?? ''
-            );
-          };
+            }) ?? ''
+          );
         });
+
+        if (rawProgress < 1) {
+          rafId = window.requestAnimationFrame(step);
+        } else {
+          rafId = null;
+        }
+      };
+
+      rafId = window.requestAnimationFrame(step);
     }
 
     // Percentage labels inside sufficiently wide arcs
@@ -218,7 +237,8 @@ export function ProjectOutcomesChart() {
             .style('font-family', 'ui-monospace, SFMono-Regular, Menlo, monospace')
             .style('font-size', '11px')
             .style('font-weight', '600')
-            .style('font-variant-numeric', 'tabular-nums'),
+            .style('font-variant-numeric', 'tabular-nums')
+            .style('transition', 'opacity 300ms ease'),
         (update) => update,
         (exit) => exit.remove()
       )
@@ -232,25 +252,27 @@ export function ProjectOutcomesChart() {
       );
 
     if (!isInView && !prefersReducedMotion) {
-      mergedLabels.attr('opacity', 0);
+      mergedLabels.style('opacity', '0');
     } else if (prefersReducedMotion) {
       mergedLabels
-        .interrupt()
         .attr('transform', (d) => `translate(${labelArc.centroid(d)})`)
-        .attr('opacity', 1);
+        .style('opacity', '1');
     } else {
       mergedLabels
-        .interrupt()
         .attr('transform', (d) => `translate(${labelArc.centroid(d)})`)
-        .attr('opacity', 0)
-        .transition()
-        .delay(220)
-        .duration(300)
-        .attr('opacity', 1);
+        .style('opacity', '0');
+      labelTimerId = window.setTimeout(() => {
+        mergedLabels.style('opacity', '1');
+      }, 220);
     }
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (labelTimerId !== null) window.clearTimeout(labelTimerId);
+    };
   }, [dataset, darkMode, isInView, prefersReducedMotion]);
 
-  // Separate lightweight hover/selection emphasis transition (compositor scale + opacity, never conflicts with arc d-tween)
+  // Lightweight GPU-composited hover/selection emphasis (never relies on d3-transition prototype patching)
   useEffect(() => {
     const svgEl = svgRef.current;
     if (!svgEl || (!isInView && !prefersReducedMotion)) return;
@@ -261,17 +283,18 @@ export function ProjectOutcomesChart() {
       d3.PieArcDatum<ProjectOutcomeItem>
     >('path.outcome-slice');
 
-    const transitionDuration = prefersReducedMotion ? 0 : 180;
+    const transitionCss = prefersReducedMotion
+      ? 'none'
+      : 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease';
 
     paths
-      .transition('hover-emphasis')
-      .duration(transitionDuration)
-      .ease(d3.easeCubicOut)
-      .attr('transform', (d) =>
+      .style('transition', transitionCss)
+      .style('transform-origin', '0px 0px')
+      .style('transform', (d) =>
         activeKey === d.data.key ? 'scale(1.05)' : 'scale(1)'
       )
-      .attr('opacity', (d) =>
-        activeKey && activeKey !== d.data.key ? 0.52 : 1
+      .style('opacity', (d) =>
+        activeKey && activeKey !== d.data.key ? '0.52' : '1'
       );
   }, [activeKey, isInView, prefersReducedMotion]);
 
