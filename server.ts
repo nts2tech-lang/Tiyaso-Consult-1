@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import { z } from 'zod';
 import {
   DEFAULT_ADMIN_EMAIL,
   adminForgotPasswordSchema,
@@ -167,40 +168,205 @@ function hashResetToken(token: string): string {
   return crypto.createHash('sha256').update(token.trim()).digest('hex');
 }
 
-async function dispatchResetTokenEmail(recipientEmail: string, resetToken: string): Promise<boolean> {
-  const apiKey = (process.env.RESEND_API_KEY || '').trim();
-  if (!apiKey) return false;
-  const fromEmail =
-    (process.env.ADMIN_RESET_FROM_EMAIL || '').trim() ||
-    'TiyaSo Security <onboarding@resend.dev>';
+const RESEND_API_URL = 'https://api.resend.com/emails';
+const RESEND_DEFAULT_FROM = 'TiyaSo Advisory <no-reply@tiyaso.com>';
+const RESEND_SANDBOX_FROM = 'TiyaSo Advisory <onboarding@resend.dev>';
+const MAX_LEAD_EMAILS_PER_WINDOW = 10;
 
-  try {
-    const resp = await fetch('https://api.resend.com/emails', {
+const leadEmailNotificationSchema = z.object({
+  template: z.enum([
+    'appointment_confirmation',
+    'contact_acknowledgement',
+    'csr_donor_acknowledgement',
+    'package_enquiry_acknowledgement',
+    'newsletter_welcome',
+  ]),
+  referenceCode: z.string().trim().min(2).max(60),
+  clientName: z.string().trim().min(2).max(120),
+  clientEmail: z.string().trim().email().max(160),
+  phone: z.string().trim().max(32).optional().default(''),
+  vertical: z.string().trim().max(80).optional().default('general'),
+  subject: z.string().trim().min(2).max(180),
+  summary: z.string().trim().min(5).max(2500),
+});
+
+function escapeEmailHtml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getResendEmailConfig(): {
+  configured: boolean;
+  fromEmail: string;
+  isCustomDomain: boolean;
+} {
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  const configuredFrom = (process.env.ADMIN_RESET_FROM_EMAIL || '').trim();
+  const fromEmail = configuredFrom || RESEND_DEFAULT_FROM;
+  const isCustomDomain = !fromEmail.toLowerCase().includes('onboarding@resend.dev');
+  return {
+    configured: Boolean(apiKey),
+    fromEmail,
+    isCustomDomain,
+  };
+}
+
+async function sendResendEmail(params: {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  replyTo?: string;
+  allowSandboxFallback?: boolean;
+}): Promise<{ ok: boolean; id?: string; usedFallbackSender?: boolean; error?: string }> {
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  if (!apiKey) {
+    return { ok: false, error: 'RESEND_API_KEY is not configured in server Secrets.' };
+  }
+
+  const { fromEmail, isCustomDomain } = getResendEmailConfig();
+
+  const attemptSend = async (sender: string) => {
+    const resp = await fetch(RESEND_API_URL, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: fromEmail,
-        to: [recipientEmail],
-        subject: 'TiyaSo Admin Console — Password Reset Verification Token',
-        text: [
-          'A password reset was requested for your TiyaSo Advisory Consultation Super Admin account.',
-          '',
-          `Single-Use Verification Token: ${resetToken}`,
-          '',
-          'This token expires in 15 minutes and can only be used once.',
-          'Return to /admin, open "Forgot password?" -> "Enter Reset Token", paste the token above, and choose a strong new password.',
-          '',
-          'If you did not request this reset, you can safely ignore this message.',
-        ].join('\n'),
+        from: sender,
+        to: [params.to],
+        subject: params.subject,
+        text: params.text,
+        html: params.html,
+        ...(params.replyTo ? { reply_to: params.replyTo } : {}),
       }),
     });
-    return resp.ok;
+    const body = (await resp.json().catch(() => ({}))) as {
+      id?: string;
+      message?: string;
+      name?: string;
+    };
+    return { status: resp.status, ok: resp.ok, body };
+  };
+
+  try {
+    const primary = await attemptSend(fromEmail);
+    if (primary.ok) {
+      return { ok: true, id: primary.body.id, usedFallbackSender: false };
+    }
+
+    // If custom domain DNS verification is still propagating, retry admin-bound email via Resend sandbox sender
+    if (
+      isCustomDomain &&
+      params.allowSandboxFallback &&
+      (primary.status === 403 || primary.status === 422)
+    ) {
+      const fallback = await attemptSend(RESEND_SANDBOX_FROM);
+      if (fallback.ok) {
+        return { ok: true, id: fallback.body.id, usedFallbackSender: true };
+      }
+      return {
+        ok: false,
+        error: fallback.body.message || primary.body.message || 'Resend delivery failed.',
+      };
+    }
+
+    return {
+      ok: false,
+      error: primary.body.message || `Resend returned HTTP ${primary.status}.`,
+    };
   } catch {
-    return false;
+    return { ok: false, error: 'Unable to reach Resend API right now.' };
   }
+}
+
+function buildBrandedEmailHtml(params: {
+  eyebrow: string;
+  heading: string;
+  bodyLines: string[];
+  highlightLabel?: string;
+  highlightValue?: string;
+  footerNote?: string;
+}): string {
+  const safeEyebrow = escapeEmailHtml(params.eyebrow);
+  const safeHeading = escapeEmailHtml(params.heading);
+  const paragraphs = params.bodyLines
+    .filter((line) => line.trim().length > 0)
+    .map(
+      (line) =>
+        `<p style="margin:0 0 12px;color:#334155;font-size:14px;line-height:1.6;">${escapeEmailHtml(line).replace(/\n/g, '<br/>')}</p>`
+    )
+    .join('');
+
+  const highlightBlock =
+    params.highlightLabel && params.highlightValue
+      ? `<div style="margin:18px 0;padding:14px 16px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;">
+           <div style="font-size:11px;font-weight:600;color:#64748b;margin-bottom:4px;">${escapeEmailHtml(params.highlightLabel)}</div>
+           <div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;font-weight:700;color:#0b2559;letter-spacing:0.04em;word-break:break-all;">${escapeEmailHtml(params.highlightValue)}</div>
+         </div>`
+      : '';
+
+  const footer = escapeEmailHtml(
+    params.footerNote || 'TiyaSo Advisory Consultation · Powered by Tiyaso Pvt Ltd'
+  );
+
+  return `<!doctype html>
+<html>
+  <body style="margin:0;padding:24px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+    <div style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+      <div style="background:#061229;padding:20px 24px;border-bottom:3px solid #c8921f;">
+        <div style="font-size:11px;font-weight:600;color:#e0a82e;margin-bottom:4px;">${safeEyebrow}</div>
+        <div style="font-size:18px;font-weight:700;color:#ffffff;">${safeHeading}</div>
+      </div>
+      <div style="padding:24px;">
+        ${paragraphs}
+        ${highlightBlock}
+      </div>
+      <div style="padding:14px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;">
+        ${footer}
+      </div>
+    </div>
+  </body>
+</html>`;
+}
+
+async function dispatchResetTokenEmail(recipientEmail: string, resetToken: string): Promise<boolean> {
+  const text = [
+    'A password reset was requested for your TiyaSo Advisory Consultation Super Admin account.',
+    '',
+    `Single-Use Verification Token: ${resetToken}`,
+    '',
+    'This token expires in 15 minutes and can only be used once.',
+    'Return to /admin, open "Forgot password?" -> "Enter Reset Token", paste the token above, and choose a strong new password.',
+    '',
+    'If you did not request this reset, you can safely ignore this message.',
+  ].join('\n');
+
+  const html = buildBrandedEmailHtml({
+    eyebrow: 'TiyaSo Admin Security',
+    heading: 'Password Reset Verification Token',
+    bodyLines: [
+      'A password reset was requested for your TiyaSo Advisory Consultation Super Admin account.',
+      'This single-use verification token expires in 15 minutes. Return to /admin, open "Forgot password?" -> "Enter Reset Token", and set a strong new password.',
+      'If you did not request this reset, you can safely ignore this message.',
+    ],
+    highlightLabel: 'Single-Use Verification Token',
+    highlightValue: resetToken,
+  });
+
+  const result = await sendResendEmail({
+    to: recipientEmail,
+    subject: 'TiyaSo Admin Console — Password Reset Verification Token',
+    text,
+    html,
+    allowSandboxFallback: true,
+  });
+  return result.ok;
 }
 
 function getEnvAdminConfig(): { email: string; password: string } | null {
@@ -388,6 +554,51 @@ function requireAdminBearer(
   }
   req.adminSession = session;
   next();
+}
+
+async function requireAdminSession(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) {
+    res.status(401).json({ error: 'Authentication required.' });
+    return;
+  }
+  const token = authHeader.slice('Bearer '.length).trim();
+
+  const session = verifySessionToken(token);
+  if (session) {
+    req.adminSession = session;
+    next();
+    return;
+  }
+
+  try {
+    const verified = await verifyFirebaseIdToken(token);
+    const activeEmail = getActiveAdminEmail();
+    if (
+      verified &&
+      verified.emailVerified &&
+      constantTimeCompareStrings(verified.email, activeEmail)
+    ) {
+      req.adminSession = {
+        sub: verified.email,
+        role: 'super_admin',
+        ver: tokenVersion,
+        jti: verified.sub,
+        iat: Date.now(),
+        exp: Date.now() + SESSION_TTL_MS,
+      };
+      next();
+      return;
+    }
+  } catch {
+    // Fall through to 401 response
+  }
+
+  res.status(401).json({ error: 'Admin session expired or invalid. Please sign in again.' });
 }
 
 async function startServer() {
@@ -846,6 +1057,175 @@ async function startServer() {
       email: claimedCredential.email,
       message:
         'Password reset verified via your registered Google Admin account. Sign in with your new password.',
+    });
+  });
+
+  // 10. Server-side Transactional Email Status (Admin Authenticated Only — never returns API key)
+  app.get('/api/admin/email/status', requireAdminSession, (_req, res) => {
+    const cfg = getResendEmailConfig();
+    res.json({
+      configured: cfg.configured,
+      fromEmail: cfg.fromEmail,
+      isCustomDomain: cfg.isCustomDomain,
+      adminRecipient: getActiveAdminEmail(),
+    });
+  });
+
+  // 11. Send Live Resend Test Email to Registered Super Admin (Admin Authenticated Only)
+  app.post('/api/admin/email/test', requireAdminSession, async (req, res) => {
+    const rateKey = `email-test:${getClientKey(req)}`;
+    const rate = checkRateLimit(rateKey, 5);
+    if (rate.blocked) {
+      res.status(429).json({
+        error: `Please wait ${Math.ceil(rate.retryAfterSeconds / 60)} minute(s) before sending another test email.`,
+      });
+      return;
+    }
+    recordFailedAttempt(rateKey, 5);
+
+    const cfg = getResendEmailConfig();
+    if (!cfg.configured) {
+      res.status(400).json({
+        error:
+          'RESEND_API_KEY is not set yet. Add RESEND_API_KEY in AI Studio Settings -> Secrets and restart the server.',
+      });
+      return;
+    }
+
+    const recipient = getActiveAdminEmail();
+    const sentAt = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+    const result = await sendResendEmail({
+      to: recipient,
+      subject: 'TiyaSo Advisory — Resend Email Delivery Verified',
+      text: `Your Resend transactional email integration is active.\n\nRecipient: ${recipient}\nConfigured Sender: ${cfg.fromEmail}\nVerified At (IST): ${sentAt}`,
+      html: buildBrandedEmailHtml({
+        eyebrow: 'TiyaSo Email Diagnostics',
+        heading: 'Resend Transactional Email Verified',
+        bodyLines: [
+          `This test confirms that your TiyaSo Advisory Consultation server can dispatch live emails via Resend.`,
+          `Admin Recipient: ${recipient}`,
+          `Configured Sender: ${cfg.fromEmail}`,
+          `Timestamp (IST): ${sentAt}`,
+        ],
+      }),
+      allowSandboxFallback: true,
+    });
+
+    if (!result.ok) {
+      res.status(502).json({
+        error: result.error || 'Resend rejected the test email. Verify your API key and domain DNS records.',
+      });
+      return;
+    }
+
+    res.json({
+      ok: true,
+      recipient,
+      usedFallbackSender: Boolean(result.usedFallbackSender),
+      message: result.usedFallbackSender
+        ? `Test email delivered to ${recipient} using Resend sandbox sender (your custom domain DNS verification is still pending).`
+        : `Test email delivered to ${recipient} from ${cfg.fromEmail}.`,
+    });
+  });
+
+  // 12. Rate-Limited Server-Side Lead Email Alert & Client Acknowledgement (Resend)
+  app.post('/api/notifications/lead-email', async (req, res) => {
+    const rateKey = `lead-email:${getClientKey(req)}`;
+    const rate = checkRateLimit(rateKey, MAX_LEAD_EMAILS_PER_WINDOW);
+    if (rate.blocked) {
+      res.status(429).json({ ok: false, error: 'Too many notification requests.' });
+      return;
+    }
+
+    const parsed = leadEmailNotificationSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ ok: false, error: 'Invalid notification payload.' });
+      return;
+    }
+
+    recordFailedAttempt(rateKey, MAX_LEAD_EMAILS_PER_WINDOW);
+
+    const cfg = getResendEmailConfig();
+    if (!cfg.configured) {
+      res.json({ ok: true, dispatched: false, reason: 'email_provider_not_configured' });
+      return;
+    }
+
+    const payload = parsed.data;
+    const adminRecipient = getActiveAdminEmail();
+    const adminSubject = `[TiyaSo Lead] ${payload.subject}`.slice(0, 180);
+
+    const adminText = [
+      `Reference: ${payload.referenceCode}`,
+      `Vertical / Desk: ${payload.vertical}`,
+      `Client Name: ${payload.clientName}`,
+      `Client Email: ${payload.clientEmail}`,
+      payload.phone ? `Phone: ${payload.phone}` : '',
+      '',
+      payload.summary,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const adminHtml = buildBrandedEmailHtml({
+      eyebrow: `New Website Lead · ${payload.vertical}`,
+      heading: payload.subject,
+      bodyLines: [
+        `Client: ${payload.clientName} (${payload.clientEmail})${payload.phone ? ` · ${payload.phone}` : ''}`,
+        payload.summary,
+      ],
+      highlightLabel: 'Lead Reference Code',
+      highlightValue: payload.referenceCode,
+      footerNote: 'Reply directly to this email to respond to the client.',
+    });
+
+    const adminSend = await sendResendEmail({
+      to: adminRecipient,
+      subject: adminSubject,
+      text: adminText,
+      html: adminHtml,
+      replyTo: payload.clientEmail,
+      allowSandboxFallback: true,
+    });
+
+    // Send direct client acknowledgement automatically once custom domain DNS is verified
+    let clientAckSent = false;
+    if (cfg.isCustomDomain && payload.clientEmail.toLowerCase() !== adminRecipient.toLowerCase()) {
+      const clientText = [
+        `Dear ${payload.clientName},`,
+        '',
+        `Thank you for contacting TiyaSo Advisory Consultation (Reference: ${payload.referenceCode}).`,
+        'Our specialist advisory desk has received your request and will respond within 1 business day.',
+        '',
+        'Regards,',
+        'TiyaSo Advisory Consultation · Tiyaso Pvt Ltd',
+      ].join('\n');
+
+      const clientHtml = buildBrandedEmailHtml({
+        eyebrow: 'TiyaSo Advisory Consultation',
+        heading: 'We Have Received Your Request',
+        bodyLines: [
+          `Dear ${payload.clientName},`,
+          'Thank you for reaching out to TiyaSo Advisory Consultation. Our specialist desk has logged your inquiry and will respond within one business day.',
+        ],
+        highlightLabel: 'Your Reference Code',
+        highlightValue: payload.referenceCode,
+      });
+
+      const clientSend = await sendResendEmail({
+        to: payload.clientEmail,
+        subject: `Acknowledgement (${payload.referenceCode}) | TiyaSo Advisory`,
+        text: clientText,
+        html: clientHtml,
+        allowSandboxFallback: false,
+      });
+      clientAckSent = clientSend.ok;
+    }
+
+    res.json({
+      ok: true,
+      dispatched: adminSend.ok,
+      clientAckSent,
     });
   });
 

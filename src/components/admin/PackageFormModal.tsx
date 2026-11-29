@@ -1113,7 +1113,7 @@ export function PackageFormModal({
                   {pkg.seoTitle || pkg.name || 'Package Title'} | TiyaSo Advisory Consultation
                 </div>
                 <div className="text-xs text-emerald-700 dark:text-emerald-400 font-mono truncate">
-                  https://tiyaso.in{pkg.canonicalUrl || '/packages'}
+                  https://tiyaso.com{pkg.canonicalUrl || '/packages'}
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">
                   {pkg.seoDescription ||

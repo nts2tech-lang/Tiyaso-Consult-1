@@ -881,7 +881,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     'Strategic multi-vertical advisory empowering enterprises, educators, public leaders, and social impact organizations across India.',
   copyrightText: '© 2026 TiyaSo Advisory Consultation · Powered by Tiyaso Pvt Ltd. All rights reserved.',
   newsletterHeading: 'Receive Monthly Advisory Briefs',
-  contactEmail: 'advisory@tiyaso.in',
+  contactEmail: 'advisory@tiyaso.com',
   contactPhone: '+91 98110 42780',
   whatsappNumber: '+91 98110 42780',
   officeAddress:
@@ -1043,7 +1043,7 @@ export const INITIAL_TEAM: TeamMember[] = [
   {
     id: 'tm-2',
     name: 'Ananya Verma',
-    email: 'ananya.verma@tiyaso.in',
+    email: 'ananya.verma@tiyaso.com',
     role: 'content_editor',
     department: 'Editorial & Services Catalog',
     mfaEnabled: true,
@@ -1053,7 +1053,7 @@ export const INITIAL_TEAM: TeamMember[] = [
   {
     id: 'tm-3',
     name: 'Vikramaditya Mehta',
-    email: 'vikram.mehta@tiyaso.in',
+    email: 'vikram.mehta@tiyaso.com',
     role: 'operations_manager',
     department: 'Client Bookings & Delivery',
     mfaEnabled: true,
@@ -1063,7 +1063,7 @@ export const INITIAL_TEAM: TeamMember[] = [
   {
     id: 'tm-4',
     name: 'Shruti Narayanan',
-    email: 'compliance@tiyaso.in',
+    email: 'compliance@tiyaso.com',
     role: 'compliance_auditor',
     department: 'GDPR & Security Assurance',
     mfaEnabled: true,
@@ -1086,7 +1086,7 @@ export const INITIAL_ACTIVITY_LOGS: ActivityLog[] = [
   },
   {
     id: 'log-102',
-    actorEmail: 'vikram.mehta@tiyaso.in',
+    actorEmail: 'vikram.mehta@tiyaso.com',
     actorRole: 'operations_manager',
     action: 'APPOINTMENT_CONFIRMED',
     resource: 'appointments/apt-1004',
@@ -1097,7 +1097,7 @@ export const INITIAL_ACTIVITY_LOGS: ActivityLog[] = [
   },
   {
     id: 'log-103',
-    actorEmail: 'ananya.verma@tiyaso.in',
+    actorEmail: 'ananya.verma@tiyaso.com',
     actorRole: 'content_editor',
     action: 'BLOG_PUBLISHED',
     resource: 'blogPosts/blog-csr-readiness-2026',
@@ -1108,7 +1108,7 @@ export const INITIAL_ACTIVITY_LOGS: ActivityLog[] = [
   },
   {
     id: 'log-104',
-    actorEmail: 'compliance@tiyaso.in',
+    actorEmail: 'compliance@tiyaso.com',
     actorRole: 'compliance_auditor',
     action: 'ENCRYPTED_BACKUP_VERIFIED',
     resource: 'cloudBackups/bkp-20261124',

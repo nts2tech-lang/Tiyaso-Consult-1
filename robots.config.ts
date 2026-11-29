@@ -28,7 +28,7 @@ export interface RobotsConfig {
 
 export const ROBOTS_CONFIG: RobotsConfig = {
   siteName: 'TiyaSo Advisory Consultation (Powered by Tiyaso Pvt Ltd)',
-  defaultSiteUrl: 'https://tiyaso.in',
+  defaultSiteUrl: 'https://tiyaso.com',
   sitemapPath: '/sitemap.xml',
   publicAllowPaths: ['/'],
   adminExclusions: ['/admin', '/admin/'],

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -11,6 +11,7 @@ import {
   Lock,
   LogOut,
   Mail,
+  Send,
   ShieldCheck,
 } from 'lucide-react';
 import { useAdvisory } from '../../context/AdvisoryContext';
@@ -31,6 +32,8 @@ export function AdminCredentialsPanel() {
     mfaSecret,
     signInWithGoogleAdmin,
     updateAdminCredentials,
+    fetchAdminEmailStatus,
+    sendTestAdminEmail,
     enableMfaWithCode,
     disableMfa,
     signOutAdmin,
@@ -57,6 +60,51 @@ export function AdminCredentialsPanel() {
   const [mfaCode, setMfaCode] = useState('');
   const [mfaMsg, setMfaMsg] = useState<string | null>(null);
   const [copiedSecret, setCopiedSecret] = useState(false);
+
+  // Server-side Resend email status & live test dispatch
+  const [emailStatus, setEmailStatus] = useState<{
+    configured: boolean;
+    fromEmail: string;
+    isCustomDomain: boolean;
+    adminRecipient: string;
+  } | null>(null);
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
+  const [testEmailResult, setTestEmailResult] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!hasServerCredentialSession) return;
+    void fetchAdminEmailStatus().then((status) => {
+      if (active && status) {
+        setEmailStatus(status);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [hasServerCredentialSession, fetchAdminEmailStatus]);
+
+  const handleSendTestEmail = async () => {
+    setSendingTestEmail(true);
+    setTestEmailResult(null);
+    try {
+      const res = await sendTestAdminEmail();
+      setTestEmailResult({ ok: true, message: res.message });
+    } catch (err) {
+      setTestEmailResult({
+        ok: false,
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Unable to dispatch test email right now.',
+      });
+    } finally {
+      setSendingTestEmail(false);
+    }
+  };
 
   const strength = evaluatePasswordStrength(newPassword);
 
@@ -594,6 +642,99 @@ export function AdminCredentialsPanel() {
             <p className="text-xs text-slate-600 dark:text-slate-300">{mfaMsg}</p>
           )}
         </div>
+      </div>
+
+      {/* Transactional Email Delivery (Resend) Status & Test */}
+      <div className="p-5 rounded-xl bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+            <Mail className="w-4 h-4 text-[#C8921F]" aria-hidden="true" />
+            <span>Transactional Email Delivery (Resend)</span>
+          </div>
+          {emailStatus && (
+            <span
+              className={`text-xs font-semibold ${
+                emailStatus.configured
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-amber-700 dark:text-amber-400'
+              }`}
+            >
+              {emailStatus.configured
+                ? emailStatus.isCustomDomain
+                  ? 'Connected · Custom Domain Sender'
+                  : 'Connected · Sandbox Sender'
+                : 'Secret Pending (RESEND_API_KEY)'}
+            </span>
+          )}
+        </div>
+
+        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          Powers Admin password reset tokens and instant lead alerts for new
+          consultations, CSR &amp; donor inquiries, and package requests. API
+          keys are kept strictly on the server via{' '}
+          <strong className="font-semibold text-slate-800 dark:text-slate-100">
+            Settings → Secrets
+          </strong>
+          .
+        </p>
+
+        {emailStatus && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-600 dark:text-slate-300 p-3 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+            <div>
+              <span className="text-slate-500 dark:text-slate-400">
+                Active Sender:{' '}
+              </span>
+              <span className="font-mono text-slate-900 dark:text-white">
+                {emailStatus.fromEmail}
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-500 dark:text-slate-400">
+                Admin Alert Recipient:{' '}
+              </span>
+              <span className="font-mono text-slate-900 dark:text-white">
+                {emailStatus.adminRecipient}
+              </span>
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={!hasServerCredentialSession || sendingTestEmail}
+            onClick={() => void handleSendTestEmail()}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0B2559] hover:bg-[#123375] dark:bg-[#C8921F] dark:hover:bg-[#E0A82E] text-white dark:text-[#061229] text-xs font-semibold disabled:opacity-50"
+          >
+            <Send className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>
+              {sendingTestEmail ? 'Sending Test Email...' : 'Send Live Test Email'}
+            </span>
+          </button>
+          {!hasServerCredentialSession && (
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              Sign in with Admin ID &amp; Password to run a live server test.
+            </span>
+          )}
+        </div>
+
+        {testEmailResult && (
+          <div
+            role={testEmailResult.ok ? 'status' : 'alert'}
+            className={`p-3 rounded-lg border text-xs flex items-start gap-2 ${
+              testEmailResult.ok
+                ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
+                : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+            }`}
+          >
+            {testEmailResult.ok ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+            ) : (
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+            )}
+            <span>{testEmailResult.message}</span>
+          </div>
+        )}
       </div>
     </div>
   );

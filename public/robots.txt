@@ -79,4 +79,4 @@ Disallow: /staging/
 Disallow: /preview/
 Disallow: /api/internal/
 
-Sitemap: https://tiyaso.in/sitemap.xml
+Sitemap: https://tiyaso.com/sitemap.xml

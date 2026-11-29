@@ -157,7 +157,7 @@ export function resolveCanonicalBaseUrl(
   if (runtimeClean && /^https?:\/\//i.test(runtimeClean)) {
     return runtimeClean;
   }
-  return 'https://tiyaso.in';
+  return 'https://tiyaso.com';
 }
 
 export function toAbsoluteUrl(baseUrl: string, pathOrUrl: string): string {

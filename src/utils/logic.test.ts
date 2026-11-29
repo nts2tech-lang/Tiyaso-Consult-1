@@ -134,7 +134,7 @@ test('Form validators reject invalid inputs and allow valid submissions', () => 
   assert.ok(badInq.subject);
   assert.ok(badInq.message);
 
-  assert.equal(validateSafeUrl('https://tiyaso.in'), true);
+  assert.equal(validateSafeUrl('https://tiyaso.com'), true);
   assert.equal(validateSafeUrl('javascript:alert(1)'), false);
 });
 
@@ -212,7 +212,7 @@ test('FAQPage JSON-LD schema builder, safe serializer, filtering, and validation
   const ngoFaqs = filterFaqs(INITIAL_FAQS, 'ngo-growth', 'all', '');
   const schema = buildFaqPageJsonLd(ngoFaqs, {
     pageTitle: 'NGO Growth & Development — FAQs',
-    pageUrl: 'https://tiyaso.in/services/ngo-growth',
+    pageUrl: 'https://tiyaso.com/services/ngo-growth',
     description: 'Common client questions on NGO registration and CSR funding.',
     providerName: 'TiyaSo Advisory Consultation',
   });
@@ -313,8 +313,8 @@ test('SEO routing, unique metadata, robots policy, JSON-LD @graph, sitemap, and 
   } = await import('../data/catalog');
   const { INITIAL_FAQS } = await import('../data/faqs');
 
-  const baseUrl = resolveCanonicalBaseUrl('https://tiyaso.in/');
-  assert.equal(baseUrl, 'https://tiyaso.in');
+  const baseUrl = resolveCanonicalBaseUrl('https://tiyaso.com/');
+  assert.equal(baseUrl, 'https://tiyaso.com');
 
   // Path normalization & route parsing (no Soft 404s)
   assert.equal(normalizePathname('/services/ngo-growth/'), '/services/ngo-growth');
@@ -458,7 +458,7 @@ test('robots.config.ts generates RFC 9309 robots.txt allowing public pages and e
   assert.ok(defaultOutput.includes('Disallow: /api/internal/\n'));
   assert.ok(defaultOutput.includes('User-agent: OAI-SearchBot'));
   assert.ok(defaultOutput.includes('User-agent: PerplexityBot'));
-  assert.ok(defaultOutput.includes('Sitemap: https://tiyaso.in/sitemap.xml'));
+  assert.ok(defaultOutput.includes('Sitemap: https://tiyaso.com/sitemap.xml'));
 
   // Never accidentally disallow any public route
   for (const pub of ['/about', '/services', '/blog', '/contact']) {
@@ -467,9 +467,9 @@ test('robots.config.ts generates RFC 9309 robots.txt allowing public pages and e
 
   // Respects custom production siteUrl and trims trailing slashes
   const customOutput = generateRobotsTxt(ROBOTS_CONFIG, {
-    siteUrl: 'https://advisory.tiyaso.in///',
+    siteUrl: 'https://advisory.tiyaso.com///',
   });
-  assert.ok(customOutput.includes('Sitemap: https://advisory.tiyaso.in/sitemap.xml'));
+  assert.ok(customOutput.includes('Sitemap: https://advisory.tiyaso.com/sitemap.xml'));
 });
 
 test('ResponsiveImage resolver builds mobile/tablet/desktop WebP & JPEG srcset and sizes accurately', async () => {
@@ -728,13 +728,13 @@ test('Packages catalog ships 4 categories and 12 honest Contact-for-Price packag
     siteConfig: DEFAULT_SITE_CONFIG,
     blogPosts: INITIAL_BLOG_POSTS,
     services: INITIAL_SERVICES,
-    baseUrl: 'https://tiyaso.in',
+    baseUrl: 'https://tiyaso.com',
   });
   assert.equal(
     meta.title,
     'Premium Business, NGO, Preschool & Election Campaign Packages | TiyaSo'
   );
-  assert.equal(meta.canonicalUrl, 'https://tiyaso.in/packages');
+  assert.equal(meta.canonicalUrl, 'https://tiyaso.com/packages');
 
   // Admin-editable /packages SEO overrides propagate dynamically
   const customPkgMeta = buildPageSeoMeta('/packages', {
@@ -746,7 +746,7 @@ test('Packages catalog ships 4 categories and 12 honest Contact-for-Price packag
     },
     blogPosts: INITIAL_BLOG_POSTS,
     services: INITIAL_SERVICES,
-    baseUrl: 'https://tiyaso.in',
+    baseUrl: 'https://tiyaso.com',
   });
   assert.equal(customPkgMeta.title, 'Custom Advisory Packages 2026 | TiyaSo');
   assert.equal(
@@ -761,7 +761,7 @@ test('Packages catalog ships 4 categories and 12 honest Contact-for-Price packag
     blogPosts: INITIAL_BLOG_POSTS,
     packages: INITIAL_PACKAGES,
     packageCategories: INITIAL_PACKAGE_CATEGORIES,
-    baseUrl: 'https://tiyaso.in',
+    baseUrl: 'https://tiyaso.com',
   }) as { '@graph': Array<Record<string, unknown>> };
   const serializedGraph = JSON.stringify(pkgGraph);
   assert.ok(pkgGraph['@graph'].some((n) => n['@type'] === 'CollectionPage'));
@@ -1038,7 +1038,7 @@ test('Zod enquiry schemas enforce real-time field validation and gate Google She
   // Real-time email & required field validation for Package Enquiry
   assert.ok(validatePackageEnquiryField('email', 'not-an-email'));
   assert.ok(validatePackageEnquiryField('email', ''));
-  assert.equal(validatePackageEnquiryField('email', 'founder@tiyaso.in'), undefined);
+  assert.equal(validatePackageEnquiryField('email', 'founder@tiyaso.com'), undefined);
   assert.ok(validatePackageEnquiryField('fullName', 'A'));
   assert.equal(validatePackageEnquiryField('fullName', 'Rajesh Verma'), undefined);
   assert.ok(validatePackageEnquiryField('phone', '123'));
@@ -1088,7 +1088,7 @@ test('Zod enquiry schemas enforce real-time field validation and gate Google She
     price: 'Contact for Price',
     message: 'Interested in package details.',
     status: 'New',
-    sourceUrl: 'https://tiyaso.in/packages',
+    sourceUrl: 'https://tiyaso.com/packages',
   });
   assert.equal(blockedByZod.sent, false);
   assert.ok(blockedByZod.reason?.includes('Validation failed'));
@@ -1110,9 +1110,9 @@ test('NewsletterSignup Zod validation normalizes valid emails and builds valid G
   assert.equal(validateNewsletterEmailWithZod(`${'a'.repeat(155)}@example.com`).success, false);
 
   // Accepts and normalizes valid emails
-  const valid = validateNewsletterEmailWithZod('  Founder@TiyaSo.IN  ');
+  const valid = validateNewsletterEmailWithZod('  Founder@TiyaSo.COM  ');
   assert.equal(valid.success, true);
-  assert.equal(valid.email, 'founder@tiyaso.in');
+  assert.equal(valid.email, 'founder@tiyaso.com');
 
   // Builds a Google Sheets row conforming to the strict Zod webhook payload schema
   const payload = buildNewsletterSubscriberSheetPayload({
@@ -1122,7 +1122,7 @@ test('NewsletterSignup Zod validation normalizes valid emails and builds valid G
     active: true,
   });
   assert.equal(payload.leadType, 'Newsletter Signup');
-  assert.equal(payload.email, 'founder@tiyaso.in');
+  assert.equal(payload.email, 'founder@tiyaso.com');
   assert.equal(googleSheetLeadPayloadSchema.safeParse(payload).success, true);
 
   // Pre-dispatch Zod guard blocks malformed newsletter email before Google Sheets fetch
@@ -1279,7 +1279,7 @@ test('Admin auth policy enforces strong passwords, email normalization, and cred
   assert.equal(
     adminUpdateCredentialsSchema.safeParse({
       currentPassword: '',
-      newEmail: 'director@tiyaso.in',
+      newEmail: 'director@tiyaso.com',
     }).success,
     false
   );
@@ -1292,7 +1292,7 @@ test('Admin auth policy enforces strong passwords, email normalization, and cred
   assert.equal(
     adminUpdateCredentialsSchema.safeParse({
       currentPassword: 'Sample#Password99',
-      newEmail: 'director@tiyaso.in',
+      newEmail: 'director@tiyaso.com',
     }).success,
     true
   );
@@ -1390,7 +1390,7 @@ test('Forgot Password & Reset Password schemas enforce valid emails, token lengt
 
   // Email masking
   assert.equal(maskAdminEmail('nts2tech@gmail.com'), 'nt***h@gmail.com');
-  assert.equal(maskAdminEmail('ab@tiyaso.in'), 'a***@tiyaso.in');
+  assert.equal(maskAdminEmail('ab@tiyaso.com'), 'a***@tiyaso.com');
   assert.equal(maskAdminEmail('invalid'), '***');
 });
 

@@ -103,7 +103,7 @@ function getSafeSourceUrl(): string {
   if (typeof window !== 'undefined' && window.location?.href) {
     return window.location.href;
   }
-  return 'https://tiyaso.in';
+  return 'https://tiyaso.com';
 }
 
 export function buildPackageEnquirySheetPayload(
@@ -232,7 +232,7 @@ export function buildTestLeadSheetPayload(actorEmail: string): GoogleSheetLeadPa
     leadType: 'Test Lead',
     name: 'TiyaSo Admin Connection Test',
     phone: '+91 98110 42780',
-    email: actorEmail || 'advisory@tiyaso.in',
+    email: actorEmail || 'advisory@tiyaso.com',
     city: 'Noida',
     category: 'Business Growth',
     packageName: 'Business Growth Package',

@@ -458,7 +458,7 @@ export function TeamRbacPanel() {
               aria-label="Member email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="email@tiyaso.in"
+              placeholder="email@tiyaso.com"
               className="px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
             />
             <select

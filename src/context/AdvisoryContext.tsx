@@ -274,6 +274,18 @@ interface AdvisoryContextValue {
     newPassword: string;
     confirmPassword: string;
   }) => Promise<{ email: string; message: string }>;
+  fetchAdminEmailStatus: () => Promise<{
+    configured: boolean;
+    fromEmail: string;
+    isCustomDomain: boolean;
+    adminRecipient: string;
+  } | null>;
+  sendTestAdminEmail: () => Promise<{
+    ok: boolean;
+    recipient: string;
+    usedFallbackSender: boolean;
+    message: string;
+  }>;
   completeMfaChallenge: () => void;
   enableMfaWithCode: (code: string) => Promise<boolean>;
   disableMfa: () => void;
@@ -997,7 +1009,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     if (adminSessionMode === 'credentials' && adminCredentialEmail) {
       return adminCredentialEmail;
     }
-    return 'visitor@tiyaso.in';
+    return 'visitor@tiyaso.com';
   }, [adminSessionMode, firebaseUser, adminCredentialEmail]);
 
   const activeRole: RoleKey = useMemo(() => {
@@ -1484,6 +1496,105 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     [adminBearerToken, firebaseUser, mfaEnabled]
   );
 
+  const resolveAdminAuthHeader = useCallback(async (): Promise<string | null> => {
+    if (adminBearerToken) {
+      return `Bearer ${adminBearerToken}`;
+    }
+    if (firebaseUser) {
+      try {
+        const idToken = await firebaseUser.getIdToken();
+        if (idToken) return `Bearer ${idToken}`;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }, [adminBearerToken, firebaseUser]);
+
+  const fetchAdminEmailStatus: AdvisoryContextValue['fetchAdminEmailStatus'] = useCallback(
+    async () => {
+      const authHeader = await resolveAdminAuthHeader();
+      if (!authHeader) return null;
+      try {
+        const resp = await fetch('/api/admin/email/status', {
+          headers: { Authorization: authHeader },
+        });
+        if (!resp.ok) return null;
+        return (await resp.json()) as {
+          configured: boolean;
+          fromEmail: string;
+          isCustomDomain: boolean;
+          adminRecipient: string;
+        };
+      } catch {
+        return null;
+      }
+    },
+    [resolveAdminAuthHeader]
+  );
+
+  const sendTestAdminEmail: AdvisoryContextValue['sendTestAdminEmail'] = useCallback(
+    async () => {
+      const authHeader = await resolveAdminAuthHeader();
+      if (!authHeader) {
+        throw new Error('Sign in to the Admin Console before sending a test email.');
+      }
+      const resp = await fetch('/api/admin/email/test', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: authHeader,
+        },
+      });
+      const payload = (await resp.json().catch(() => ({}))) as {
+        ok?: boolean;
+        recipient?: string;
+        usedFallbackSender?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!resp.ok || !payload.ok) {
+        throw new Error(
+          payload.error || 'Could not send test email. Verify RESEND_API_KEY in Secrets.'
+        );
+      }
+      return {
+        ok: true,
+        recipient: payload.recipient || activeActorEmail,
+        usedFallbackSender: Boolean(payload.usedFallbackSender),
+        message: payload.message || 'Test email delivered successfully.',
+      };
+    },
+    [resolveAdminAuthHeader, activeActorEmail]
+  );
+
+  const dispatchServerLeadEmail = useCallback(
+    (payload: {
+      template:
+        | 'appointment_confirmation'
+        | 'contact_acknowledgement'
+        | 'csr_donor_acknowledgement'
+        | 'package_enquiry_acknowledgement'
+        | 'newsletter_welcome';
+      referenceCode: string;
+      clientName: string;
+      clientEmail: string;
+      phone?: string;
+      vertical?: string;
+      subject: string;
+      summary: string;
+    }) => {
+      void fetch('/api/notifications/lead-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }).catch(() => {
+        // Non-blocking: Firestore & Google Sheets sync remain primary submission channels
+      });
+    },
+    []
+  );
+
   const bookAppointment: AdvisoryContextValue['bookAppointment'] = useCallback(
     async (input) => {
       const now = new Date().toISOString();
@@ -1551,6 +1662,18 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
 
       const sheetsUrl = resolveGoogleSheetsWebhookUrl(siteConfig.googleSheetsWebhookUrl);
       void sendLeadToGoogleSheets(sheetsUrl, buildAppointmentSheetPayload(appointment));
+      dispatchServerLeadEmail({
+        template: 'appointment_confirmation',
+        referenceCode: appointment.referenceCode,
+        clientName: appointment.clientName,
+        clientEmail: appointment.clientEmail,
+        phone: appointment.clientPhone,
+        vertical: appointment.vertical,
+        subject: `Consultation Booking: ${appointment.serviceTitle || appointment.vertical}`,
+        summary: `Preferred Date: ${appointment.preferredDate} (${appointment.preferredSlot})${
+          appointment.organization ? `\nOrganization: ${appointment.organization}` : ''
+        }${appointment.notes ? `\nNotes: ${appointment.notes}` : ''}`,
+      });
       pushDataLayerEvent('generate_lead', {
         lead_type: 'consultation_booking',
         vertical: appointment.vertical,
@@ -1602,6 +1725,16 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
 
       const sheetsUrl = resolveGoogleSheetsWebhookUrl(siteConfig.googleSheetsWebhookUrl);
       void sendLeadToGoogleSheets(sheetsUrl, buildContactInquirySheetPayload(inquiry));
+      dispatchServerLeadEmail({
+        template: 'contact_acknowledgement',
+        referenceCode: inquiry.id,
+        clientName: inquiry.name,
+        clientEmail: inquiry.email,
+        phone: inquiry.phone || '',
+        vertical: inquiry.vertical || 'general',
+        subject: inquiry.subject,
+        summary: inquiry.message,
+      });
       pushDataLayerEvent('generate_lead', {
         lead_type: 'contact_inquiry',
         vertical: inquiry.vertical,
@@ -1677,6 +1810,16 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           sheetsUrl,
           buildCsrDonorInquirySheetPayload(inquiry, data)
         );
+        dispatchServerLeadEmail({
+          template: 'csr_donor_acknowledgement',
+          referenceCode,
+          clientName: data.contactName,
+          clientEmail: data.email,
+          phone: data.phone,
+          vertical: 'csr-donor',
+          subject: inquiry.subject,
+          summary: inquiry.message,
+        });
         pushDataLayerEvent('generate_lead', {
           lead_type: 'csr_donor_inquiry',
           vertical: 'csr-donor',
@@ -2541,6 +2684,16 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
 
       const sheetsUrl = resolveGoogleSheetsWebhookUrl(siteConfig.googleSheetsWebhookUrl);
       void sendLeadToGoogleSheets(sheetsUrl, buildPackageEnquirySheetPayload(enquiry));
+      dispatchServerLeadEmail({
+        template: 'package_enquiry_acknowledgement',
+        referenceCode: enquiry.referenceCode,
+        clientName: enquiry.fullName,
+        clientEmail: enquiry.email,
+        phone: enquiry.phone,
+        vertical: enquiry.categoryName,
+        subject: `Package Enquiry: ${enquiry.packageName}`,
+        summary: `City: ${enquiry.city}\nPackage: ${enquiry.packageName} (${enquiry.packagePriceLabel})\nRequirement: ${enquiry.message}`,
+      });
       pushDataLayerEvent('generate_lead', {
         lead_type: 'package_enquiry',
         vertical: enquiry.categoryId,
@@ -2857,6 +3010,8 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     requestAdminPasswordReset,
     completeAdminPasswordReset,
     resetAdminPasswordWithGoogle,
+    fetchAdminEmailStatus,
+    sendTestAdminEmail,
     completeMfaChallenge,
     enableMfaWithCode,
     disableMfa,
