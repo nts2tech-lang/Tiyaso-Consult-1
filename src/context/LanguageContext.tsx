@@ -4,19 +4,12 @@ import React, {
   useContext,
   useEffect,
   useMemo,
-  useState,
 } from 'react';
 import type { VerticalSlug } from '../types/advisory';
 import {
   HERO_SLIDE_COPY,
   LANGUAGE_STORAGE_KEY,
   VERTICAL_COPY,
-  applyLanguageToDocument,
-  getNextLanguage,
-  isValidLanguageCode,
-  persistLanguagePreference,
-  readStoredLanguage,
-  resolveInitialLanguage,
   translate,
   type LanguageCode,
   type LocalizedHeroSlideCopy,
@@ -37,68 +30,54 @@ interface LanguageContextValue {
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<LanguageCode>(() =>
-    resolveInitialLanguage(readStoredLanguage())
-  );
-
   useEffect(() => {
-    applyLanguageToDocument(language);
-  }, [language]);
-
-  useEffect(() => {
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== LANGUAGE_STORAGE_KEY) return;
-      if (isValidLanguageCode(event.newValue)) {
-        setLanguageState(event.newValue);
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = 'en-IN';
+    }
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem(LANGUAGE_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors in restricted environments
       }
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    }
   }, []);
 
-  const setLanguage = useCallback((next: LanguageCode) => {
-    setLanguageState(next);
-    persistLanguagePreference(next);
-    applyLanguageToDocument(next);
+  const setLanguage = useCallback((_next: LanguageCode) => {
+    // Translation disabled — site remains in English
   }, []);
 
   const toggleLanguage = useCallback(() => {
-    setLanguageState((prev) => {
-      const next = getNextLanguage(prev);
-      persistLanguagePreference(next);
-      applyLanguageToDocument(next);
-      return next;
-    });
+    // Translation disabled — site remains in English
   }, []);
 
   const t = useCallback(
     (key: TranslationKey, vars?: Record<string, string | number>) =>
-      translate(language, key, vars),
-    [language]
+      translate('en', key, vars),
+    []
   );
 
   const getVerticalCopy = useCallback(
-    (slug: VerticalSlug) => VERTICAL_COPY[language][slug] ?? VERTICAL_COPY.en[slug],
-    [language]
+    (slug: VerticalSlug) => VERTICAL_COPY.en[slug],
+    []
   );
 
   const getHeroSlideCopy = useCallback(
-    (slideId: string) =>
-      HERO_SLIDE_COPY[language][slideId] ?? HERO_SLIDE_COPY.en[slideId],
-    [language]
+    (slideId: string) => HERO_SLIDE_COPY.en[slideId],
+    []
   );
 
   const value = useMemo<LanguageContextValue>(
     () => ({
-      language,
-      isHindi: language === 'hi',
+      language: 'en',
+      isHindi: false,
       setLanguage,
       toggleLanguage,
       t,
       getVerticalCopy,
       getHeroSlideCopy,
     }),
-    [language, setLanguage, toggleLanguage, t, getVerticalCopy, getHeroSlideCopy]
+    [setLanguage, toggleLanguage, t, getVerticalCopy, getHeroSlideCopy]
   );
 
   return (

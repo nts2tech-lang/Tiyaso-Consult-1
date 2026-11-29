@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ChevronDown,
   ChevronRight,
-  Languages,
   Menu,
   Moon,
   Search,
@@ -55,7 +54,7 @@ export function Navbar() {
     openBookingModal,
     siteConfig,
   } = useAdvisory();
-  const { language, isHindi, toggleLanguage, t, getVerticalCopy } = useLanguage();
+  const { t, getVerticalCopy } = useLanguage();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [servicesMenuOpen, setServicesMenuOpen] = useState(false);
@@ -329,24 +328,6 @@ export function Navbar() {
 
             <button
               type="button"
-              data-testid="navbar-language-toggle"
-              onClick={toggleLanguage}
-              aria-pressed={isHindi}
-              aria-label={t('nav.switchLanguageLabel')}
-              title={t('nav.switchLanguageLabel')}
-              className="h-10 min-w-[40px] px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl lg:rounded-lg border border-slate-200 dark:border-slate-700/90 bg-slate-50/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 hover:border-[#C8921F] dark:hover:border-[#E0A82E] hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8921F]"
-            >
-              <Languages
-                className="w-4 h-4 text-[#0B2559] dark:text-[#E0A82E] shrink-0"
-                aria-hidden="true"
-              />
-              <span className="text-xs font-semibold tracking-tight">
-                {language === 'en' ? 'हिन्दी' : 'EN'}
-              </span>
-            </button>
-
-            <button
-              type="button"
               data-testid="navbar-theme-toggle"
               onClick={toggleDarkMode}
               aria-pressed={darkMode}
@@ -392,9 +373,7 @@ export function Navbar() {
               onClick={() => openBookingModal()}
               className="hidden sm:inline-flex items-center justify-center px-4 py-2.5 text-xs font-semibold rounded-lg bg-[#0B2559] hover:bg-[#123375] dark:bg-[#C8921F] dark:hover:bg-[#E0A82E] text-white dark:text-[#061229] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8921F]"
             >
-              {isHindi
-                ? t('nav.bookConsultation')
-                : siteConfig.headerCtaLabel || t('nav.bookConsultation')}
+              {siteConfig.headerCtaLabel || t('nav.bookConsultation')}
             </button>
 
             <button
@@ -521,24 +500,6 @@ export function Navbar() {
               <div className="space-y-2">
                 <button
                   type="button"
-                  onClick={toggleLanguage}
-                  aria-pressed={isHindi}
-                  className="w-full min-h-[48px] px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0F1B33] flex items-center justify-between gap-3 text-left text-sm font-medium text-slate-800 dark:text-slate-200 active:bg-slate-100 dark:active:bg-slate-800 transition-colors"
-                >
-                  <span className="inline-flex items-center gap-2.5">
-                    <Languages
-                      className="w-4 h-4 text-[#0B2559] dark:text-[#E0A82E]"
-                      aria-hidden="true"
-                    />
-                    <span>{t('nav.languageRowTitle')}</span>
-                  </span>
-                  <span className="text-xs font-semibold text-[#0B2559] dark:text-[#E0A82E]">
-                    {isHindi ? 'हिन्दी → English' : 'English → हिन्दी'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
                   onClick={toggleDarkMode}
                   aria-pressed={darkMode}
                   className="w-full min-h-[48px] px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0F1B33] flex items-center justify-between gap-3 text-left text-sm font-medium text-slate-800 dark:text-slate-200 active:bg-slate-100 dark:active:bg-slate-800 transition-colors"
@@ -565,9 +526,7 @@ export function Navbar() {
                 }}
                 className="w-full h-12 px-4 rounded-xl bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] text-sm font-semibold active:scale-[0.99] transition-transform"
               >
-                {isHindi
-                  ? t('nav.bookConsultation')
-                  : siteConfig.headerCtaLabel || t('nav.bookConsultation')}
+                {siteConfig.headerCtaLabel || t('nav.bookConsultation')}
               </button>
             </div>
           </div>
