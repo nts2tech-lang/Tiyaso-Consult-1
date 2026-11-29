@@ -1,0 +1,82 @@
+# robots.txt for TiyaSo Advisory Consultation (Powered by Tiyaso Pvt Ltd)
+# Generated from robots.config.ts
+# Allows indexing of all public consulting pages and blog guides,
+# while excluding private admin routes and internal test paths.
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /test
+Disallow: /test/
+Disallow: /tests/
+Disallow: /__test__/
+Disallow: /__tests__/
+Disallow: /internal/
+Disallow: /debug/
+Disallow: /staging/
+Disallow: /preview/
+Disallow: /api/internal/
+
+# Explicit allow for major AI search & citation crawlers on public content
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /test
+Disallow: /test/
+Disallow: /tests/
+Disallow: /__test__/
+Disallow: /__tests__/
+Disallow: /internal/
+Disallow: /debug/
+Disallow: /staging/
+Disallow: /preview/
+Disallow: /api/internal/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /test
+Disallow: /test/
+Disallow: /tests/
+Disallow: /__test__/
+Disallow: /__tests__/
+Disallow: /internal/
+Disallow: /debug/
+Disallow: /staging/
+Disallow: /preview/
+Disallow: /api/internal/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /test
+Disallow: /test/
+Disallow: /tests/
+Disallow: /__test__/
+Disallow: /__tests__/
+Disallow: /internal/
+Disallow: /debug/
+Disallow: /staging/
+Disallow: /preview/
+Disallow: /api/internal/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /test
+Disallow: /test/
+Disallow: /tests/
+Disallow: /__test__/
+Disallow: /__tests__/
+Disallow: /internal/
+Disallow: /debug/
+Disallow: /staging/
+Disallow: /preview/
+Disallow: /api/internal/
+
+Sitemap: https://tiyaso.in/sitemap.xml

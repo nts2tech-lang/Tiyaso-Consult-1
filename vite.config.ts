@@ -1,0 +1,186 @@
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import fs from 'fs';
+import path from 'path';
+import {defineConfig, loadEnv, type Plugin} from 'vite';
+import {generateRobotsTxt, ROBOTS_CONFIG} from './robots.config';
+
+function robotsTxtPlugin(configuredSiteUrl?: string): Plugin {
+  const resolveOriginFromRequest = (req: {headers?: Record<string, string | string[] | undefined>}): string | undefined => {
+    if (configuredSiteUrl) return configuredSiteUrl;
+    const rawHost = req.headers?.['x-forwarded-host'] || req.headers?.host;
+    const host = Array.isArray(rawHost) ? rawHost[0] : rawHost;
+    if (!host) return undefined;
+    const rawProto = req.headers?.['x-forwarded-proto'];
+    const proto = (Array.isArray(rawProto) ? rawProto[0] : rawProto) || (host.includes('localhost') || host.startsWith('127.0.0.1') ? 'http' : 'https');
+    return `${proto}://${host}`;
+  };
+
+  const attachRobotsMiddleware = (middlewares: {
+    use: (
+      handler: (
+        req: {url?: string; method?: string; headers?: Record<string, string | string[] | undefined>},
+        res: {
+          statusCode: number;
+          setHeader: (name: string, value: string) => void;
+          end: (body?: string) => void;
+        },
+        next: () => void
+      ) => void
+    ) => void;
+  }) => {
+    middlewares.use((req, res, next) => {
+      const reqPath = (req.url || '').split('?')[0];
+      if (reqPath !== '/robots.txt' || (req.method !== 'GET' && req.method !== 'HEAD')) {
+        next();
+        return;
+      }
+      const siteUrl = resolveOriginFromRequest(req);
+      const body = generateRobotsTxt(ROBOTS_CONFIG, {siteUrl});
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.end(req.method === 'HEAD' ? undefined : body);
+    });
+  };
+
+  return {
+    name: 'robots-txt-generator',
+    configureServer(server) {
+      attachRobotsMiddleware(server.middlewares);
+    },
+    configurePreviewServer(server) {
+      attachRobotsMiddleware(server.middlewares);
+    },
+    closeBundle(error?: Error): void {
+      if (error) {
+        return;
+      }
+      const distDir = path.resolve(__dirname, 'dist');
+      if (fs.existsSync(distDir)) {
+        const content = generateRobotsTxt(ROBOTS_CONFIG, {
+          siteUrl: configuredSiteUrl,
+        });
+        fs.writeFileSync(path.join(distDir, 'robots.txt'), content, 'utf-8');
+      }
+    },
+  };
+}
+
+function criticalCssPreloadPlugin(): Plugin {
+  return {
+    name: 'critical-css-preload',
+    apply: 'build',
+    transformIndexHtml(html) {
+      // Inject a high-priority <link rel="preload" as="style"> right before Vite's
+      // emitted main stylesheet so the browser fetches CSS in parallel with the LCP hero image.
+      return html.replace(
+        /<link rel="stylesheet" crossorigin href="(\/assets\/[^"]+\.css)">/g,
+        '<link rel="preload" as="style" crossorigin href="$1" fetchpriority="high">\n    <link rel="stylesheet" crossorigin href="$1">'
+      );
+    },
+  };
+}
+
+function gtmNoScriptPlugin(configuredGtmId?: string): Plugin {
+  const validGtmId =
+    configuredGtmId && /^GTM-[A-Z0-9]{4,12}$/i.test(configuredGtmId)
+      ? configuredGtmId
+      : '';
+  return {
+    name: 'gtm-noscript-injector',
+    transformIndexHtml(html) {
+      if (!validGtmId) return html;
+      const noscriptTag = `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${encodeURIComponent(validGtmId)}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>`;
+      return html.replace(
+        /<!-- Google Tag Manager \(noscript\) -->[\s\S]*?<!-- End Google Tag Manager \(noscript\) -->/,
+        `<!-- Google Tag Manager (noscript) -->\n    ${noscriptTag}\n    <!-- End Google Tag Manager (noscript) -->`
+      );
+    },
+  };
+}
+
+export default defineConfig(({mode}) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const configuredSiteUrl = (env.VITE_SITE_URL || process.env.VITE_SITE_URL || '').trim() || undefined;
+  const configuredGtmId = (env.VITE_GTM_ID || process.env.VITE_GTM_ID || '').trim() || undefined;
+
+  return {
+    plugins: [
+      react(),
+      tailwindcss(),
+      robotsTxtPlugin(configuredSiteUrl),
+      criticalCssPreloadPlugin(),
+      gtmNoScriptPlugin(configuredGtmId),
+      // Copies src/assets into dist/ so root-relative URLs like
+      // "/src/assets/images/..." (e.g. generate_image output) still resolve
+      // in production builds. Do not remove.
+      {
+        name: 'copy-unbundled-src-assets',
+        apply: 'build',
+        closeBundle(error?: Error): void {
+          if (error) {
+            return;
+          }
+          const distDir = path.resolve(__dirname, 'dist');
+          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distAssets = path.resolve(distDir, 'src/assets');
+          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
+            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+        },
+      },
+    ],
+    build: {
+      cssCodeSplit: true,
+      cssMinify: true,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (
+              id.includes('node_modules/firebase') ||
+              id.includes('node_modules/@firebase')
+            ) {
+              return 'vendor-firebase';
+            }
+            if (id.includes('node_modules/motion') || id.includes('node_modules/framer-motion')) {
+              return 'vendor-motion';
+            }
+            if (id.includes('node_modules/lucide-react')) {
+              return 'vendor-icons';
+            }
+            if (id.includes('/src/components/admin/AdminPackagesPanel')) {
+              return 'chunk-admin-packages';
+            }
+            if (id.includes('/src/components/admin/AdminCmsPanels')) {
+              return 'chunk-admin-cms';
+            }
+            if (id.includes('/src/components/admin/AdminGovernancePanels')) {
+              return 'chunk-admin-governance';
+            }
+            if (
+              id.includes('/src/pages/AdminDashboardPage') ||
+              id.includes('/src/components/admin/AdminAuthGate') ||
+              id.includes('/src/utils/exporters') ||
+              id.includes('/src/utils/rbac')
+            ) {
+              return 'chunk-admin-dashboard';
+            }
+          },
+        },
+      },
+    },
+    resolve: {
+      alias: {
+        '@': path.resolve(__dirname, '.'),
+      },
+    },
+    server: {
+      // HMR is disabled in AI Studio via DISABLE_HMR env var.
+      // Do not modify—file watching is disabled to prevent flickering during agent edits.
+      hmr: process.env.DISABLE_HMR !== 'true',
+      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
+      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+    },
+  };
+});

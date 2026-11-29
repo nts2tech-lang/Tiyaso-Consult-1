@@ -1,0 +1,426 @@
+{
+  "entities": {
+    "ServiceItem": {
+      "title": "Consulting Service",
+      "description": "Individual consulting service belonging to one of the four TiyaSo Advisory business verticals.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vertical": {
+          "type": "string",
+          "enum": ["business-growth", "play-school", "election-campaign", "ngo-growth"]
+        },
+        "subCategory": { "type": "string", "maxLength": 120 },
+        "number": { "type": "number" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "summary": { "type": "string", "maxLength": 600 },
+        "deliverables": { "type": "array" },
+        "featured": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "vertical", "title", "summary", "active", "createdAt", "updatedAt"]
+    },
+    "FaqItem": {
+      "title": "Vertical Frequently Asked Question",
+      "description": "Dynamic FAQ entry belonging to a service vertical and rendered as both an interactive accordion item and Schema.org FAQPage JSON-LD.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vertical": {
+          "type": "string",
+          "enum": ["business-growth", "play-school", "election-campaign", "ngo-growth"]
+        },
+        "topic": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "question": { "type": "string", "minLength": 8, "maxLength": 260 },
+        "answer": { "type": "string", "minLength": 20, "maxLength": 2000 },
+        "order": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "vertical", "topic", "question", "answer", "order", "active", "createdAt", "updatedAt"]
+    },
+    "BlogPost": {
+      "title": "News & Blog Post",
+      "description": "Published or draft advisory article, policy brief, or firm announcement.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 4, "maxLength": 200 },
+        "slug": { "type": "string", "maxLength": 160, "pattern": "^[a-z0-9\\-]+$" },
+        "category": { "type": "string", "maxLength": 80 },
+        "author": { "type": "string", "maxLength": 100 },
+        "excerpt": { "type": "string", "maxLength": 400 },
+        "content": { "type": "string", "maxLength": 12000 },
+        "coverImage": { "type": "string", "maxLength": 500 },
+        "readTimeMinutes": { "type": "number" },
+        "published": { "type": "boolean" },
+        "publishedAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "title", "category", "author", "excerpt", "content", "published", "publishedAt", "updatedAt"]
+    },
+    "Appointment": {
+      "title": "Client Consultation Appointment",
+      "description": "Scheduled advisory appointment booked by a client for a specific service vertical.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referenceCode": { "type": "string", "maxLength": 40 },
+        "clientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "clientEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "clientPhone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "organization": { "type": "string", "maxLength": 160 },
+        "vertical": {
+          "type": "string",
+          "enum": ["business-growth", "play-school", "election-campaign", "ngo-growth"]
+        },
+        "serviceTitle": { "type": "string", "maxLength": 180 },
+        "preferredDate": { "type": "string", "maxLength": 32 },
+        "preferredSlot": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "completed", "cancelled"]
+        },
+        "gdprConsent": { "type": "boolean" },
+        "encryptedPayload": { "type": "string", "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "referenceCode", "clientName", "clientEmail", "clientPhone", "vertical", "preferredDate", "preferredSlot", "status", "gdprConsent", "createdAt", "updatedAt"]
+    },
+    "ContactInquiry": {
+      "title": "Contact Inquiry",
+      "description": "Message submitted through the Contact Us page or a vertical enquiry form.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "vertical": { "type": "string", "maxLength": 60 },
+        "subject": { "type": "string", "maxLength": 180 },
+        "message": { "type": "string", "maxLength": 2500 },
+        "status": { "type": "string", "enum": ["new", "in-review", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "name", "email", "subject", "message", "status", "createdAt"]
+    },
+    "NewsletterSubscriber": {
+      "title": "Newsletter Subscriber",
+      "description": "Email address subscribed to TiyaSo Advisory insights and updates.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "subscribedAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "active": { "type": "boolean" }
+      },
+      "required": ["id", "email", "subscribedAt", "active"]
+    },
+    "SiteConfig": {
+      "title": "Site Configuration",
+      "description": "Admin-managed site customization including uploaded logo, header/footer layout, and Contact Us details.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "brandName": { "type": "string", "maxLength": 120 },
+        "poweredBy": { "type": "string", "maxLength": 120 },
+        "logoDataUrl": { "type": "string", "maxLength": 600000 },
+        "headerCtaLabel": { "type": "string", "maxLength": 60 },
+        "announcementText": { "type": "string", "maxLength": 240 },
+        "showAnnouncement": { "type": "boolean" },
+        "footerTagline": { "type": "string", "maxLength": 300 },
+        "copyrightText": { "type": "string", "maxLength": 200 },
+        "newsletterHeading": { "type": "string", "maxLength": 120 },
+        "contactEmail": { "type": "string", "maxLength": 160 },
+        "contactPhone": { "type": "string", "maxLength": 40 },
+        "whatsappNumber": { "type": "string", "maxLength": 40 },
+        "officeAddress": { "type": "string", "maxLength": 400 },
+        "workingHours": { "type": "string", "maxLength": 160 },
+        "regionalOffices": { "type": "string", "maxLength": 300 },
+        "linkedinUrl": { "type": "string", "maxLength": 300 },
+        "twitterUrl": { "type": "string", "maxLength": 300 },
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "youtubeUrl": { "type": "string", "maxLength": 300 },
+        "packagesPageEyebrow": { "type": "string", "maxLength": 80 },
+        "packagesPageHeading": { "type": "string", "maxLength": 160 },
+        "packagesPageDescription": { "type": "string", "maxLength": 450 },
+        "packagesDeliveryNote": { "type": "string", "maxLength": 180 },
+        "packagesPageSeoTitle": { "type": "string", "maxLength": 160 },
+        "packagesPageSeoDescription": { "type": "string", "maxLength": 320 },
+        "testimonialsEyebrow": { "type": "string", "maxLength": 120 },
+        "testimonialsHeading": { "type": "string", "maxLength": 180 },
+        "googleSheetsWebhookUrl": { "type": "string", "maxLength": 400 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "brandName", "updatedAt"]
+    },
+    "TeamMember": {
+      "title": "RBAC Team Member",
+      "description": "Authorized team member with role-based access permissions and MFA enforcement state.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": {
+          "type": "string",
+          "enum": ["super_admin", "content_editor", "operations_manager", "compliance_auditor"]
+        },
+        "department": { "type": "string", "maxLength": 100 },
+        "mfaEnabled": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "name", "email", "role", "mfaEnabled", "status", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "Audit Activity Log",
+      "description": "Immutable record of user and administrative interactions for security auditing and export.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "actorRole": { "type": "string", "maxLength": 60 },
+        "action": { "type": "string", "maxLength": 120 },
+        "resource": { "type": "string", "maxLength": 160 },
+        "details": { "type": "string", "maxLength": 500 },
+        "severity": { "type": "string", "enum": ["info", "warning", "security"] },
+        "region": { "type": "string", "maxLength": 60 },
+        "timestamp": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "actorEmail", "actorRole", "action", "resource", "severity", "timestamp"]
+    },
+    "EmailNotification": {
+      "title": "Automated Email Notification",
+      "description": "Tracked automated email confirmation or alert triggered by user bookings, contact inquiries, or newsletter subscriptions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipientEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "subject": { "type": "string", "maxLength": 200 },
+        "template": {
+          "type": "string",
+          "enum": ["appointment_confirmation", "appointment_status", "contact_acknowledgement", "package_enquiry_acknowledgement", "newsletter_welcome", "security_alert"]
+        },
+        "preview": { "type": "string", "maxLength": 600 },
+        "deliveryStatus": { "type": "string", "enum": ["dispatched", "queued", "failed"] },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "recipientEmail", "subject", "template", "deliveryStatus", "createdAt"]
+    },
+    "CloudBackup": {
+      "title": "Encrypted Cloud Backup",
+      "description": "AES-256-GCM encrypted backup metadata snapshot with SHA-256 integrity hash.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "maxLength": 140 },
+        "createdBy": { "type": "string", "maxLength": 160 },
+        "recordCount": { "type": "number" },
+        "sizeBytes": { "type": "number" },
+        "encryption": { "type": "string", "maxLength": 40 },
+        "checksumSha256": { "type": "string", "maxLength": 128 },
+        "region": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "label", "createdBy", "recordCount", "sizeBytes", "encryption", "checksumSha256", "createdAt"]
+    },
+    "PackageCategory": {
+      "title": "Consulting Package Category",
+      "description": "One of the four editable consulting package verticals (Business Growth, NGO Growth, Play School Setup, Election Campaign).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["business-growth", "play-school", "election-campaign", "ngo-growth"] },
+        "slug": { "type": "string", "enum": ["business-growth", "play-school", "election-campaign", "ngo-growth"] },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "displayTitle": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "subtitle": { "type": "string", "maxLength": 180 },
+        "description": { "type": "string", "minLength": 15, "maxLength": 800 },
+        "icon": { "type": "string", "maxLength": 40 },
+        "image": { "type": "string", "maxLength": 500 },
+        "displayOrder": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "slug", "name", "displayTitle", "subtitle", "description", "icon", "image", "displayOrder", "isActive", "updatedAt"]
+    },
+    "AdvisoryPackage": {
+      "title": "Consulting Service Package",
+      "description": "Structured Starter, Growth, or Premium advisory package belonging to one of the four TiyaSo verticals.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "categoryId": { "type": "string", "enum": ["business-growth", "play-school", "election-campaign", "ngo-growth"] },
+        "name": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "slug": { "type": "string", "minLength": 3, "maxLength": 140, "pattern": "^[a-z0-9\\-]+$" },
+        "subtitle": { "type": "string", "maxLength": 160 },
+        "shortDescription": { "type": "string", "minLength": 15, "maxLength": 400 },
+        "fullDescription": { "type": "string", "maxLength": 3000 },
+        "pricingType": { "type": "string", "enum": ["fixed", "starting_from", "contact"] },
+        "price": { "type": "number" },
+        "previousPrice": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 10 },
+        "discountLabel": { "type": "string", "maxLength": 40 },
+        "duration": { "type": "string", "maxLength": 80 },
+        "features": { "type": "array" },
+        "additionalBenefits": { "type": "array" },
+        "icon": { "type": "string", "maxLength": 40 },
+        "image": { "type": "string", "maxLength": 500 },
+        "cardTheme": { "type": "string", "enum": ["classic", "navy", "gold"] },
+        "badgeText": { "type": "string", "maxLength": 40 },
+        "isPopular": { "type": "boolean" },
+        "isRecommended": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "isDraftSample": { "type": "boolean" },
+        "ctaText": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "ctaType": { "type": "string", "enum": ["enquiry", "contact", "whatsapp", "custom_link"] },
+        "ctaCustomUrl": { "type": "string", "maxLength": 300 },
+        "termsAndConditions": { "type": "string", "maxLength": 1000 },
+        "isPublished": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "displayOrder": { "type": "number" },
+        "seoTitle": { "type": "string", "maxLength": 160 },
+        "seoDescription": { "type": "string", "maxLength": 320 },
+        "canonicalUrl": { "type": "string", "maxLength": 300 },
+        "ogTitle": { "type": "string", "maxLength": 160 },
+        "ogDescription": { "type": "string", "maxLength": 320 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": [
+        "id", "categoryId", "name", "slug", "subtitle", "shortDescription", "fullDescription",
+        "pricingType", "currency", "discountLabel", "duration", "features", "additionalBenefits",
+        "icon", "image", "cardTheme", "badgeText", "isPopular", "isRecommended", "isFeatured",
+        "isDraftSample", "ctaText", "ctaType", "ctaCustomUrl", "termsAndConditions",
+        "isPublished", "isActive", "displayOrder", "seoTitle", "seoDescription",
+        "canonicalUrl", "ogTitle", "ogDescription", "createdAt", "updatedAt"
+      ]
+    },
+    "PackageEnquiry": {
+      "title": "Package Consultation Enquiry",
+      "description": "Client lead submitted from a consulting package card with prefilled category, package name, and price label.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referenceCode": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "categoryId": { "type": "string", "enum": ["business-growth", "play-school", "election-campaign", "ngo-growth"] },
+        "categoryName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "packageId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "packageName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "packagePriceLabel": { "type": "string", "maxLength": 80 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["New", "Contacted", "In Progress", "Converted", "Closed"] },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": [
+        "id", "referenceCode", "fullName", "phone", "email", "city",
+        "categoryId", "categoryName", "packageId", "packageName",
+        "packagePriceLabel", "message", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "Testimonial": {
+      "title": "Client Testimonial",
+      "description": "Verified client success story with quantitative outcome metrics and optional client organization logo displayed in the ClientTestimonial carousel.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "role": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "organization": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "vertical": {
+          "type": "string",
+          "enum": ["business-growth", "play-school", "election-campaign", "ngo-growth"]
+        },
+        "quote": { "type": "string", "minLength": 15, "maxLength": 1200 },
+        "outcome": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "metricValue": { "type": "string", "maxLength": 40 },
+        "metricLabel": { "type": "string", "maxLength": 180 },
+        "engagementScope": { "type": "string", "maxLength": 180 },
+        "timeframe": { "type": "string", "maxLength": 60 },
+        "logoUrl": { "type": "string", "maxLength": 450000 },
+        "active": { "type": "boolean" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": [
+        "id", "name", "role", "organization", "city", "vertical",
+        "quote", "outcome", "active", "order", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceItem" },
+      "description": "Publicly readable catalog of consulting services across all four TiyaSo Advisory verticals; writable only by verified admins."
+    },
+    "/faqs/{faqId}": {
+      "schema": { "$ref": "#/entities/FaqItem" },
+      "description": "Publicly readable vertical FAQ items powering interactive accordions and Schema.org FAQPage JSON-LD; writable only by verified admins."
+    },
+    "/blogPosts/{postId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "Editorial articles and firm updates; published posts readable publicly, writable only by verified admins."
+    },
+    "/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/Appointment" },
+      "description": "Client consultation bookings; schema-validated creation allowed for public intake, read/update/delete restricted strictly to verified admins."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/ContactInquiry" },
+      "description": "Contact Us and vertical enquiry form submissions; schema-validated creation allowed, read/update/delete restricted to verified admins."
+    },
+    "/subscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
+      "description": "Newsletter subscription records; schema-validated creation allowed, read/delete restricted to verified admins."
+    },
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Site branding, uploaded logo, header/footer layout, and contact page settings; publicly readable, writable only by verified admins."
+    },
+    "/teamMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "RBAC team roster and MFA compliance status; restricted to verified admins."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Immutable security and user activity audit logs; readable and creatable by verified admins."
+    },
+    "/emailNotifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/EmailNotification" },
+      "description": "Automated email notification dispatch logs; admin readable and manageable."
+    },
+    "/cloudBackups/{backupId}": {
+      "schema": { "$ref": "#/entities/CloudBackup" },
+      "description": "Encrypted backup registry and integrity metadata; strictly admin only."
+    },
+    "/packageCategories/{categoryId}": {
+      "schema": { "$ref": "#/entities/PackageCategory" },
+      "description": "Editable metadata for the four consulting package categories; active categories publicly readable, writable only by verified admins."
+    },
+    "/packages/{packageId}": {
+      "schema": { "$ref": "#/entities/AdvisoryPackage" },
+      "description": "Consulting service packages across all four verticals; published & active packages publicly readable, writable only by verified admins."
+    },
+    "/packageEnquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/PackageEnquiry" },
+      "description": "Client package enquiry submissions; schema-validated creation allowed with New status, read/update/delete strictly restricted to verified admins."
+    },
+    "/testimonials/{testimonialId}": {
+      "schema": { "$ref": "#/entities/Testimonial" },
+      "description": "Client success stories and client logos powering the ClientTestimonial carousel; active testimonials publicly readable, full CRUD restricted to verified admins."
+    }
+  }
+}

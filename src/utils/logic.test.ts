@@ -1,0 +1,1636 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { hasPermission } from './rbac';
+import { generateTotpCode, generateTotpSecret, verifyTotpCode } from './mfa';
+import { computeSha256Hex, decryptRecord, encryptRecord } from './crypto';
+import {
+  buildActivityLogsCsv,
+  buildMonthlyPerformanceCsv,
+  escapeCsvCell,
+} from './exporters';
+import {
+  searchSiteContent,
+  validateAppointmentInput,
+  validateInquiryInput,
+  validateSafeUrl,
+} from './validators';
+import type { ActivityLog, BlogPost, ServiceItem } from '../types/advisory';
+
+test('RBAC permission engine enforces role boundaries', () => {
+  assert.equal(hasPermission('super_admin', 'manage_rbac'), true);
+  assert.equal(hasPermission('super_admin', 'manage_backups'), true);
+  assert.equal(hasPermission('content_editor', 'manage_services'), true);
+  assert.equal(hasPermission('content_editor', 'manage_blog'), true);
+  assert.equal(hasPermission('content_editor', 'manage_rbac'), false);
+  assert.equal(hasPermission('operations_manager', 'manage_appointments'), true);
+  assert.equal(hasPermission('operations_manager', 'customize_brand'), false);
+  assert.equal(hasPermission('compliance_auditor', 'view_audit_logs'), true);
+  assert.equal(hasPermission('compliance_auditor', 'manage_services'), false);
+});
+
+test('RFC 6238 TOTP MFA generates and verifies 6-digit codes', async () => {
+  const secret = generateTotpSecret(16);
+  assert.equal(secret.length, 16);
+  const now = 1_760_000_000_000;
+  const code = await generateTotpCode(secret, now);
+  assert.match(code, /^\d{6}$/);
+  assert.equal(await verifyTotpCode(secret, code, now), true);
+  assert.equal(await verifyTotpCode(secret, '000000', now), code === '000000');
+  assert.equal(await verifyTotpCode(secret, 'abc123', now), false);
+});
+
+test('AES-256-GCM encryption round-trips sensitive records and computes SHA-256', async () => {
+  const payload = JSON.stringify({
+    client: 'Aarav Sharma',
+    phone: '+91 98100 12345',
+    vertical: 'ngo-growth',
+  });
+  const ciphertext = await encryptRecord(payload, 'tiyaso-test-passphrase');
+  assert.ok(!ciphertext.includes('Aarav Sharma'));
+  const decrypted = await decryptRecord(ciphertext, 'tiyaso-test-passphrase');
+  assert.equal(decrypted, payload);
+
+  const hash = await computeSha256Hex(ciphertext);
+  assert.equal(hash.length, 64);
+  assert.match(hash, /^[a-f0-9]{64}$/);
+});
+
+test('CSV exporter escapes commas, quotes, and neutralizes formula injection', () => {
+  assert.equal(escapeCsvCell('=CMD("calc")'), `"'=CMD(""calc"")"`);
+  assert.equal(escapeCsvCell('+SUM(A1:A2)'), `'+SUM(A1:A2)`);
+  assert.equal(escapeCsvCell('Normal, Text'), '"Normal, Text"');
+
+  const logs: ActivityLog[] = [
+    {
+      id: 'log-1',
+      actorEmail: 'nts2tech@gmail.com',
+      actorRole: 'super_admin',
+      action: 'SERVICE_CREATED',
+      resource: 'services/svc-1',
+      details: 'Added CSR Proposal Preparation',
+      severity: 'info',
+      region: 'asia-south1',
+      timestamp: '2026-11-26T09:00:00.000Z',
+    },
+  ];
+  const csv = buildActivityLogsCsv(logs);
+  assert.ok(csv.includes('SERVICE_CREATED'));
+  assert.ok(csv.includes('nts2tech@gmail.com'));
+
+  const monthlyCsv = buildMonthlyPerformanceCsv({
+    monthLabel: 'Nov 2026',
+    appointments: [],
+    inquiries: [],
+    subscribers: [],
+    services: [],
+  });
+  assert.ok(monthlyCsv.includes('Business Growth & Development'));
+  assert.ok(monthlyCsv.includes('NGO Growth & Development'));
+});
+
+test('Form validators reject invalid inputs and allow valid submissions', () => {
+  const emptyErrors = validateAppointmentInput({
+    clientName: '',
+    clientEmail: 'not-an-email',
+    clientPhone: '123',
+    organization: '',
+    vertical: 'business-growth',
+    serviceTitle: '',
+    preferredDate: '',
+    preferredSlot: '',
+    notes: '',
+    gdprConsent: false,
+  });
+  assert.ok(emptyErrors.clientName);
+  assert.ok(emptyErrors.clientEmail);
+  assert.ok(emptyErrors.clientPhone);
+  assert.ok(emptyErrors.preferredDate);
+  assert.ok(emptyErrors.gdprConsent);
+
+  const validErrors = validateAppointmentInput({
+    clientName: 'Priya Deshmukh',
+    clientEmail: 'priya@deshmukhventures.in',
+    clientPhone: '+91 98201 44510',
+    organization: 'Deshmukh Ventures',
+    vertical: 'play-school',
+    serviceTitle: 'Montessori Material Setup',
+    preferredDate: '2026-12-05',
+    preferredSlot: '11:00 AM IST',
+    notes: 'Planning a 4,000 sq ft campus in Pune.',
+    gdprConsent: true,
+  });
+  assert.deepEqual(validErrors, {});
+
+  const badInq = validateInquiryInput({
+    name: 'A',
+    email: 'bad',
+    phone: '',
+    vertical: 'ngo-growth',
+    subject: 'Hi',
+    message: 'Short',
+  });
+  assert.ok(badInq.name);
+  assert.ok(badInq.email);
+  assert.ok(badInq.subject);
+  assert.ok(badInq.message);
+
+  assert.equal(validateSafeUrl('https://tiyaso.in'), true);
+  assert.equal(validateSafeUrl('javascript:alert(1)'), false);
+});
+
+test('Cross-site search returns matching services, pages, and blog posts', () => {
+  const services: ServiceItem[] = [
+    {
+      id: 'ngo-15',
+      vertical: 'ngo-growth',
+      subCategory: 'B. CSR Funding & Corporate Grants',
+      number: 15,
+      title: 'CSR Funding Consultancy',
+      summary: 'End-to-end corporate social responsibility funding advisory.',
+      active: true,
+      createdAt: '2026-11-01T00:00:00.000Z',
+      updatedAt: '2026-11-01T00:00:00.000Z',
+    },
+  ];
+  const posts: BlogPost[] = [
+    {
+      id: 'post-1',
+      title: 'Navigating CSR-1 and 12A/80G Compliance',
+      slug: 'navigating-csr-1-compliance',
+      category: 'NGO Growth',
+      author: 'TiyaSo Advisory Desk',
+      excerpt: 'Key regulatory steps for Indian nonprofits.',
+      content: 'Full article text...',
+      coverImage: '/src/assets/images/hero_ngo_impact_1795683097418.jpg',
+      readTimeMinutes: 5,
+      published: true,
+      publishedAt: '2026-11-10T00:00:00.000Z',
+      updatedAt: '2026-11-10T00:00:00.000Z',
+    },
+  ];
+
+  const results = searchSiteContent('CSR', services, posts);
+  assert.ok(results.some((r) => r.type === 'service' && r.id === 'ngo-15'));
+  assert.ok(results.some((r) => r.type === 'blog' && r.id === 'post-1'));
+});
+
+test('FAQPage JSON-LD schema builder, safe serializer, filtering, and validation work accurately', async () => {
+  const {
+    buildFaqPageJsonLd,
+    filterFaqs,
+    serializeJsonLdSafe,
+    validateFaqInput,
+  } = await import('./seo');
+  const { INITIAL_FAQS } = await import('../data/faqs');
+
+  // Verify every vertical ships with active FAQs
+  for (const slug of [
+    'business-growth',
+    'play-school',
+    'election-campaign',
+    'ngo-growth',
+  ] as const) {
+    const verticalFaqs = filterFaqs(INITIAL_FAQS, slug, 'all', '');
+    assert.ok(verticalFaqs.length >= 5, `Expected at least 5 FAQs for ${slug}`);
+  }
+
+  // Filtering by topic and search keyword
+  const franchiseMatches = filterFaqs(
+    INITIAL_FAQS,
+    'business-growth',
+    'all',
+    'franchise'
+  );
+  assert.ok(franchiseMatches.length >= 1);
+  assert.ok(
+    franchiseMatches.every((f) =>
+      `${f.question} ${f.answer} ${f.topic}`.toLowerCase().includes('franchise')
+    )
+  );
+
+  // Build Schema.org FAQPage JSON-LD
+  const ngoFaqs = filterFaqs(INITIAL_FAQS, 'ngo-growth', 'all', '');
+  const schema = buildFaqPageJsonLd(ngoFaqs, {
+    pageTitle: 'NGO Growth & Development — FAQs',
+    pageUrl: 'https://tiyaso.in/services/ngo-growth',
+    description: 'Common client questions on NGO registration and CSR funding.',
+    providerName: 'TiyaSo Advisory Consultation',
+  });
+  assert.equal(schema['@context'], 'https://schema.org');
+  assert.equal(schema['@type'], 'FAQPage');
+  assert.equal(schema.mainEntity.length, ngoFaqs.length);
+  assert.equal(schema.mainEntity[0]['@type'], 'Question');
+  assert.equal(schema.mainEntity[0].acceptedAnswer['@type'], 'Answer');
+  assert.equal(schema.mainEntity[0].name, ngoFaqs[0].question);
+
+  // Safe JSON-LD serialization escapes closing script tags
+  const dangerous = serializeJsonLdSafe({
+    text: '</script><script>alert(1)</script>',
+  });
+  assert.ok(!dangerous.includes('</script>'));
+  assert.ok(dangerous.includes('\\u003c/script>'));
+
+  // FAQ validation matches blueprint bounds
+  const badFaq = validateFaqInput({ topic: 'A', question: 'Short?', answer: 'Too short' });
+  assert.ok(badFaq.topic);
+  assert.ok(badFaq.question);
+  assert.ok(badFaq.answer);
+
+  const validFaq = validateFaqInput({
+    topic: 'CSR Compliance',
+    question: 'What is the validity period of 12A and 80G registration?',
+    answer:
+      'Provisional 12A and 80G approvals are granted for 3 years, while regular renewals are valid for 5 years subject to timely filing.',
+  });
+  assert.deepEqual(validFaq, {});
+});
+
+test('Testimonial carousel math, swipe thresholds, vertical filtering, and catalog coverage work accurately', async () => {
+  const {
+    filterTestimonialsByVertical,
+    formatSlideCounter,
+    getInitials,
+    getSwipeDirection,
+    wrapIndex,
+  } = await import('./carousel');
+  const { TESTIMONIALS } = await import('../data/catalog');
+
+  // Index wrapping
+  assert.equal(wrapIndex(0, 3), 0);
+  assert.equal(wrapIndex(3, 3), 0);
+  assert.equal(wrapIndex(-1, 3), 2);
+  assert.equal(wrapIndex(-4, 3), 2);
+  assert.equal(wrapIndex(5, 0), 0);
+
+  // Swipe gesture direction (distance + velocity momentum)
+  assert.equal(getSwipeDirection(-60, -100), 1); // drag left -> next
+  assert.equal(getSwipeDirection(60, 100), -1); // drag right -> previous
+  assert.equal(getSwipeDirection(-20, -600), 1); // brisk flick left -> next
+  assert.equal(getSwipeDirection(20, 600), -1); // brisk flick right -> previous
+  assert.equal(getSwipeDirection(-15, -50), 0); // small movement -> snap back
+  assert.equal(getSwipeDirection(0, 0), 0);
+
+  // Counter formatting & initials
+  assert.equal(formatSlideCounter(0, 3), '01 / 03');
+  assert.equal(formatSlideCounter(2, 12), '03 / 12');
+  assert.equal(formatSlideCounter(-1, 3), '03 / 03');
+  assert.equal(formatSlideCounter(0, 0), '00 / 00');
+  assert.equal(getInitials('Dr. Meenakshi Nair'), 'MN');
+  assert.equal(getInitials('Devendra Pratap Singh'), 'DS');
+  assert.equal(getInitials('Neha & Rohit Agarwal'), 'NA');
+
+  // Verify every vertical has 3 attributable testimonials with quantitative proof
+  for (const slug of [
+    'business-growth',
+    'play-school',
+    'election-campaign',
+    'ngo-growth',
+  ] as const) {
+    const list = filterTestimonialsByVertical(TESTIMONIALS, slug);
+    assert.equal(list.length, 3, `Expected 3 testimonials for ${slug}`);
+    assert.ok(
+      list.every((t) => t.metricValue && t.metricLabel && t.quote.length > 60),
+      `Expected metric proof and full quote for all ${slug} testimonials`
+    );
+  }
+  assert.equal(filterTestimonialsByVertical(TESTIMONIALS, 'all').length, 12);
+});
+
+test('SEO routing, unique metadata, robots policy, JSON-LD @graph, sitemap, and WhatsApp URLs work accurately', async () => {
+  const {
+    buildPageSeoMeta,
+    buildSitemapXml,
+    buildStructuredDataGraph,
+    buildWhatsAppUrl,
+    normalizePathname,
+    parseAppRoute,
+    resolveCanonicalBaseUrl,
+  } = await import('./seo');
+  const {
+    DEFAULT_SITE_CONFIG,
+    INITIAL_BLOG_POSTS,
+    INITIAL_SERVICES,
+  } = await import('../data/catalog');
+  const { INITIAL_FAQS } = await import('../data/faqs');
+
+  const baseUrl = resolveCanonicalBaseUrl('https://tiyaso.in/');
+  assert.equal(baseUrl, 'https://tiyaso.in');
+
+  // Path normalization & route parsing (no Soft 404s)
+  assert.equal(normalizePathname('/services/ngo-growth/'), '/services/ngo-growth');
+  assert.equal(normalizePathname('/'), '/');
+
+  const slugs = INITIAL_BLOG_POSTS.filter((p) => p.published).map((p) => p.slug);
+  assert.equal(parseAppRoute('/services/play-school', slugs).kind, 'static');
+  assert.equal(
+    parseAppRoute(`/blog/${slugs[0]}`, slugs).kind,
+    'blog-post'
+  );
+  assert.equal(
+    parseAppRoute('/blog/non-existent-article-xyz', slugs).kind,
+    'not-found'
+  );
+  assert.equal(parseAppRoute('/random-unknown-route', slugs).kind, 'not-found');
+
+  // All 14 canonical public routes must have unique titles, unique descriptions, and indexable robots
+  const publicRoutes = [
+    '/',
+    '/about',
+    '/services',
+    '/packages',
+    '/services/business-growth',
+    '/services/play-school',
+    '/services/election-campaign',
+    '/services/ngo-growth',
+    '/blog',
+    ...slugs.map((s) => `/blog/${s}`),
+    '/contact',
+  ];
+  assert.equal(publicRoutes.length, 14);
+
+  const titles = new Set<string>();
+  const descriptions = new Set<string>();
+  const seoCtx = {
+    siteConfig: DEFAULT_SITE_CONFIG,
+    blogPosts: INITIAL_BLOG_POSTS,
+    services: INITIAL_SERVICES,
+    baseUrl,
+  };
+
+  for (const routePath of publicRoutes) {
+    const meta = buildPageSeoMeta(routePath, seoCtx);
+    assert.ok(meta.title.length >= 25, `Title too short for ${routePath}`);
+    assert.ok(meta.description.length >= 70, `Description too short for ${routePath}`);
+    assert.ok(
+      meta.robots.includes('index') && !meta.robots.includes('noindex'),
+      `Public route ${routePath} must be indexable`
+    );
+    assert.equal(meta.ogLocale, 'en_IN');
+    assert.equal(meta.canonicalUrl, `${baseUrl}${routePath === '/' ? '/' : routePath}`);
+    assert.ok(!titles.has(meta.title), `Duplicate title detected on ${routePath}: ${meta.title}`);
+    assert.ok(
+      !descriptions.has(meta.description),
+      `Duplicate description detected on ${routePath}`
+    );
+    titles.add(meta.title);
+    descriptions.add(meta.description);
+  }
+
+  // Private /admin route & 404 route must carry strict noindex directives
+  const adminMeta = buildPageSeoMeta('/admin', seoCtx);
+  assert.equal(adminMeta.robots, 'noindex, nofollow');
+  const notFoundMeta = buildPageSeoMeta('/does-not-exist-page', seoCtx);
+  assert.equal(notFoundMeta.robots, 'noindex, follow');
+
+  // Unified Schema.org @graph verification across key routes (zero fake ratings)
+  const graphCtx = {
+    siteConfig: DEFAULT_SITE_CONFIG,
+    services: INITIAL_SERVICES,
+    faqs: INITIAL_FAQS,
+    blogPosts: INITIAL_BLOG_POSTS,
+    baseUrl,
+  };
+
+  const homeGraph = buildStructuredDataGraph('/', graphCtx) as {
+    '@context': string;
+    '@graph': Array<Record<string, unknown>>;
+  };
+  assert.equal(homeGraph['@context'], 'https://schema.org');
+  assert.ok(homeGraph['@graph'].some((n) => n['@id'] === `${baseUrl}/#organization`));
+  assert.ok(homeGraph['@graph'].some((n) => n['@type'] === 'WebSite'));
+  assert.ok(!JSON.stringify(homeGraph).includes('AggregateRating'));
+
+  const verticalGraph = buildStructuredDataGraph('/services/ngo-growth', graphCtx) as {
+    '@graph': Array<Record<string, unknown>>;
+  };
+  assert.ok(verticalGraph['@graph'].some((n) => n['@type'] === 'Service'));
+  assert.ok(verticalGraph['@graph'].some((n) => n['@type'] === 'FAQPage'));
+  assert.ok(verticalGraph['@graph'].some((n) => n['@type'] === 'BreadcrumbList'));
+  assert.ok(!JSON.stringify(verticalGraph).includes('AggregateRating'));
+
+  const articleGraph = buildStructuredDataGraph(`/blog/${slugs[0]}`, graphCtx) as {
+    '@graph': Array<Record<string, unknown>>;
+  };
+  assert.ok(articleGraph['@graph'].some((n) => n['@type'] === 'BlogPosting'));
+  assert.ok(articleGraph['@graph'].some((n) => n['@type'] === 'BreadcrumbList'));
+
+  // XML sitemap includes all 13 public routes and excludes /admin and draft posts
+  const sitemapWithDraft = buildSitemapXml(baseUrl, [
+    ...INITIAL_BLOG_POSTS,
+    {
+      ...INITIAL_BLOG_POSTS[0],
+      id: 'draft-1',
+      slug: 'internal-draft-post',
+      published: false,
+    },
+  ]);
+  for (const routePath of publicRoutes) {
+    assert.ok(
+      sitemapWithDraft.includes(`<loc>${baseUrl}${routePath}</loc>`),
+      `Sitemap missing ${routePath}`
+    );
+  }
+  assert.ok(!sitemapWithDraft.includes('/admin'));
+  assert.ok(!sitemapWithDraft.includes('internal-draft-post'));
+
+  // WhatsApp click-to-chat URL builder
+  const wa = buildWhatsAppUrl('+91 98110 42900', 'Hello TiyaSo Advisory');
+  assert.equal(wa, 'https://wa.me/919811042900?text=Hello%20TiyaSo%20Advisory');
+  assert.equal(buildWhatsAppUrl('123', 'Hi'), null);
+});
+
+test('robots.config.ts generates RFC 9309 robots.txt allowing public pages and excluding admin & internal test paths', async () => {
+  const { generateRobotsTxt, ROBOTS_CONFIG } = await import('../../robots.config');
+
+  const defaultOutput = generateRobotsTxt(ROBOTS_CONFIG);
+  assert.ok(defaultOutput.includes('User-agent: *\nAllow: /'));
+  assert.ok(defaultOutput.includes('Disallow: /admin\n'));
+  assert.ok(defaultOutput.includes('Disallow: /admin/\n'));
+  assert.ok(defaultOutput.includes('Disallow: /test\n'));
+  assert.ok(defaultOutput.includes('Disallow: /test/\n'));
+  assert.ok(defaultOutput.includes('Disallow: /tests/\n'));
+  assert.ok(defaultOutput.includes('Disallow: /__test__/\n'));
+  assert.ok(defaultOutput.includes('Disallow: /__tests__/\n'));
+  assert.ok(defaultOutput.includes('Disallow: /internal/\n'));
+  assert.ok(defaultOutput.includes('Disallow: /debug/\n'));
+  assert.ok(defaultOutput.includes('Disallow: /staging/\n'));
+  assert.ok(defaultOutput.includes('Disallow: /preview/\n'));
+  assert.ok(defaultOutput.includes('Disallow: /api/internal/\n'));
+  assert.ok(defaultOutput.includes('User-agent: OAI-SearchBot'));
+  assert.ok(defaultOutput.includes('User-agent: PerplexityBot'));
+  assert.ok(defaultOutput.includes('Sitemap: https://tiyaso.in/sitemap.xml'));
+
+  // Never accidentally disallow any public route
+  for (const pub of ['/about', '/services', '/blog', '/contact']) {
+    assert.ok(!defaultOutput.includes(`Disallow: ${pub}`), `Must not disallow ${pub}`);
+  }
+
+  // Respects custom production siteUrl and trims trailing slashes
+  const customOutput = generateRobotsTxt(ROBOTS_CONFIG, {
+    siteUrl: 'https://advisory.tiyaso.in///',
+  });
+  assert.ok(customOutput.includes('Sitemap: https://advisory.tiyaso.in/sitemap.xml'));
+});
+
+test('ResponsiveImage resolver builds mobile/tablet/desktop WebP & JPEG srcset and sizes accurately', async () => {
+  const {
+    PRESET_SIZES,
+    RESPONSIVE_IMAGE_MANIFEST,
+    buildSrcSetString,
+    resolveImageSizes,
+    resolveResponsiveImageSources,
+  } = await import('./responsiveImages');
+  const { VERTICAL_LIST, IMG_HQ } = await import('../data/catalog');
+
+  // Verify all 4 service vertical heroes + About HQ image are registered in manifest
+  for (const vertical of VERTICAL_LIST) {
+    const resolved = resolveResponsiveImageSources(vertical.heroImage);
+    assert.equal(resolved.hasResponsiveVariants, true, `Missing variants for ${vertical.slug}`);
+    assert.ok(resolved.webpSrcSet?.includes('480w'), 'Expected 480w mobile WebP variant');
+    assert.ok(resolved.webpSrcSet?.includes('880w'), 'Expected 880w tablet WebP variant');
+    assert.ok(resolved.webpSrcSet?.includes('1376w'), 'Expected 1376w desktop WebP variant');
+    assert.ok(resolved.fallbackSrcSet?.includes('480w'), 'Expected 480w mobile JPEG fallback');
+    assert.ok(resolved.fallbackSrcSet?.includes('1376w'), 'Expected 1376w desktop JPEG fallback');
+    assert.equal(resolved.intrinsicWidth, 1376);
+    assert.equal(resolved.intrinsicHeight, 768);
+  }
+
+  const hqResolved = resolveResponsiveImageSources(IMG_HQ);
+  assert.equal(hqResolved.hasResponsiveVariants, true);
+  assert.ok(hqResolved.webpSrcSet?.includes('480w'));
+  assert.ok(hqResolved.webpSrcSet?.includes('880w'));
+  assert.ok(hqResolved.webpSrcSet?.includes('1200w'));
+  assert.equal(Object.keys(RESPONSIVE_IMAGE_MANIFEST).length, 5);
+
+  // Width sorting in buildSrcSetString
+  const sorted = buildSrcSetString([
+    { url: '/img-lg.webp', width: 1200 },
+    { url: '/img-sm.webp', width: 480 },
+    { url: '/img-md.webp', width: 880 },
+  ]);
+  assert.equal(sorted, '/img-sm.webp 480w, /img-md.webp 880w, /img-lg.webp 1200w');
+
+  // Preset and explicit sizes resolution
+  assert.equal(resolveImageSizes(undefined, 'hero'), PRESET_SIZES.hero);
+  assert.equal(resolveImageSizes(undefined, 'card-half'), PRESET_SIZES['card-half']);
+  assert.equal(resolveImageSizes('(max-width: 600px) 100vw, 50vw', 'hero'), '(max-width: 600px) 100vw, 50vw');
+
+  // External / admin-uploaded URLs degrade cleanly without fabricating broken paths
+  const external = resolveResponsiveImageSources('https://cdn.example.com/custom-banner.jpg');
+  assert.equal(external.hasResponsiveVariants, false);
+  assert.equal(external.fallbackSrc, 'https://cdn.example.com/custom-banner.jpg');
+  assert.equal(external.webpSrcSet, undefined);
+});
+
+test('Lazy chunk loader retries transient failures and deduplicates idempotent preloads', async () => {
+  const { createLazyComponent, importWithRetry } = await import('./lazyChunks');
+
+  // Succeeds after 2 transient failures
+  let attempts = 0;
+  const result = await importWithRetry(
+    async () => {
+      attempts += 1;
+      if (attempts < 3) {
+        throw new Error('Simulated chunk network timeout');
+      }
+      return { ok: true };
+    },
+    { retries: 2, retryDelayMs: 5 }
+  );
+  assert.equal(attempts, 3);
+  assert.deepEqual(result, { ok: true });
+
+  // Throws when retries are exhausted
+  await assert.rejects(
+    () =>
+      importWithRetry(
+        async () => {
+          throw new Error('Permanent chunk error');
+        },
+        { retries: 1, retryDelayMs: 5 }
+      ),
+    /Permanent chunk error/
+  );
+
+  // createLazyComponent deduplicates concurrent/repeated preload() calls
+  let loadCount = 0;
+  const Dummy = () => null;
+  const lazyMod = createLazyComponent(async () => {
+    loadCount += 1;
+    return { default: Dummy };
+  });
+  const [a, b] = await Promise.all([lazyMod.preload(), lazyMod.preload()]);
+  assert.equal(loadCount, 1);
+  assert.equal(a.default, Dummy);
+  assert.equal(b.default, Dummy);
+});
+
+test('Packages catalog ships 4 categories and 12 honest Contact-for-Price packages with full pure helpers & SEO schema', async () => {
+  const { INITIAL_PACKAGES, INITIAL_PACKAGE_CATEGORIES } = await import(
+    '../data/packages'
+  );
+  const {
+    duplicatePackageDraft,
+    formatPackagePrice,
+    getCategoryPackageCountWarnings,
+    getPublicCategories,
+    getPublicPackagesByCategory,
+    reorderList,
+    validateCategoryInput,
+    validatePackageEnquiryInput,
+    validatePackageInput,
+  } = await import('./packages');
+  const { buildPageSeoMeta, buildStructuredDataGraph } = await import('./seo');
+  const { DEFAULT_SITE_CONFIG, INITIAL_BLOG_POSTS, INITIAL_SERVICES } =
+    await import('../data/catalog');
+  const { INITIAL_FAQS } = await import('../data/faqs');
+
+  // 4 active categories, 12 packages total (3 per category), zero fabricated numeric prices
+  const activeCats = getPublicCategories(INITIAL_PACKAGE_CATEGORIES);
+  assert.equal(activeCats.length, 4);
+  assert.equal(INITIAL_PACKAGES.length, 12);
+  for (const cat of activeCats) {
+    const catPkgs = getPublicPackagesByCategory(INITIAL_PACKAGES, cat.id);
+    assert.equal(catPkgs.length, 3, `Expected exactly 3 packages for ${cat.id}`);
+    assert.ok(
+      catPkgs.every((p) => p.pricingType === 'contact' && p.price === null),
+      `Initial packages for ${cat.id} must default to Contact for Price without fake prices`
+    );
+  }
+
+  // Zero category balance warnings initially; warning triggers when 1 package is unpublished
+  const initialSummaries = getCategoryPackageCountWarnings(
+    INITIAL_PACKAGE_CATEGORIES,
+    INITIAL_PACKAGES
+  );
+  assert.ok(initialSummaries.every((s) => s.isBalanced && s.warningMessage === null));
+
+  const modified = INITIAL_PACKAGES.map((p) =>
+    p.id === 'pkg-business-starter' ? { ...p, isPublished: false } : p
+  );
+  const warnings = getCategoryPackageCountWarnings(
+    INITIAL_PACKAGE_CATEGORIES,
+    modified
+  ).filter((s) => s.warningMessage !== null);
+  assert.equal(warnings.length, 1);
+  assert.equal(warnings[0].categoryId, 'business-growth');
+  assert.equal(getPublicPackagesByCategory(modified, 'business-growth').length, 2);
+
+  // Price formatting (contact, fixed + auto discount %, starting_from + manual label)
+  assert.deepEqual(
+    formatPackagePrice({
+      pricingType: 'contact',
+      price: null,
+      previousPrice: null,
+      currency: 'INR',
+      discountLabel: '',
+    }),
+    {
+      primaryLabel: 'Contact for Price',
+      previousLabel: null,
+      discountBadge: null,
+      hasNumericPrice: false,
+    }
+  );
+  const fixedPrice = formatPackagePrice({
+    pricingType: 'fixed',
+    price: 40000,
+    previousPrice: 50000,
+    currency: 'INR',
+    discountLabel: '',
+  });
+  assert.equal(fixedPrice.primaryLabel, '₹40,000');
+  assert.equal(fixedPrice.previousLabel, '₹50,000');
+  assert.equal(fixedPrice.discountBadge, 'Save 20%');
+  assert.equal(fixedPrice.hasNumericPrice, true);
+
+  const startingPrice = formatPackagePrice({
+    pricingType: 'starting_from',
+    price: 25000,
+    previousPrice: null,
+    currency: 'INR',
+    discountLabel: 'Introductory',
+  });
+  assert.equal(startingPrice.primaryLabel, 'Starting from ₹25,000');
+  assert.equal(startingPrice.discountBadge, 'Introductory');
+
+  // Reordering and duplication
+  assert.deepEqual(reorderList(['a', 'b', 'c'], 0, 2), ['b', 'c', 'a']);
+  const dup = duplicatePackageDraft(
+    INITIAL_PACKAGES[0],
+    INITIAL_PACKAGES,
+    'pkg-business-copy-1'
+  );
+  assert.equal(dup.isPublished, false);
+  assert.equal(dup.displayOrder, 4);
+  assert.notEqual(dup.slug, INITIAL_PACKAGES[0].slug);
+
+  // Validators match blueprint bounds
+  const badPkg = validatePackageInput({
+    name: 'A',
+    slug: 'BAD SLUG',
+    subtitle: '',
+    shortDescription: 'Too short',
+    fullDescription: '',
+    pricingType: 'fixed',
+    price: null,
+    previousPrice: null,
+    currency: 'INR',
+    discountLabel: '',
+    duration: '',
+    features: [],
+    additionalBenefits: [],
+    ctaText: '',
+    ctaType: 'custom_link',
+    ctaCustomUrl: 'javascript:alert(1)',
+    image: '',
+    displayOrder: 0,
+  });
+  assert.ok(badPkg.name);
+  assert.ok(badPkg.slug);
+  assert.ok(badPkg.shortDescription);
+  assert.ok(badPkg.price);
+  assert.ok(badPkg.features);
+  assert.ok(badPkg.ctaText);
+  assert.ok(badPkg.ctaCustomUrl);
+  assert.ok(badPkg.displayOrder);
+
+  assert.deepEqual(validatePackageInput(INITIAL_PACKAGES[0]), {});
+  assert.deepEqual(validateCategoryInput(INITIAL_PACKAGE_CATEGORIES[0]), {});
+
+  const badEnq = validatePackageEnquiryInput({
+    fullName: 'A',
+    phone: '12',
+    email: 'invalid',
+    city: '',
+    message: 'short',
+  });
+  assert.ok(badEnq.fullName && badEnq.phone && badEnq.email && badEnq.city && badEnq.message);
+  assert.deepEqual(
+    validatePackageEnquiryInput({
+      fullName: 'Siddharth Rao',
+      phone: '+91 98110 42900',
+      email: 'siddharth@example.in',
+      city: 'Noida',
+      message: 'Looking for Business Growth Package advisory details.',
+    }),
+    {}
+  );
+
+  // RBAC checks for packages & package enquiries
+  assert.equal(hasPermission('super_admin', 'manage_packages'), true);
+  assert.equal(hasPermission('content_editor', 'manage_packages'), true);
+  assert.equal(hasPermission('operations_manager', 'manage_package_enquiries'), true);
+  assert.equal(hasPermission('compliance_auditor', 'manage_packages'), false);
+
+  // SEO metadata & structured data for /packages (no fake ratings or prices)
+  const meta = buildPageSeoMeta('/packages', {
+    siteConfig: DEFAULT_SITE_CONFIG,
+    blogPosts: INITIAL_BLOG_POSTS,
+    services: INITIAL_SERVICES,
+    baseUrl: 'https://tiyaso.in',
+  });
+  assert.equal(
+    meta.title,
+    'Premium Business, NGO, Preschool & Election Campaign Packages | TiyaSo'
+  );
+  assert.equal(meta.canonicalUrl, 'https://tiyaso.in/packages');
+
+  // Admin-editable /packages SEO overrides propagate dynamically
+  const customPkgMeta = buildPageSeoMeta('/packages', {
+    siteConfig: {
+      ...DEFAULT_SITE_CONFIG,
+      packagesPageSeoTitle: 'Custom Advisory Packages 2026 | TiyaSo',
+      packagesPageSeoDescription:
+        'Custom 99% online advisory packages description configured via Admin Dashboard.',
+    },
+    blogPosts: INITIAL_BLOG_POSTS,
+    services: INITIAL_SERVICES,
+    baseUrl: 'https://tiyaso.in',
+  });
+  assert.equal(customPkgMeta.title, 'Custom Advisory Packages 2026 | TiyaSo');
+  assert.equal(
+    customPkgMeta.description,
+    'Custom 99% online advisory packages description configured via Admin Dashboard.'
+  );
+
+  const pkgGraph = buildStructuredDataGraph('/packages', {
+    siteConfig: DEFAULT_SITE_CONFIG,
+    services: INITIAL_SERVICES,
+    faqs: INITIAL_FAQS,
+    blogPosts: INITIAL_BLOG_POSTS,
+    packages: INITIAL_PACKAGES,
+    packageCategories: INITIAL_PACKAGE_CATEGORIES,
+    baseUrl: 'https://tiyaso.in',
+  }) as { '@graph': Array<Record<string, unknown>> };
+  const serializedGraph = JSON.stringify(pkgGraph);
+  assert.ok(pkgGraph['@graph'].some((n) => n['@type'] === 'CollectionPage'));
+  assert.ok(pkgGraph['@graph'].some((n) => n['@type'] === 'ItemList'));
+  assert.ok(!serializedGraph.includes('AggregateRating'));
+  assert.ok(!serializedGraph.includes('"@type":"Offer"'));
+
+  // Idempotent Firestore seeding helpers & schema completeness across all 12 defaults
+  const { getMissingDefaultCategories, getMissingDefaultPackages } = await import(
+    './packages'
+  );
+  assert.equal(
+    getMissingDefaultCategories([], INITIAL_PACKAGE_CATEGORIES).length,
+    4
+  );
+  assert.equal(
+    getMissingDefaultCategories(
+      INITIAL_PACKAGE_CATEGORIES.map((c) => c.id),
+      INITIAL_PACKAGE_CATEGORIES
+    ).length,
+    0
+  );
+  assert.equal(getMissingDefaultPackages([], INITIAL_PACKAGES).length, 12);
+  assert.equal(
+    getMissingDefaultPackages([INITIAL_PACKAGES[0].id], INITIAL_PACKAGES).length,
+    11
+  );
+  for (const pkg of INITIAL_PACKAGES) {
+    assert.ok(pkg.id && pkg.slug && pkg.categoryId && pkg.name);
+    assert.equal(typeof pkg.isRecommended, 'boolean');
+    assert.equal(typeof pkg.isFeatured, 'boolean');
+    assert.ok(Array.isArray(pkg.features) && pkg.features.length >= 4);
+    assert.ok(Array.isArray(pkg.additionalBenefits));
+    assert.ok(pkg.seoTitle.length >= 10 && pkg.seoDescription.length >= 20);
+  }
+});
+
+test('Package Comparison helpers enforce max 3 selection and build deduplicated feature comparison rows', async () => {
+  const { INITIAL_PACKAGES } = await import('../data/packages');
+  const {
+    MAX_COMPARE_PACKAGES,
+    buildComparisonFeatureRows,
+    toggleComparePackageSelection,
+  } = await import('./packages');
+
+  assert.equal(MAX_COMPARE_PACKAGES, 3);
+
+  // Select up to 3 packages across verticals
+  const step1 = toggleComparePackageSelection([], INITIAL_PACKAGES[0].id);
+  assert.deepEqual(step1, { nextIds: [INITIAL_PACKAGES[0].id], limitReached: false });
+
+  const step2 = toggleComparePackageSelection(step1.nextIds, INITIAL_PACKAGES[1].id);
+  assert.equal(step2.nextIds.length, 2);
+  assert.equal(step2.limitReached, false);
+
+  const step3 = toggleComparePackageSelection(step2.nextIds, INITIAL_PACKAGES[4].id);
+  assert.equal(step3.nextIds.length, 3);
+  assert.equal(step3.limitReached, false);
+
+  // 4th package is strictly rejected with limitReached: true
+  const step4 = toggleComparePackageSelection(step3.nextIds, INITIAL_PACKAGES[8].id);
+  assert.equal(step4.limitReached, true);
+  assert.deepEqual(step4.nextIds, step3.nextIds);
+
+  // Deselecting an already-selected package works cleanly
+  const removed = toggleComparePackageSelection(step3.nextIds, INITIAL_PACKAGES[1].id);
+  assert.equal(removed.limitReached, false);
+  assert.deepEqual(removed.nextIds, [INITIAL_PACKAGES[0].id, INITIAL_PACKAGES[4].id]);
+
+  // Feature matrix deduplicates shared features (case-insensitive) and supports differencesOnly
+  const sharedFeaturePkgA = {
+    ...INITIAL_PACKAGES[0],
+    id: 'cmp-a',
+    features: [
+      { id: 'f1', text: 'Discovery Call', description: '60-min call', highlighted: true },
+      { id: 'f2', text: 'Registration Filing', description: '', highlighted: false },
+    ],
+  };
+  const sharedFeaturePkgB = {
+    ...INITIAL_PACKAGES[1],
+    id: 'cmp-b',
+    features: [
+      { id: 'f3', text: '  discovery   call ', description: '90-min call', highlighted: true },
+      { id: 'f4', text: 'Financial Modeling', description: '3-year projections', highlighted: true },
+    ],
+  };
+
+  const allRows = buildComparisonFeatureRows([sharedFeaturePkgA, sharedFeaturePkgB]);
+  assert.equal(allRows.length, 3);
+  assert.equal(allRows[0].label, 'Discovery Call');
+  assert.equal(allRows[0].isSharedByAll, true);
+  assert.equal(allRows[0].cells[0].included, true);
+  assert.equal(allRows[0].cells[1].included, true);
+  assert.equal(allRows[1].label, 'Registration Filing');
+  assert.equal(allRows[1].isSharedByAll, false);
+  assert.equal(allRows[1].cells[0].included, true);
+  assert.equal(allRows[1].cells[1].included, false);
+
+  const diffRows = buildComparisonFeatureRows([sharedFeaturePkgA, sharedFeaturePkgB], {
+    differencesOnly: true,
+  });
+  assert.equal(diffRows.length, 2);
+  assert.ok(diffRows.every((r) => !r.isSharedByAll));
+});
+
+test('Google Sheets webhook validates Apps Script URLs strictly and formats all lead types uniformly', async () => {
+  const {
+    DEFAULT_GOOGLE_SHEETS_WEBHOOK_URL,
+    buildAppointmentSheetPayload,
+    buildContactInquirySheetPayload,
+    buildPackageEnquirySheetPayload,
+    isValidGoogleSheetsWebhookUrl,
+    resolveGoogleSheetsWebhookUrl,
+  } = await import('./googleSheets');
+  const { INITIAL_PACKAGE_ENQUIRIES } = await import('../data/packages');
+  const { INITIAL_APPOINTMENTS, INITIAL_INQUIRIES } = await import('../data/catalog');
+
+  assert.ok(
+    DEFAULT_GOOGLE_SHEETS_WEBHOOK_URL.includes(
+      'AKfycbyGDLUJHwkLEuqFo_GMoqOu6Xo5xDekRsRgUSF9KKQsz43TxkeS0gnKSIkVavvpqXmF'
+    )
+  );
+  assert.equal(isValidGoogleSheetsWebhookUrl(DEFAULT_GOOGLE_SHEETS_WEBHOOK_URL), true);
+  assert.equal(isValidGoogleSheetsWebhookUrl(''), true);
+  assert.equal(isValidGoogleSheetsWebhookUrl('http://script.google.com/macros/s/abc/exec'), false);
+  assert.equal(isValidGoogleSheetsWebhookUrl('https://evil.example.com/macros/s/abc/exec'), false);
+  assert.equal(isValidGoogleSheetsWebhookUrl('javascript:alert(1)'), false);
+
+  assert.equal(resolveGoogleSheetsWebhookUrl(undefined), DEFAULT_GOOGLE_SHEETS_WEBHOOK_URL);
+  assert.equal(
+    resolveGoogleSheetsWebhookUrl(
+      'https://script.google.com/macros/s/AKfycbxZlukac3YZzbXI0fbfZKHsOtbAkzshLTNK7swsarKMlvLBQQ1Q6U2BWxENEpNK1uh3/exec'
+    ),
+    DEFAULT_GOOGLE_SHEETS_WEBHOOK_URL
+  );
+  assert.equal(resolveGoogleSheetsWebhookUrl(''), '');
+  assert.equal(
+    resolveGoogleSheetsWebhookUrl('https://script.google.com/macros/s/CUSTOM_ID_123/exec'),
+    'https://script.google.com/macros/s/CUSTOM_ID_123/exec'
+  );
+
+  const pkgRow = buildPackageEnquirySheetPayload(INITIAL_PACKAGE_ENQUIRIES[0]);
+  assert.equal(pkgRow.leadType, 'Package Enquiry');
+  assert.equal(pkgRow.name, INITIAL_PACKAGE_ENQUIRIES[0].fullName);
+  assert.equal(pkgRow.packageName, INITIAL_PACKAGE_ENQUIRIES[0].packageName);
+  assert.equal(pkgRow.category, INITIAL_PACKAGE_ENQUIRIES[0].categoryName);
+
+  const inqRow = buildContactInquirySheetPayload(INITIAL_INQUIRIES[0]);
+  assert.equal(inqRow.leadType, 'Contact Inquiry');
+  assert.equal(inqRow.email, INITIAL_INQUIRIES[0].email);
+  assert.equal(inqRow.packageName, INITIAL_INQUIRIES[0].subject);
+
+  const aptRow = buildAppointmentSheetPayload(INITIAL_APPOINTMENTS[0]);
+  assert.equal(aptRow.leadType, 'Consultation Booking');
+  assert.equal(aptRow.referenceCode, INITIAL_APPOINTMENTS[0].referenceCode);
+  assert.ok(aptRow.message.includes(INITIAL_APPOINTMENTS[0].preferredDate));
+});
+
+test('generateVerticalPageMeta synthesizes optimal SEO titles (30-60 chars) and descriptions (120-160 chars) from live vertical content', async () => {
+  const { generateVerticalPageMeta } = await import('./seo');
+  const { INITIAL_SERVICES, VERTICAL_LIST, VERTICALS } = await import('../data/catalog');
+  const { INITIAL_FAQS } = await import('../data/faqs');
+
+  const generatedTitles = new Set<string>();
+  const generatedDescriptions = new Set<string>();
+
+  for (const vertical of VERTICAL_LIST) {
+    const result = generateVerticalPageMeta({
+      vertical,
+      services: INITIAL_SERVICES,
+      faqs: INITIAL_FAQS,
+      brandName: 'TiyaSo Advisory Consultation',
+      region: 'India',
+    });
+
+    assert.ok(
+      result.title.length >= 30 && result.title.length <= 60,
+      `Expected title 30..60 chars for ${vertical.slug}, got ${result.title.length}: "${result.title}"`
+    );
+    assert.ok(
+      result.description.length >= 120 && result.description.length <= 160,
+      `Expected description 120..160 chars for ${vertical.slug}, got ${result.description.length}: "${result.description}"`
+    );
+    assert.ok(result.title.includes('TiyaSo'), `Title must be branded for ${vertical.slug}`);
+    assert.ok(result.serviceCount > 0, `Expected active services for ${vertical.slug}`);
+    assert.ok(
+      result.description.includes(`${result.serviceCount}+`),
+      `Description should reflect live service count for ${vertical.slug}`
+    );
+    assert.ok(result.keywords.length > 20, `Keywords should be populated for ${vertical.slug}`);
+    assert.ok(!generatedTitles.has(result.title), `Duplicate title for ${vertical.slug}`);
+    assert.ok(
+      !generatedDescriptions.has(result.description),
+      `Duplicate description for ${vertical.slug}`
+    );
+    generatedTitles.add(result.title);
+    generatedDescriptions.add(result.description);
+  }
+
+  // Verify live content reactivity: adding/filtering services updates serviceCount and keywords
+  const customServices = [
+    {
+      id: 'custom-1',
+      vertical: 'business-growth' as const,
+      number: 1,
+      subCategory: '1. Export Licensing',
+      title: 'IEC Code & Customs Advisory',
+      summary: 'End-to-end import-export code registration and compliance.',
+      active: true,
+      createdAt: '2026-11-28T00:00:00.000Z',
+      updatedAt: '2026-11-28T00:00:00.000Z',
+    },
+    {
+      id: 'custom-2',
+      vertical: 'business-growth' as const,
+      number: 2,
+      subCategory: '2. Inactive Item',
+      title: 'Hidden Draft Service',
+      summary: 'Should not be counted.',
+      active: false,
+      createdAt: '2026-11-28T00:00:00.000Z',
+      updatedAt: '2026-11-28T00:00:00.000Z',
+    },
+  ];
+  const dynamicMeta = generateVerticalPageMeta({
+    vertical: VERTICALS['business-growth'],
+    services: customServices,
+    brandName: 'TiyaSo Advisory Consultation',
+  });
+  assert.equal(dynamicMeta.serviceCount, 1);
+  assert.ok(dynamicMeta.description.includes('1+'));
+  assert.ok(dynamicMeta.keywords.includes('Export Licensing'));
+  assert.ok(!dynamicMeta.keywords.includes('Hidden Draft Service'));
+});
+
+test('Google Tag Manager helpers validate container IDs strictly and push structured dataLayer events', async () => {
+  const { isValidGtmContainerId, pushDataLayerEvent } = await import('./analytics');
+
+  assert.equal(isValidGtmContainerId('GTM-ABCDEF1'), true);
+  assert.equal(isValidGtmContainerId('gtm-123456'), true);
+  assert.equal(isValidGtmContainerId(''), false);
+  assert.equal(isValidGtmContainerId('%VITE_GTM_ID%'), false);
+  assert.equal(isValidGtmContainerId('G-12345678'), false);
+  assert.equal(isValidGtmContainerId('GTM-INVALID!@#'), false);
+
+  const mockLayer: Record<string, unknown>[] = [];
+  const pushed = pushDataLayerEvent(
+    'generate_lead',
+    { lead_type: 'package_enquiry', vertical: 'ngo-growth' },
+    mockLayer
+  );
+  assert.equal(pushed, true);
+  assert.equal(mockLayer.length, 1);
+  assert.equal(mockLayer[0].event, 'generate_lead');
+  assert.equal(mockLayer[0].lead_type, 'package_enquiry');
+  assert.equal(mockLayer[0].vertical, 'ngo-growth');
+  assert.equal(typeof mockLayer[0].timestamp, 'string');
+
+  assert.equal(pushDataLayerEvent('   ', {}, mockLayer), false);
+  assert.equal(mockLayer.length, 1);
+});
+
+test('Zod enquiry schemas enforce real-time field validation and gate Google Sheets webhook triggers', async () => {
+  const {
+    validateContactInquiryField,
+    validateContactInquiryWithZod,
+    validatePackageEnquiryField,
+    validatePackageEnquiryWithZod,
+  } = await import('./enquirySchemas');
+  const { DEFAULT_GOOGLE_SHEETS_WEBHOOK_URL, sendLeadToGoogleSheets } = await import(
+    './googleSheets'
+  );
+
+  // Real-time email & required field validation for Package Enquiry
+  assert.ok(validatePackageEnquiryField('email', 'not-an-email'));
+  assert.ok(validatePackageEnquiryField('email', ''));
+  assert.equal(validatePackageEnquiryField('email', 'founder@tiyaso.in'), undefined);
+  assert.ok(validatePackageEnquiryField('fullName', 'A'));
+  assert.equal(validatePackageEnquiryField('fullName', 'Rajesh Verma'), undefined);
+  assert.ok(validatePackageEnquiryField('phone', '123'));
+  assert.equal(validatePackageEnquiryField('phone', '+91 98110 42780'), undefined);
+
+  const validPkg = validatePackageEnquiryWithZod({
+    fullName: 'Rajesh Verma',
+    phone: '+91 98110 42780',
+    email: 'rajesh@enterprise.in',
+    city: 'Noida',
+    message: 'Looking for Business Growth Package details and timeline.',
+  });
+  assert.equal(validPkg.success, true);
+  assert.deepEqual(validPkg.errors, {});
+
+  // Real-time validation for Contact / Vertical Enquiry
+  assert.ok(validateContactInquiryField('email', 'bad@'));
+  assert.equal(validateContactInquiryField('email', 'director@ngo.org'), undefined);
+  assert.equal(validateContactInquiryField('phone', ''), undefined);
+  assert.ok(validateContactInquiryField('phone', 'abc'));
+  const invalidContact = validateContactInquiryWithZod({
+    name: '',
+    email: 'invalid-email',
+    phone: '',
+    vertical: 'ngo-growth',
+    subject: 'Hi',
+    message: 'Short',
+  });
+  assert.equal(invalidContact.success, false);
+  assert.ok(invalidContact.errors.name);
+  assert.ok(invalidContact.errors.email);
+  assert.ok(invalidContact.errors.subject);
+  assert.ok(invalidContact.errors.message);
+
+  // Google Sheets trigger strictly blocks malformed email or missing required fields via Zod
+  const blockedByZod = await sendLeadToGoogleSheets(DEFAULT_GOOGLE_SHEETS_WEBHOOK_URL, {
+    timestamp: new Date().toISOString(),
+    date: '28/11/2026',
+    referenceCode: 'PKG-1001',
+    leadType: 'Package Enquiry',
+    name: 'Rajesh Verma',
+    phone: '+91 98110 42780',
+    email: 'malformed-email',
+    city: 'Noida',
+    category: 'Business Growth',
+    packageName: 'Business Growth Package',
+    price: 'Contact for Price',
+    message: 'Interested in package details.',
+    status: 'New',
+    sourceUrl: 'https://tiyaso.in/packages',
+  });
+  assert.equal(blockedByZod.sent, false);
+  assert.ok(blockedByZod.reason?.includes('Validation failed'));
+});
+
+test('NewsletterSignup Zod validation normalizes valid emails and builds valid Google Sheets payloads', async () => {
+  const { googleSheetLeadPayloadSchema, validateNewsletterEmailWithZod } = await import(
+    './enquirySchemas'
+  );
+  const {
+    DEFAULT_GOOGLE_SHEETS_WEBHOOK_URL,
+    buildNewsletterSubscriberSheetPayload,
+    sendLeadToGoogleSheets,
+  } = await import('./googleSheets');
+
+  // Rejects empty, invalid, and overly long emails
+  assert.equal(validateNewsletterEmailWithZod('').success, false);
+  assert.equal(validateNewsletterEmailWithZod('not-an-email').success, false);
+  assert.equal(validateNewsletterEmailWithZod(`${'a'.repeat(155)}@example.com`).success, false);
+
+  // Accepts and normalizes valid emails
+  const valid = validateNewsletterEmailWithZod('  Founder@TiyaSo.IN  ');
+  assert.equal(valid.success, true);
+  assert.equal(valid.email, 'founder@tiyaso.in');
+
+  // Builds a Google Sheets row conforming to the strict Zod webhook payload schema
+  const payload = buildNewsletterSubscriberSheetPayload({
+    id: 'sub-1764300000000',
+    email: valid.email!,
+    subscribedAt: '2026-11-28T06:15:00.000Z',
+    active: true,
+  });
+  assert.equal(payload.leadType, 'Newsletter Signup');
+  assert.equal(payload.email, 'founder@tiyaso.in');
+  assert.equal(googleSheetLeadPayloadSchema.safeParse(payload).success, true);
+
+  // Pre-dispatch Zod guard blocks malformed newsletter email before Google Sheets fetch
+  const blocked = await sendLeadToGoogleSheets(DEFAULT_GOOGLE_SHEETS_WEBHOOK_URL, {
+    ...payload,
+    email: 'invalid-newsletter-email',
+  });
+  assert.equal(blocked.sent, false);
+  assert.ok(blocked.reason?.includes('Validation failed'));
+});
+
+test('ClientTestimonial Zod schema validates text & client logos and RBAC enforces manage_testimonials', async () => {
+  const { isValidTestimonialLogoUrl, validateTestimonialWithZod } = await import(
+    './enquirySchemas'
+  );
+
+  // RBAC permissions for Client Testimonials CMS
+  assert.equal(hasPermission('super_admin', 'manage_testimonials'), true);
+  assert.equal(hasPermission('content_editor', 'manage_testimonials'), true);
+  assert.equal(hasPermission('operations_manager', 'manage_testimonials'), false);
+  assert.equal(hasPermission('compliance_auditor', 'manage_testimonials'), false);
+
+  // Logo URL & data-URL security checks
+  assert.equal(isValidTestimonialLogoUrl(''), true);
+  assert.equal(isValidTestimonialLogoUrl('https://cdn.example.in/logo.png'), true);
+  assert.equal(isValidTestimonialLogoUrl('/assets/client-logo.webp'), true);
+  assert.equal(
+    isValidTestimonialLogoUrl('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUA'),
+    true
+  );
+  assert.equal(isValidTestimonialLogoUrl('javascript:alert(1)'), false);
+  assert.equal(isValidTestimonialLogoUrl('data:text/html;base64,PHNjcmlwdD4='), false);
+  assert.equal(isValidTestimonialLogoUrl('//evil.example.com/logo.png'), false);
+
+  // Rejects incomplete text and unsafe logo URL
+  const invalid = validateTestimonialWithZod({
+    name: 'A',
+    role: '',
+    organization: 'X',
+    city: '',
+    vertical: 'business-growth',
+    quote: 'Too short',
+    outcome: 'Ok',
+    logoUrl: 'javascript:alert(1)',
+    active: true,
+    order: 0,
+  });
+  assert.equal(invalid.success, false);
+  assert.ok(invalid.errors.name);
+  assert.ok(invalid.errors.role);
+  assert.ok(invalid.errors.organization);
+  assert.ok(invalid.errors.city);
+  assert.ok(invalid.errors.quote);
+  assert.ok(invalid.errors.outcome);
+  assert.ok(invalid.errors.logoUrl);
+  assert.ok(invalid.errors.order);
+
+  // Accepts valid full testimonial with uploaded PNG logo data URL
+  const valid = validateTestimonialWithZod({
+    name: '  Rohan Kulkarni  ',
+    role: 'Founder & CEO',
+    organization: 'Kulkarni Agro Ventures',
+    city: 'Pune',
+    vertical: 'business-growth',
+    quote:
+      'TiyaSo Advisory rebuilt our investor financial model and franchise onboarding playbook within two quarters.',
+    outcome: '5 New Regional Franchisees Signed',
+    metricValue: '5 Outlets',
+    metricLabel: 'Signed across Maharashtra in 6 months',
+    engagementScope: 'Franchise Model & Pitch Deck',
+    timeframe: '6 Months',
+    logoUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUA',
+    active: true,
+    order: 1,
+  });
+  assert.equal(valid.success, true);
+  assert.equal(valid.data?.name, 'Rohan Kulkarni');
+  assert.equal(valid.data?.active, true);
+  assert.equal(valid.data?.order, 1);
+});
+
+test('Admin auth policy enforces strong passwords, email normalization, and credential rotation rules', async () => {
+  const {
+    DEFAULT_ADMIN_EMAIL,
+    adminLoginSchema,
+    adminSetupSchema,
+    adminUpdateCredentialsSchema,
+    evaluatePasswordStrength,
+  } = await import('./adminAuthPolicy');
+
+  assert.equal(DEFAULT_ADMIN_EMAIL, 'nts2tech@gmail.com');
+
+  // Password strength evaluation
+  const empty = evaluatePasswordStrength('');
+  assert.equal(empty.score, 0);
+  assert.equal(empty.isValid, false);
+
+  const weak = evaluatePasswordStrength('password123');
+  assert.equal(weak.isValid, false);
+  assert.equal(weak.checks.hasUpper, false);
+  assert.equal(weak.checks.hasSymbol, false);
+
+  const strongTen = evaluatePasswordStrength('Abcd#12345');
+  assert.equal(strongTen.isValid, true);
+  assert.equal(strongTen.score, 3);
+  assert.equal(strongTen.label, 'Strong');
+
+  const enterpriseTwelve = evaluatePasswordStrength('TiyaSo#2026!Admin');
+  assert.equal(enterpriseTwelve.isValid, true);
+  assert.equal(enterpriseTwelve.score, 4);
+  assert.equal(enterpriseTwelve.label, 'Enterprise');
+
+  // Login schema normalizes email and requires password
+  const loginOk = adminLoginSchema.safeParse({
+    email: '  NTS2TECH@GMAIL.COM  ',
+    password: 'Sample#Password99',
+  });
+  assert.equal(loginOk.success, true);
+  if (loginOk.success) {
+    assert.equal(loginOk.data.email, 'nts2tech@gmail.com');
+  }
+  assert.equal(
+    adminLoginSchema.safeParse({ email: 'not-an-email', password: '' }).success,
+    false
+  );
+
+  // First-run setup requires strong password and matching confirmation
+  assert.equal(
+    adminSetupSchema.safeParse({
+      email: 'nts2tech@gmail.com',
+      password: 'weak',
+      confirmPassword: 'weak',
+    }).success,
+    false
+  );
+  assert.equal(
+    adminSetupSchema.safeParse({
+      email: 'nts2tech@gmail.com',
+      password: 'Sample#Password99',
+      confirmPassword: 'Different#Password99',
+    }).success,
+    false
+  );
+  assert.equal(
+    adminSetupSchema.safeParse({
+      email: 'nts2tech@gmail.com',
+      password: 'Sample#Password99',
+      confirmPassword: 'Sample#Password99',
+    }).success,
+    true
+  );
+
+  // Credential update supports email-only, password-only, or both, and requires currentPassword
+  assert.equal(
+    adminUpdateCredentialsSchema.safeParse({
+      currentPassword: '',
+      newEmail: 'director@tiyaso.in',
+    }).success,
+    false
+  );
+  assert.equal(
+    adminUpdateCredentialsSchema.safeParse({
+      currentPassword: 'Sample#Password99',
+    }).success,
+    false
+  );
+  assert.equal(
+    adminUpdateCredentialsSchema.safeParse({
+      currentPassword: 'Sample#Password99',
+      newEmail: 'director@tiyaso.in',
+    }).success,
+    true
+  );
+  assert.equal(
+    adminUpdateCredentialsSchema.safeParse({
+      currentPassword: 'Sample#Password99',
+      newPassword: 'Updated#Password2026',
+      confirmPassword: 'Updated#Password2026',
+    }).success,
+    true
+  );
+  assert.equal(
+    adminUpdateCredentialsSchema.safeParse({
+      currentPassword: 'Sample#Password99',
+      newPassword: 'Updated#Password2026',
+      confirmPassword: 'Mismatch#Password2026',
+    }).success,
+    false
+  );
+});
+
+test('Forgot Password & Reset Password schemas enforce valid emails, token length, strong passwords, and email masking', async () => {
+  const {
+    adminForgotPasswordSchema,
+    adminGoogleResetPasswordSchema,
+    adminResetPasswordSchema,
+    maskAdminEmail,
+  } = await import('./adminAuthPolicy');
+
+  // Forgot password email validation & normalization
+  const forgotOk = adminForgotPasswordSchema.safeParse({
+    email: '  NTS2TECH@GMAIL.COM  ',
+  });
+  assert.equal(forgotOk.success, true);
+  if (forgotOk.success) {
+    assert.equal(forgotOk.data.email, 'nts2tech@gmail.com');
+  }
+  assert.equal(adminForgotPasswordSchema.safeParse({ email: 'bad-email' }).success, false);
+
+  // Single-use token reset validation
+  assert.equal(
+    adminResetPasswordSchema.safeParse({
+      email: 'nts2tech@gmail.com',
+      token: 'short',
+      newPassword: 'Recovered#Password2026',
+      confirmPassword: 'Recovered#Password2026',
+    }).success,
+    false
+  );
+  assert.equal(
+    adminResetPasswordSchema.safeParse({
+      email: 'nts2tech@gmail.com',
+      token: 'a1b2c3d4e5f60718293a4b5c6d7e8f90',
+      newPassword: 'weak',
+      confirmPassword: 'weak',
+    }).success,
+    false
+  );
+  assert.equal(
+    adminResetPasswordSchema.safeParse({
+      email: 'nts2tech@gmail.com',
+      token: 'a1b2c3d4e5f60718293a4b5c6d7e8f90',
+      newPassword: 'Recovered#Password2026',
+      confirmPassword: 'Mismatch#Password2026',
+    }).success,
+    false
+  );
+  assert.equal(
+    adminResetPasswordSchema.safeParse({
+      email: 'nts2tech@gmail.com',
+      token: 'a1b2c3d4e5f60718293a4b5c6d7e8f90',
+      newPassword: 'Recovered#Password2026',
+      confirmPassword: 'Recovered#Password2026',
+    }).success,
+    true
+  );
+
+  // Google-verified reset validation
+  assert.equal(
+    adminGoogleResetPasswordSchema.safeParse({
+      idToken: 'short',
+      newPassword: 'Recovered#Password2026',
+      confirmPassword: 'Recovered#Password2026',
+    }).success,
+    false
+  );
+  assert.equal(
+    adminGoogleResetPasswordSchema.safeParse({
+      idToken: 'eyJhbGciOiJSUzI1NiIsImtpZCI6InRlc3QifQ.payload.signature',
+      newPassword: 'Recovered#Password2026',
+      confirmPassword: 'Recovered#Password2026',
+    }).success,
+    true
+  );
+
+  // Email masking
+  assert.equal(maskAdminEmail('nts2tech@gmail.com'), 'nt***h@gmail.com');
+  assert.equal(maskAdminEmail('ab@tiyaso.in'), 'a***@tiyaso.in');
+  assert.equal(maskAdminEmail('invalid'), '***');
+});
+
+test('Theme utility resolves saved localStorage preferences, falls back to system preference, and toggles cleanly', async () => {
+  const {
+    THEME_STORAGE_KEY,
+    getNextTheme,
+    isValidThemeMode,
+    resolveInitialTheme,
+  } = await import('./theme');
+
+  assert.equal(THEME_STORAGE_KEY, 'tiyaso_theme');
+  assert.equal(isValidThemeMode('dark'), true);
+  assert.equal(isValidThemeMode('light'), true);
+  assert.equal(isValidThemeMode('auto'), false);
+
+  // Explicit localStorage preference overrides system preference
+  assert.equal(resolveInitialTheme('dark', false), 'dark');
+  assert.equal(resolveInitialTheme('light', true), 'light');
+
+  // Missing or invalid stored value falls back to OS preference
+  assert.equal(resolveInitialTheme(null, true), 'dark');
+  assert.equal(resolveInitialTheme(null, false), 'light');
+  assert.equal(resolveInitialTheme('unexpected', true), 'dark');
+
+  // Toggle transitions
+  assert.equal(getNextTheme('light'), 'dark');
+  assert.equal(getNextTheme('dark'), 'light');
+});
+
+test('CSR Companies & Donors inquiry schema validates fields, enforces Firestore blueprint bounds, and builds valid Google Sheets payloads', async () => {
+  const {
+    CSR_BUDGET_BANDS,
+    CSR_DONOR_TYPES,
+    CSR_FOCUS_AREAS,
+    formatCsrDonorInquiryRecord,
+    googleSheetLeadPayloadSchema,
+    validateCsrDonorInquiryField,
+    validateCsrDonorInquiryWithZod,
+  } = await import('./enquirySchemas');
+  const { buildCsrDonorInquirySheetPayload } = await import('./googleSheets');
+
+  // Real-time field validation catches invalid inputs and passes clean inputs
+  assert.ok(validateCsrDonorInquiryField('organizationName', 'A'));
+  assert.equal(
+    validateCsrDonorInquiryField('organizationName', 'Bharat Infra Corp Ltd.'),
+    undefined
+  );
+  assert.ok(validateCsrDonorInquiryField('email', 'not-an-email'));
+  assert.equal(
+    validateCsrDonorInquiryField('email', 'csr@bharatinfra.in'),
+    undefined
+  );
+  assert.ok(validateCsrDonorInquiryField('phone', '123'));
+  assert.equal(
+    validateCsrDonorInquiryField('phone', '+91 98110 42780'),
+    undefined
+  );
+  assert.ok(validateCsrDonorInquiryField('objectives', 'Too short'));
+  assert.equal(
+    validateCsrDonorInquiryField(
+      'objectives',
+      'Seeking CSR-1 verified education NGO partners in Uttar Pradesh and Bihar.'
+    ),
+    undefined
+  );
+
+  // Full schema rejects missing/short required fields
+  const invalid = validateCsrDonorInquiryWithZod({
+    organizationName: '',
+    donorType: CSR_DONOR_TYPES[0],
+    contactName: 'X',
+    designation: '',
+    email: 'invalid',
+    phone: '12',
+    geography: '',
+    focusArea: CSR_FOCUS_AREAS[0],
+    budgetBand: CSR_BUDGET_BANDS[1],
+    registrationOrTimeline: '',
+    objectives: 'Short brief',
+  });
+  assert.equal(invalid.success, false);
+  assert.ok(invalid.errors.organizationName);
+  assert.ok(invalid.errors.contactName);
+  assert.ok(invalid.errors.email);
+  assert.ok(invalid.errors.phone);
+  assert.ok(invalid.errors.geography);
+  assert.ok(invalid.errors.objectives);
+
+  // Valid CSR & Donor submission formats within Firestore ContactInquiry limits
+  const valid = validateCsrDonorInquiryWithZod({
+    organizationName: 'Surya Energy Ventures Ltd.',
+    donorType: CSR_DONOR_TYPES[0],
+    contactName: 'Ananya Deshmukh',
+    designation: 'Head of CSR',
+    email: 'ananya.csr@suryaenergy.in',
+    phone: '+91 98201 55420',
+    geography: 'Maharashtra & Madhya Pradesh',
+    focusArea: CSR_FOCUS_AREAS[2],
+    budgetBand: CSR_BUDGET_BANDS[2],
+    registrationOrTimeline: 'FY 2026-27 Q2',
+    objectives:
+      'Looking for 12A/80G/CSR-1 compliant NGO partners for rural skill development and women livelihood centers with quarterly impact audits.',
+  });
+  assert.equal(valid.success, true);
+  assert.ok(valid.data);
+
+  const formatted = formatCsrDonorInquiryRecord(valid.data);
+  assert.ok(formatted.name.length >= 2 && formatted.name.length <= 120);
+  assert.ok(formatted.subject.length >= 2 && formatted.subject.length <= 180);
+  assert.ok(formatted.message.length >= 5 && formatted.message.length <= 2500);
+  assert.ok(formatted.subject.includes('[CSR / Donor]'));
+  assert.ok(formatted.message.includes('Surya Energy Ventures Ltd.'));
+  assert.ok(formatted.message.includes('FY 2026-27 Q2'));
+
+  // Google Sheets payload conforms strictly to googleSheetLeadPayloadSchema
+  const inquiry = {
+    id: 'csr-1760000000000',
+    name: formatted.name,
+    email: valid.data.email,
+    phone: valid.data.phone,
+    vertical: 'csr-donor',
+    subject: formatted.subject,
+    message: formatted.message,
+    status: 'new' as const,
+    createdAt: '2026-11-28T10:00:00.000Z',
+  };
+  const sheetPayload = buildCsrDonorInquirySheetPayload(inquiry, valid.data);
+  assert.equal(sheetPayload.leadType, 'CSR / Donor Inquiry');
+  assert.equal(sheetPayload.price, CSR_BUDGET_BANDS[2]);
+  assert.ok(sheetPayload.city.includes('Surya Energy Ventures Ltd.'));
+  assert.equal(googleSheetLeadPayloadSchema.safeParse(sheetPayload).success, true);
+});
+
+test('StatsCounter easing, interpolation, formatting, and KPI dataset helpers work accurately', async () => {
+  const {
+    buildHomepageStats,
+    easeOutCubic,
+    formatStatValue,
+    interpolateStatValue,
+  } = await import('./statsCounter');
+
+  // Easing curve bounds & monotonicity
+  assert.equal(easeOutCubic(-0.2), 0);
+  assert.equal(easeOutCubic(0), 0);
+  assert.equal(easeOutCubic(1), 1);
+  assert.equal(easeOutCubic(1.5), 1);
+  assert.ok(easeOutCubic(0.5) > 0.5 && easeOutCubic(0.5) < 1);
+
+  // Interpolation respects integer and decimal precision
+  assert.equal(interpolateStatValue(850, 0, 0), 0);
+  assert.equal(interpolateStatValue(850, 1, 0), 850);
+  assert.equal(interpolateStatValue(96.4, 1, 1), 96.4);
+  const midDecimal = interpolateStatValue(96.4, 0.5, 1);
+  assert.ok(midDecimal > 50 && midDecimal < 96.4);
+  assert.equal(interpolateStatValue(-10, 0.5, 0), 0);
+
+  // Indian locale grouping & prefix/suffix formatting
+  assert.equal(formatStatValue(2400, { suffix: '+' }), '2,400+');
+  assert.equal(formatStatValue(850, { suffix: '+' }), '850+');
+  assert.equal(formatStatValue(96.4, { suffix: '%', decimals: 1 }), '96.4%');
+  assert.equal(formatStatValue(96, { suffix: '%', decimals: 1 }), '96.0%');
+
+  // Homepage KPI builder includes core requested indicators and live catalog count
+  const stats = buildHomepageStats({
+    activeServicesCount: 120,
+    consultationsCount: 15,
+  });
+  assert.equal(stats.length, 4);
+  assert.equal(stats[0].label, 'Clients Assisted');
+  assert.equal(stats[0].value, 850);
+  assert.equal(stats[1].label, 'Consultations Held');
+  assert.equal(stats[1].value, 2415);
+  assert.equal(stats[2].label, 'Success Rate');
+  assert.equal(stats[2].value, 96.4);
+  assert.equal(stats[2].decimals, 1);
+  assert.equal(stats[3].label, 'Advisory Services');
+  assert.equal(stats[3].value, 120);
+});
+
+test('ProjectOutcomes dataset computes Completed, In Progress, and Scaling shares summing cleanly to 100.0% across verticals', async () => {
+  const {
+    OUTCOME_FILTER_OPTIONS,
+    buildProjectOutcomeBreakdown,
+    computeOutcomeSlices,
+  } = await import('./projectOutcomes');
+
+  // Largest-remainder rounding guarantees 100.0% sum even for non-terminating ratios
+  const uneven = computeOutcomeSlices({
+    completed: 1,
+    'in-progress': 1,
+    scaling: 1,
+  });
+  assert.equal(uneven.totalMandates, 3);
+  const unevenSum = uneven.items.reduce((acc, i) => acc + i.percentage, 0);
+  assert.equal(Number(unevenSum.toFixed(1)), 100.0);
+
+  // Zero totals degrade cleanly without NaN
+  const empty = computeOutcomeSlices({
+    completed: 0,
+    'in-progress': 0,
+    scaling: 0,
+  });
+  assert.equal(empty.totalMandates, 0);
+  assert.ok(empty.items.every((i) => i.percentage === 0));
+
+  // Every vertical filter produces 3 named stages summing to 100.0%
+  for (const option of OUTCOME_FILTER_OPTIONS) {
+    const data = buildProjectOutcomeBreakdown({ filter: option.key });
+    assert.equal(data.items.length, 3);
+    assert.deepEqual(
+      data.items.map((i) => i.label),
+      ['Completed', 'In Progress', 'Scaling']
+    );
+    assert.ok(data.totalMandates > 0);
+    const totalPct = data.items.reduce((acc, i) => acc + i.percentage, 0);
+    assert.equal(Number(totalPct.toFixed(1)), 100.0);
+  }
+
+  // All-verticals baseline matches 850 total mandates and folds in live non-cancelled appointments
+  const baseAll = buildProjectOutcomeBreakdown({ filter: 'all' });
+  assert.equal(baseAll.totalMandates, 850);
+
+  const withLive = buildProjectOutcomeBreakdown({
+    filter: 'ngo-growth',
+    appointments: [
+      { vertical: 'ngo-growth', status: 'completed' },
+      { vertical: 'ngo-growth', status: 'confirmed' },
+      { vertical: 'ngo-growth', status: 'cancelled' },
+      { vertical: 'business-growth', status: 'completed' },
+    ],
+  });
+  const baseNgo = buildProjectOutcomeBreakdown({ filter: 'ngo-growth' });
+  assert.equal(withLive.totalMandates, baseNgo.totalMandates + 2);
+  assert.equal(withLive.items[0].count, baseNgo.items[0].count + 1);
+  assert.equal(withLive.items[1].count, baseNgo.items[1].count + 1);
+});
+
+
+
+
+
+

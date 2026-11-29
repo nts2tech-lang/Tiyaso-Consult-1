@@ -1,0 +1,520 @@
+import { Suspense, useEffect, useState } from 'react';
+import {
+  ArrowRight,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+} from 'lucide-react';
+import { HomeFeaturedPackages } from '../components/HomeFeaturedPackages';
+import { FadeInUp, getStaggerDelay } from '../components/MotionPrimitives';
+import { ResponsiveImage } from '../components/ResponsiveImage';
+import { StatsCounter } from '../components/StatsCounter';
+import { useAdvisory } from '../context/AdvisoryContext';
+import { useLanguage } from '../context/LanguageContext';
+import { HERO_SLIDES, VERTICAL_LIST } from '../data/catalog';
+import type { RoutePath, VerticalSlug } from '../types/advisory';
+import { ClientTestimonialLazy } from '../utils/lazyChunks';
+
+const ClientTestimonial = ClientTestimonialLazy.Component;
+
+export function HomePage() {
+  const {
+    navigate,
+    openBookingModal,
+    setSearchOpen,
+    services,
+    blogPosts,
+    siteConfig,
+  } = useAdvisory();
+  const { t, isHindi, getVerticalCopy, getHeroSlideCopy } = useLanguage();
+
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused) return;
+    const timer = window.setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, [paused]);
+
+  const currentSlide = HERO_SLIDES[slideIdx];
+  const localizedSlide = getHeroSlideCopy(currentSlide.id);
+  const activeServices = services.filter((s) => s.active);
+  const latestPosts = blogPosts.filter((p) => p.published).slice(0, 3);
+
+  const countByVertical = (slug: VerticalSlug) =>
+    activeServices.filter((s) => s.vertical === slug).length;
+
+  return (
+    <div className="bg-slate-50 dark:bg-[#081021] overflow-x-clip">
+      {/* 1. Hero Section Slider */}
+      <section
+        aria-label="Featured Advisory Verticals Slider"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        className="relative bg-[#061229] text-white overflow-hidden"
+      >
+        <div className="relative min-h-[340px] sm:min-h-[420px] lg:min-h-[470px] flex items-center">
+          <div className="absolute inset-0">
+            <ResponsiveImage
+              key={currentSlide.id}
+              src={currentSlide.image}
+              alt={currentSlide.imageAlt}
+              fallbackTitle={currentSlide.kicker}
+              preset="hero"
+              priority={true}
+              width={1376}
+              height={768}
+              className="w-full h-full object-cover object-center transition-opacity duration-500"
+            />
+            <div
+              className="absolute inset-0 bg-gradient-to-b sm:bg-gradient-to-r from-[#061229]/95 via-[#061229]/85 to-[#061229]/55 sm:to-[#061229]/45"
+              aria-hidden="true"
+            />
+          </div>
+
+          <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-5 sm:py-9 lg:py-12">
+            <div className="max-w-3xl space-y-3 sm:space-y-4">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] sm:text-sm font-medium text-[#F0C466]">
+                <span>{localizedSlide?.kicker ?? currentSlide.kicker}</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-slate-300">{siteConfig.poweredBy}</span>
+              </div>
+
+              <h1 className="max-w-3xl text-[1.4rem] leading-[1.2] sm:text-[2.15rem] lg:text-[2.75rem] font-semibold sm:leading-[1.15] tracking-tight text-white text-balance">
+                {localizedSlide?.headline ?? currentSlide.headline}
+              </h1>
+
+              <p className="text-[13.5px] sm:text-base lg:text-lg text-slate-200 leading-relaxed max-w-2xl">
+                {localizedSlide?.description ?? currentSlide.description}
+              </p>
+
+              <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 pt-1 sm:pt-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    openBookingModal({ vertical: currentSlide.vertical })
+                  }
+                  className="inline-flex items-center justify-center gap-2 h-12 sm:h-auto px-5 sm:px-6 sm:py-3 rounded-xl sm:rounded-lg bg-[#C8921F] hover:bg-[#E0A82E] text-[#061229] font-semibold text-sm transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
+                >
+                  <Calendar className="w-4 h-4" aria-hidden="true" />
+                  <span>{localizedSlide?.primaryCta ?? currentSlide.primaryCta}</span>
+                </button>
+
+                <a
+                  href={`/services/${currentSlide.vertical}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(`/services/${currentSlide.vertical}` as RoutePath);
+                  }}
+                  className="inline-flex items-center justify-center gap-2 h-11 sm:h-auto px-5 sm:py-3 rounded-xl sm:rounded-lg border border-white/30 hover:border-white/60 bg-white/5 hover:bg-white/10 text-white font-medium text-sm transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
+                >
+                  <span>{localizedSlide?.secondaryCta ?? currentSlide.secondaryCta}</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+
+            {/* Slider Controls Bar */}
+            <div className="mt-5 sm:mt-8 pt-3.5 sm:pt-5 border-t border-white/15 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+              <div
+                role="tablist"
+                aria-label="Hero slide selector"
+                className="flex w-full overflow-x-auto no-scrollbar snap-x gap-2 sm:grid sm:grid-cols-4 flex-1 max-w-3xl"
+              >
+                {HERO_SLIDES.map((slide, idx) => {
+                  const active = idx === slideIdx;
+                  const meta = VERTICAL_LIST.find((v) => v.slug === slide.vertical);
+                  const localizedMeta = meta ? getVerticalCopy(meta.slug) : null;
+                  const liveCount = countByVertical(slide.vertical);
+                  return (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setSlideIdx(idx)}
+                      className={`min-w-[148px] sm:min-w-0 shrink-0 snap-start text-left px-3.5 py-2.5 rounded-xl sm:rounded-lg transition-colors border ${
+                        active
+                          ? 'bg-white/15 border-[#E0A82E] text-white'
+                          : 'bg-white/[0.03] sm:bg-transparent border-white/15 text-slate-300 hover:bg-white/10'
+                      }`}
+                    >
+                      <div className="text-xs font-semibold whitespace-nowrap truncate">
+                        {meta
+                          ? `${meta.indexLabel} · ${localizedMeta?.shortTitle ?? meta.shortTitle}`
+                          : slide.kicker}
+                      </div>
+                      <div className="text-[11px] text-slate-300 mt-0.5 tabular-nums whitespace-nowrap">
+                        {t('home.servicesCount', { count: liveCount })}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="hidden sm:flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSlideIdx(
+                      (prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length
+                    )
+                  }
+                  aria-label="Previous featured slide"
+                  className="w-10 h-10 inline-flex items-center justify-center rounded-lg border border-white/25 hover:bg-white/10 text-white transition-colors"
+                >
+                  <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length)
+                  }
+                  aria-label="Next featured slide"
+                  className="w-10 h-10 inline-flex items-center justify-center rounded-lg border border-white/25 hover:bg-white/10 text-white transition-colors"
+                >
+                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Full-width Key Figures & Quick Search Bar */}
+      <section className="bg-white dark:bg-[#0F1B33] border-b border-slate-200 dark:border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+          <div className="grid grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-6 items-stretch lg:items-center">
+            <div className="p-2.5 sm:p-0 rounded-xl sm:rounded-none bg-slate-50 dark:bg-slate-900/70 sm:bg-transparent sm:dark:bg-transparent border sm:border-0 border-slate-200/70 dark:border-slate-800">
+              <div className="text-lg sm:text-2xl font-semibold text-[#0B2559] dark:text-[#E0A82E] font-mono tabular-nums">
+                {activeServices.length}+
+              </div>
+              <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">
+                {t('home.advisoryServices')}
+              </div>
+            </div>
+            <div className="p-2.5 sm:p-0 rounded-xl sm:rounded-none bg-slate-50 dark:bg-slate-900/70 sm:bg-transparent sm:dark:bg-transparent border sm:border-0 border-slate-200/70 dark:border-slate-800">
+              <div className="text-lg sm:text-2xl font-semibold text-[#0B2559] dark:text-[#E0A82E] font-mono tabular-nums">
+                {t('home.fourUnits')}
+              </div>
+              <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">
+                {t('home.coreVerticals')}
+              </div>
+            </div>
+            <div className="p-2.5 sm:p-0 rounded-xl sm:rounded-none bg-slate-50 dark:bg-slate-900/70 sm:bg-transparent sm:dark:bg-transparent border sm:border-0 border-slate-200/70 dark:border-slate-800">
+              <div className="text-lg sm:text-2xl font-semibold text-[#0B2559] dark:text-[#E0A82E] font-mono tabular-nums">
+                {t('home.twentyFourHrs')}
+              </div>
+              <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">
+                {t('home.responseSla')}
+              </div>
+            </div>
+            <div className="col-span-3 lg:col-span-1">
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                className="w-full h-11 sm:h-auto flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl sm:rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-600 dark:text-slate-300 hover:border-[#C8921F] active:scale-[0.99] transition-all"
+              >
+                <span className="inline-flex items-center gap-2 truncate">
+                  <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-400 shrink-0" />
+                  <span className="truncate">{t('home.searchPlaceholder')}</span>
+                </span>
+                <span className="hidden sm:inline font-mono text-[11px] text-slate-400 shrink-0">
+                  Ctrl K
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Four Core Business Verticals */}
+      <section className="cv-auto max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 lg:py-20">
+        <FadeInUp className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-6 sm:mb-10">
+          <div className="max-w-2xl space-y-1.5 sm:space-y-2">
+            <p className="text-xs font-semibold text-[#A37010] dark:text-[#E0A82E]">
+              {t('home.verticalsEyebrow')}
+            </p>
+            <h2 className="text-2xl sm:text-4xl font-semibold text-[#0B2559] dark:text-white tracking-tight">
+              {t('home.verticalsHeading')}
+            </h2>
+          </div>
+          <a
+            href="/services"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/services');
+            }}
+            className="self-start md:self-auto inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#0B2559] dark:text-[#E0A82E] hover:underline whitespace-nowrap shrink-0 py-1"
+          >
+            <span>{t('home.viewFullDirectory')}</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </a>
+        </FadeInUp>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8">
+          {VERTICAL_LIST.map((vertical, idx) => {
+            const count = countByVertical(vertical.slug);
+            const localizedVertical = getVerticalCopy(vertical.slug);
+            return (
+              <FadeInUp
+                as="article"
+                key={vertical.slug}
+                delay={getStaggerDelay(idx, 0.08)}
+                className="bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden flex flex-col shadow-xs sm:shadow-none"
+              >
+                <div className="aspect-[16/9] overflow-hidden bg-slate-900 relative">
+                  <ResponsiveImage
+                    src={vertical.heroImage}
+                    alt={vertical.heroAlt}
+                    fallbackTitle={vertical.title}
+                    preset="card-half"
+                    width={880}
+                    height={491}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="p-4 sm:p-8 flex-1 flex flex-col justify-between space-y-4 sm:space-y-6">
+                  <div className="space-y-2 sm:space-y-3">
+                    <div className="flex items-center gap-2 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
+                      <span className="font-mono font-semibold text-[#A37010] dark:text-[#E0A82E]">
+                        {t('home.verticalIndex', { index: vertical.indexLabel })}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums">
+                        {t('home.servicesCount', { count })}
+                      </span>
+                    </div>
+
+                    <h3 className="text-lg sm:text-2xl font-editorial font-semibold text-[#0B2559] dark:text-white leading-snug">
+                      {localizedVertical.title}
+                    </h3>
+
+                    <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-snug">
+                      {isHindi ? vertical.title : vertical.hindiSubtitle}
+                    </p>
+
+                    <p className="text-[13px] sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {localizedVertical.description}
+                    </p>
+
+                    <ul className="pt-1 sm:pt-2 space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+                      {vertical.highlights.map((hl) => (
+                        <li key={hl} className="flex items-start gap-2">
+                          <span
+                            className="text-[#C8921F] font-bold leading-4"
+                            aria-hidden="true"
+                          >
+                            —
+                          </span>
+                          <span>{hl}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="pt-3.5 sm:pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+                    <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+                      <a
+                        href={`/services/${vertical.slug}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate(`/services/${vertical.slug}` as RoutePath);
+                        }}
+                        className="min-h-[40px] sm:min-h-0 px-3 sm:px-0 rounded-xl sm:rounded-none bg-slate-100 dark:bg-slate-800/80 sm:bg-transparent sm:dark:bg-transparent inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#0B2559] dark:text-[#E0A82E] sm:hover:underline active:scale-[0.98] transition-transform whitespace-nowrap shrink-0"
+                      >
+                        <span>
+                          {t('home.explorePrefix', {
+                            name: localizedVertical.shortTitle,
+                          })}
+                        </span>
+                        <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+                      </a>
+
+                      <a
+                        href={`/packages#${vertical.slug}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate('/packages', vertical.slug);
+                        }}
+                        className="min-h-[40px] sm:min-h-0 px-3 sm:px-0 rounded-xl sm:rounded-none bg-amber-50 dark:bg-amber-950/30 sm:bg-transparent sm:dark:bg-transparent inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#A37010] dark:text-[#E0A82E] sm:hover:underline active:scale-[0.98] transition-transform whitespace-nowrap shrink-0"
+                      >
+                        <span>{t('home.viewPackages')}</span>
+                        <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      </a>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openBookingModal({ vertical: vertical.slug })
+                      }
+                      className="min-h-[40px] sm:min-h-0 px-3.5 sm:px-4 py-2 text-xs font-semibold rounded-xl sm:rounded-lg bg-[#0B2559] dark:bg-[#C8921F] sm:bg-transparent sm:dark:bg-transparent text-white dark:text-[#061229] sm:text-slate-800 sm:dark:text-slate-100 sm:border sm:border-slate-300 sm:dark:border-slate-700 sm:hover:border-[#0B2559] sm:dark:hover:border-[#E0A82E] active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+                    >
+                      {t('home.bookSession')}
+                    </button>
+                  </div>
+                </div>
+              </FadeInUp>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 2.5 Featured 3-Tier Service Packages Showcase -> Redirects to /packages */}
+      <HomeFeaturedPackages />
+
+      {/* 2.75 Animated Advisory KPI Stats Counter */}
+      <StatsCounter />
+
+      {/* 3. Swipeable Client Testimonials & Measurable Proof (Lazy-loaded to defer motion chunk off LCP) */}
+      <div className="cv-auto">
+        <Suspense
+          fallback={
+            <div
+              aria-hidden="true"
+              className="py-16 bg-white dark:bg-[#0B1528] border-y border-slate-200 dark:border-slate-800 min-h-[420px]"
+            />
+          }
+        >
+          <ClientTestimonial showVerticalFilter />
+        </Suspense>
+      </div>
+
+      {/* 4. Latest Advisory Insights */}
+      <section className="cv-auto max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 lg:py-20">
+        <FadeInUp className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-6 sm:mb-10">
+          <div className="space-y-1.5 sm:space-y-2">
+            <p className="text-xs font-semibold text-[#A37010] dark:text-[#E0A82E]">
+              {t('home.insightsEyebrow')}
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-semibold text-[#0B2559] dark:text-white tracking-tight">
+              {t('home.insightsHeading')}
+            </h2>
+          </div>
+          <a
+            href="/blog"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/blog');
+            }}
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#0B2559] dark:text-[#E0A82E] hover:underline whitespace-nowrap shrink-0 py-1"
+          >
+            <span>{t('home.allArticles')}</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </a>
+        </FadeInUp>
+
+        <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3.5 -mx-4 px-4 pb-1 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:mx-0 md:px-0 md:pb-0">
+          {latestPosts.map((post, idx) => (
+            <FadeInUp
+              as="article"
+              key={post.id}
+              delay={getStaggerDelay(idx, 0.08)}
+              className="w-[82vw] max-w-[320px] shrink-0 snap-start md:w-auto md:max-w-none bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-xl overflow-hidden flex flex-col"
+            >
+              <div className="aspect-[16/10] bg-slate-900 overflow-hidden">
+                <ResponsiveImage
+                  src={post.coverImage}
+                  alt={post.coverAlt || post.title}
+                  fallbackTitle={post.category}
+                  preset="card-third"
+                  width={880}
+                  height={491}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="p-4 sm:p-6 flex-1 flex flex-col justify-between space-y-3.5 sm:space-y-4">
+                <div className="space-y-2">
+                  <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
+                    <span>{post.category}</span>
+                    <span aria-hidden="true"> · </span>
+                    <span className="tabular-nums">
+                      {new Date(post.publishedAt).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </span>
+                    <span aria-hidden="true"> · </span>
+                    <span>
+                      {t('home.minRead', { minutes: post.readTimeMinutes })}
+                    </span>
+                  </div>
+                  <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white leading-snug">
+                    <a
+                      href={`/blog/${post.slug}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate(`/blog/${post.slug}` as RoutePath);
+                      }}
+                      className="hover:text-[#0B2559] dark:hover:text-[#E0A82E] transition-colors"
+                    >
+                      {post.title}
+                    </a>
+                  </h3>
+                  <p className="text-[13px] sm:text-sm text-slate-600 dark:text-slate-300 line-clamp-3">
+                    {post.excerpt}
+                  </p>
+                </div>
+                <a
+                  href={`/blog/${post.slug}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(`/blog/${post.slug}` as RoutePath);
+                  }}
+                  className="self-start inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B2559] dark:text-[#E0A82E] hover:underline py-1"
+                >
+                  <span>
+                    {t('home.readGuide', { category: post.category })}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </a>
+              </div>
+            </FadeInUp>
+          ))}
+        </div>
+      </section>
+
+      {/* 5. Consultation CTA Banner */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 sm:pb-20">
+        <FadeInUp className="rounded-2xl bg-[#0B2559] dark:bg-[#0F1B33] border border-slate-800 p-5 sm:p-12 text-white flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 sm:gap-8">
+          <div className="max-w-2xl space-y-2 sm:space-y-3">
+            <p className="text-xs font-semibold text-[#E0A82E]">
+              {siteConfig.poweredBy}
+            </p>
+            <h2 className="text-xl sm:text-3xl font-semibold text-white leading-snug">
+              {t('home.ctaHeading')}
+            </h2>
+            <p className="text-[13px] sm:text-base text-slate-300 leading-relaxed">
+              {t('home.ctaDesc')}
+            </p>
+          </div>
+          <div className="w-full lg:w-auto grid grid-cols-1 sm:flex sm:flex-wrap gap-2.5 sm:gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => openBookingModal()}
+              className="h-12 sm:h-auto px-6 py-3 rounded-xl sm:rounded-lg bg-[#C8921F] hover:bg-[#E0A82E] text-[#061229] font-semibold text-sm transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
+            >
+              {t('nav.bookConsultation')}
+            </button>
+            <a
+              href="/contact"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/contact');
+              }}
+              className="h-11 sm:h-auto inline-flex items-center justify-center px-5 py-3 rounded-xl sm:rounded-lg border border-white/30 hover:bg-white/10 text-white font-medium text-sm transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
+            >
+              {t('home.contactOffice')}
+            </a>
+          </div>
+        </FadeInUp>
+      </section>
+    </div>
+  );
+}

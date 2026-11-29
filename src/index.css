@@ -1,0 +1,119 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Playfair Display", "Playfair Display Fallback", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-navy-950: #061229;
+  --color-navy-900: #0B2559;
+  --color-navy-800: #123375;
+  --color-navy-700: #1D4594;
+  --color-gold-600: #A37010;
+  --color-gold-500: #C8921F;
+  --color-gold-400: #E0A82E;
+  --color-gold-300: #F0C466;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+
+  h1, h2, .font-editorial {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .dark body {
+    letter-spacing: 0.005em;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Defers off-screen style, layout, and paint work on below-the-fold sections to accelerate LCP */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes tiyaso-shimmer-sweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.tiyaso-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(226, 232, 240, 0.85) 25%,
+    rgba(241, 245, 249, 0.98) 45%,
+    rgba(200, 146, 31, 0.14) 55%,
+    rgba(226, 232, 240, 0.85) 75%
+  );
+  background-size: 220% 100%;
+  animation: tiyaso-shimmer-sweep 1.8s ease-in-out infinite;
+}
+
+.dark .tiyaso-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(30, 41, 59, 0.78) 25%,
+    rgba(51, 65, 85, 0.72) 45%,
+    rgba(200, 146, 31, 0.18) 55%,
+    rgba(30, 41, 59, 0.78) 75%
+  );
+  background-size: 220% 100%;
+  animation: tiyaso-shimmer-sweep 1.8s ease-in-out infinite;
+}
+
+.tiyaso-shimmer-navy {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.08) 25%,
+    rgba(255, 255, 255, 0.16) 45%,
+    rgba(232, 186, 76, 0.22) 55%,
+    rgba(255, 255, 255, 0.08) 75%
+  );
+  background-size: 220% 100%;
+  animation: tiyaso-shimmer-sweep 1.8s ease-in-out infinite;
+}
+
+.tiyaso-shimmer-gold {
+  background: linear-gradient(
+    90deg,
+    rgba(200, 146, 31, 0.24) 25%,
+    rgba(232, 186, 76, 0.42) 50%,
+    rgba(200, 146, 31, 0.24) 75%
+  );
+  background-size: 220% 100%;
+  animation: tiyaso-shimmer-sweep 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

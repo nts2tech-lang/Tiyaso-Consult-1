@@ -1,0 +1,578 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronRight,
+  Languages,
+  Menu,
+  Moon,
+  Search,
+  ShieldCheck,
+  Sun,
+  X,
+} from 'lucide-react';
+import { useAdvisory } from '../context/AdvisoryContext';
+import { useLanguage } from '../context/LanguageContext';
+import { DEFAULT_LOGO_PATH, VERTICAL_LIST } from '../data/catalog';
+import type { RoutePath, VerticalSlug } from '../types/advisory';
+import type { LocalizedVerticalCopy, TranslationKey } from '../utils/i18n';
+import { preloadAdminDashboard } from '../utils/lazyChunks';
+
+function getMobileRouteContext(
+  route: RoutePath,
+  t: (key: TranslationKey) => string,
+  getVerticalCopy: (slug: VerticalSlug) => LocalizedVerticalCopy
+): {
+  title: string;
+  backTo: RoutePath | null;
+} {
+  if (route === '/') return { title: '', backTo: null };
+  if (route === '/services') return { title: t('nav.services'), backTo: '/' };
+  if (route === '/packages') return { title: t('nav.packages'), backTo: '/' };
+  if (route.startsWith('/services/')) {
+    const slug = route.replace('/services/', '') as VerticalSlug;
+    const copy = getVerticalCopy(slug);
+    return {
+      title: copy ? copy.shortTitle : t('nav.servicesShort'),
+      backTo: '/services',
+    };
+  }
+  if (route === '/about') return { title: t('nav.about'), backTo: '/' };
+  if (route === '/blog') return { title: t('nav.blog'), backTo: '/' };
+  if (route.startsWith('/blog/')) return { title: t('nav.insights'), backTo: '/blog' };
+  if (route === '/contact') return { title: t('nav.contact'), backTo: '/' };
+  if (route === '/admin') return { title: t('nav.admin'), backTo: '/' };
+  return { title: '', backTo: '/' };
+}
+
+export function Navbar() {
+  const {
+    route,
+    navigate,
+    darkMode,
+    toggleDarkMode,
+    setSearchOpen,
+    openBookingModal,
+    siteConfig,
+  } = useAdvisory();
+  const { language, isHindi, toggleLanguage, t, getVerticalCopy } = useLanguage();
+
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [servicesMenuOpen, setServicesMenuOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onOutsideClick = (e: MouseEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
+      ) {
+        setServicesMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutsideClick);
+    return () => document.removeEventListener('mousedown', onOutsideClick);
+  }, []);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [route]);
+
+  const handleNav = (to: RoutePath) => {
+    setMobileOpen(false);
+    setServicesMenuOpen(false);
+    navigate(to);
+  };
+
+  const isServicesActive =
+    route === '/services' || route.startsWith('/services/');
+  const isBlogActive = route === '/blog' || route.startsWith('/blog/');
+  const mobileContext = getMobileRouteContext(route, t, getVerticalCopy);
+
+  return (
+    <>
+      <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#081021]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        {siteConfig.showAnnouncement && siteConfig.announcementText && (
+          <div className="hidden lg:block bg-[#0B2559] dark:bg-[#12264D] text-white text-xs py-1.5 px-4 text-center truncate">
+            {siteConfig.announcementText}
+          </div>
+        )}
+
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 lg:h-16 flex items-center justify-between gap-2 lg:gap-8">
+          {/* Zone 1: Mobile Contextual Back + Brand Logo lockup */}
+          <div className="flex items-center gap-1.5 min-w-0">
+            {mobileContext.backTo && (
+                <button
+                type="button"
+                onClick={() => handleNav(mobileContext.backTo!)}
+                aria-label={`Back to ${
+                  mobileContext.backTo === '/'
+                    ? 'Home'
+                    : mobileContext.backTo === '/blog'
+                      ? 'News & Insights'
+                      : 'Services'
+                }`}
+                className="lg:hidden w-10 h-10 -ml-1 inline-flex items-center justify-center rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-transform shrink-0"
+              >
+                <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+              </button>
+            )}
+
+            {mobileContext.backTo ? (
+              <>
+                <span className="sm:hidden text-[15px] font-semibold text-[#0B2559] dark:text-white truncate">
+                  {mobileContext.title}
+                </span>
+                <a
+                  href="/"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleNav('/');
+                  }}
+                  aria-label={siteConfig.brandName}
+                  className="hidden sm:flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8921F] rounded-md"
+                >
+                  <span className="inline-flex items-center bg-white rounded-lg px-2 py-0.5 dark:border dark:border-slate-700/80">
+                    <img
+                      src={siteConfig.logoDataUrl || DEFAULT_LOGO_PATH}
+                      alt={`${siteConfig.brandName} logo`}
+                      width={210}
+                      height={44}
+                      decoding="sync"
+                      referrerPolicy="no-referrer"
+                      className="h-9 lg:h-11 w-auto object-contain max-w-[180px] lg:max-w-[210px]"
+                    />
+                  </span>
+                </a>
+              </>
+            ) : (
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleNav('/');
+                }}
+                aria-label={siteConfig.brandName}
+                className="flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8921F] rounded-md"
+              >
+                <span className="inline-flex items-center bg-white rounded-lg px-1.5 sm:px-2 py-0.5 dark:border dark:border-slate-700/80">
+                  <img
+                    src={siteConfig.logoDataUrl || DEFAULT_LOGO_PATH}
+                    alt={`${siteConfig.brandName} logo`}
+                    width={210}
+                    height={44}
+                    decoding="sync"
+                    referrerPolicy="no-referrer"
+                    className="h-8 sm:h-9 lg:h-11 w-auto object-contain max-w-[165px] sm:max-w-[190px] lg:max-w-[210px]"
+                  />
+                </span>
+              </a>
+            )}
+          </div>
+
+          {/* Zone 2: 6 concise single-line text nav links (Desktop) */}
+          <nav
+            aria-label="Primary Navigation"
+            className="hidden lg:flex items-center gap-6 text-sm font-medium"
+          >
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNav('/');
+              }}
+              className={`whitespace-nowrap shrink-0 py-1 transition-colors border-b-2 ${
+                route === '/'
+                  ? 'text-[#0B2559] dark:text-[#E0A82E] border-[#C8921F]'
+                  : 'text-slate-600 dark:text-slate-300 border-transparent hover:text-[#0B2559] dark:hover:text-white'
+              }`}
+            >
+              {t('nav.home')}
+            </a>
+
+            <div ref={dropdownRef} className="relative">
+              <button
+                type="button"
+                aria-expanded={servicesMenuOpen}
+                aria-haspopup="true"
+                onClick={() => setServicesMenuOpen((prev) => !prev)}
+                className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 py-1 transition-colors border-b-2 ${
+                  isServicesActive
+                    ? 'text-[#0B2559] dark:text-[#E0A82E] border-[#C8921F]'
+                    : 'text-slate-600 dark:text-slate-300 border-transparent hover:text-[#0B2559] dark:hover:text-white'
+                }`}
+              >
+                <span>{t('nav.services')}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                    servicesMenuOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {servicesMenuOpen && (
+                <div className="absolute left-0 top-full mt-3 w-80 bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-2 z-50">
+                  <a
+                    href="/services"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleNav('/services');
+                    }}
+                    className="block w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors border-b border-slate-100 dark:border-slate-800 mb-1"
+                  >
+                    <div className="text-sm font-semibold text-[#0B2559] dark:text-white">
+                      {t('nav.allServicesDirectory')}
+                    </div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                      {t('nav.allServicesSubtitle')}
+                    </div>
+                  </a>
+                  {VERTICAL_LIST.map((v) => {
+                    const target = `/services/${v.slug}` as RoutePath;
+                    const vCopy = getVerticalCopy(v.slug);
+                    return (
+                      <a
+                        key={v.slug}
+                        href={target}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handleNav(target);
+                        }}
+                        className="block w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors"
+                      >
+                        <div className="text-sm font-medium text-slate-900 dark:text-slate-100">
+                          {v.indexLabel}. {vCopy.shortTitle}
+                        </div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                          {vCopy.tagline}
+                        </div>
+                      </a>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <a
+              href="/packages"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNav('/packages');
+              }}
+              className={`whitespace-nowrap shrink-0 py-1 transition-colors border-b-2 ${
+                route === '/packages'
+                  ? 'text-[#0B2559] dark:text-[#E0A82E] border-[#C8921F]'
+                  : 'text-slate-600 dark:text-slate-300 border-transparent hover:text-[#0B2559] dark:hover:text-white'
+              }`}
+            >
+              {t('nav.packages')}
+            </a>
+
+            <a
+              href="/about"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNav('/about');
+              }}
+              className={`whitespace-nowrap shrink-0 py-1 transition-colors border-b-2 ${
+                route === '/about'
+                  ? 'text-[#0B2559] dark:text-[#E0A82E] border-[#C8921F]'
+                  : 'text-slate-600 dark:text-slate-300 border-transparent hover:text-[#0B2559] dark:hover:text-white'
+              }`}
+            >
+              {t('nav.about')}
+            </a>
+
+            <a
+              href="/blog"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNav('/blog');
+              }}
+              className={`whitespace-nowrap shrink-0 py-1 transition-colors border-b-2 ${
+                isBlogActive
+                  ? 'text-[#0B2559] dark:text-[#E0A82E] border-[#C8921F]'
+                  : 'text-slate-600 dark:text-slate-300 border-transparent hover:text-[#0B2559] dark:hover:text-white'
+              }`}
+            >
+              {t('nav.blog')}
+            </a>
+
+            <a
+              href="/contact"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNav('/contact');
+              }}
+              className={`whitespace-nowrap shrink-0 py-1 transition-colors border-b-2 ${
+                route === '/contact'
+                  ? 'text-[#0B2559] dark:text-[#E0A82E] border-[#C8921F]'
+                  : 'text-slate-600 dark:text-slate-300 border-transparent hover:text-[#0B2559] dark:hover:text-white'
+              }`}
+            >
+              {t('nav.contact')}
+            </a>
+          </nav>
+
+          {/* Zone 3: Compact utilities + 1 Primary CTA */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label={t('nav.searchSite')}
+              title={`${t('nav.searchSite')} (Ctrl+K)`}
+              className="w-10 h-10 inline-flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8921F]"
+            >
+              <Search className="w-[18px] h-[18px] lg:w-4 lg:h-4" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              data-testid="navbar-language-toggle"
+              onClick={toggleLanguage}
+              aria-pressed={isHindi}
+              aria-label={t('nav.switchLanguageLabel')}
+              title={t('nav.switchLanguageLabel')}
+              className="h-10 min-w-[40px] px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl lg:rounded-lg border border-slate-200 dark:border-slate-700/90 bg-slate-50/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 hover:border-[#C8921F] dark:hover:border-[#E0A82E] hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8921F]"
+            >
+              <Languages
+                className="w-4 h-4 text-[#0B2559] dark:text-[#E0A82E] shrink-0"
+                aria-hidden="true"
+              />
+              <span className="text-xs font-semibold tracking-tight">
+                {language === 'en' ? 'हिन्दी' : 'EN'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="navbar-theme-toggle"
+              onClick={toggleDarkMode}
+              aria-pressed={darkMode}
+              aria-label={darkMode ? t('nav.switchToLight') : t('nav.switchToDark')}
+              title={darkMode ? t('nav.switchToLight') : t('nav.switchToDark')}
+              className="h-10 min-w-[40px] px-2.5 xl:px-3 inline-flex items-center justify-center gap-1.5 rounded-xl lg:rounded-lg border border-slate-200 dark:border-slate-700/90 bg-slate-50/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 hover:border-[#C8921F] dark:hover:border-[#E0A82E] hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8921F]"
+            >
+              {darkMode ? (
+                <Sun
+                  className="w-[18px] h-[18px] lg:w-4 lg:h-4 text-[#E0A82E] transition-transform duration-200"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Moon
+                  className="w-[18px] h-[18px] lg:w-4 lg:h-4 text-[#0B2559] transition-transform duration-200"
+                  aria-hidden="true"
+                />
+              )}
+              <span className="hidden xl:inline text-xs font-medium">
+                {darkMode ? t('nav.light') : t('nav.dark')}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleNav('/admin')}
+              onMouseEnter={preloadAdminDashboard}
+              onFocus={preloadAdminDashboard}
+              aria-label={t('nav.admin')}
+              title={t('nav.admin')}
+              className={`hidden sm:inline-flex items-center gap-1.5 h-10 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8921F] ${
+                route === '/admin'
+                  ? 'bg-slate-100 dark:bg-slate-800 text-[#0B2559] dark:text-[#E0A82E]'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+              <span>{t('nav.admin')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openBookingModal()}
+              className="hidden sm:inline-flex items-center justify-center px-4 py-2.5 text-xs font-semibold rounded-lg bg-[#0B2559] hover:bg-[#123375] dark:bg-[#C8921F] dark:hover:bg-[#E0A82E] text-white dark:text-[#061229] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8921F]"
+            >
+              {isHindi
+                ? t('nav.bookConsultation')
+                : siteConfig.headerCtaLabel || t('nav.bookConsultation')}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileOpen}
+              className="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all"
+            >
+              {mobileOpen ? (
+                <X className="w-5 h-5" aria-hidden="true" />
+              ) : (
+                <Menu className="w-5 h-5" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Native Bottom-Sheet App Menu */}
+      {mobileOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile menu"
+          className="lg:hidden fixed inset-0 z-50 flex items-end bg-slate-950/60 backdrop-blur-sm"
+          onClick={() => setMobileOpen(false)}
+        >
+          <div
+            className="w-full max-h-[85dvh] bg-white dark:bg-[#0B1528] rounded-t-3xl border-t border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Drag handle + header */}
+            <div className="pt-2.5 pb-3 px-4 border-b border-slate-200 dark:border-slate-800">
+              <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mb-3" />
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-sm font-semibold text-[#0B2559] dark:text-white">
+                    {siteConfig.brandName}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {siteConfig.poweredBy}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Close menu"
+                  className="w-10 h-10 inline-flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-800"
+                >
+                  <X className="w-5 h-5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <div className="overflow-y-auto px-4 py-4 space-y-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+              <div className="space-y-1.5">
+                <div className="px-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  {t('nav.fourVerticals')}
+                </div>
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0F1B33] divide-y divide-slate-200/80 dark:divide-slate-800 overflow-hidden">
+                  {VERTICAL_LIST.map((v) => {
+                    const target = `/services/${v.slug}` as RoutePath;
+                    const active = route === target;
+                    const vCopy = getVerticalCopy(v.slug);
+                    return (
+                      <button
+                        key={v.slug}
+                        type="button"
+                        onClick={() => handleNav(target)}
+                        className={`w-full min-h-[50px] px-4 py-3 flex items-center justify-between gap-3 text-left active:bg-slate-100 dark:active:bg-slate-800 transition-colors ${
+                          active
+                            ? 'bg-white dark:bg-slate-800/80 text-[#0B2559] dark:text-[#E0A82E]'
+                            : 'text-slate-800 dark:text-slate-200'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold truncate">
+                            {v.indexLabel}. {vCopy.shortTitle}
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                            {vCopy.tagline}
+                          </div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="px-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  {t('nav.companyGovernance')}
+                </div>
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0F1B33] divide-y divide-slate-200/80 dark:divide-slate-800 overflow-hidden">
+                  {(
+                    [
+                      { label: t('nav.mobilePackages'), to: '/packages' },
+                      { label: t('nav.mobileServices'), to: '/services' },
+                      { label: t('nav.mobileAbout'), to: '/about' },
+                      { label: t('nav.mobileBlog'), to: '/blog' },
+                      { label: t('nav.mobileContact'), to: '/contact' },
+                      { label: t('nav.mobileAdmin'), to: '/admin' },
+                    ] as { label: string; to: RoutePath }[]
+                  ).map((item) => (
+                    <button
+                      key={item.to}
+                      type="button"
+                      onClick={() => handleNav(item.to)}
+                      className={`w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 text-left text-sm font-medium active:bg-slate-100 dark:active:bg-slate-800 transition-colors ${
+                        route === item.to
+                          ? 'bg-white dark:bg-slate-800/80 text-[#0B2559] dark:text-[#E0A82E] font-semibold'
+                          : 'text-slate-800 dark:text-slate-200'
+                      }`}
+                    >
+                      <span>{item.label}</span>
+                      <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={toggleLanguage}
+                  aria-pressed={isHindi}
+                  className="w-full min-h-[48px] px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0F1B33] flex items-center justify-between gap-3 text-left text-sm font-medium text-slate-800 dark:text-slate-200 active:bg-slate-100 dark:active:bg-slate-800 transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <Languages
+                      className="w-4 h-4 text-[#0B2559] dark:text-[#E0A82E]"
+                      aria-hidden="true"
+                    />
+                    <span>{t('nav.languageRowTitle')}</span>
+                  </span>
+                  <span className="text-xs font-semibold text-[#0B2559] dark:text-[#E0A82E]">
+                    {isHindi ? 'हिन्दी → English' : 'English → हिन्दी'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={toggleDarkMode}
+                  aria-pressed={darkMode}
+                  className="w-full min-h-[48px] px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0F1B33] flex items-center justify-between gap-3 text-left text-sm font-medium text-slate-800 dark:text-slate-200 active:bg-slate-100 dark:active:bg-slate-800 transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    {darkMode ? (
+                      <Sun className="w-4 h-4 text-[#E0A82E]" aria-hidden="true" />
+                    ) : (
+                      <Moon className="w-4 h-4 text-[#0B2559]" aria-hidden="true" />
+                    )}
+                    <span>{darkMode ? t('nav.switchToLight') : t('nav.switchToDark')}</span>
+                  </span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    {darkMode ? t('nav.darkActive') : t('nav.lightActive')}
+                  </span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  openBookingModal();
+                }}
+                className="w-full h-12 px-4 rounded-xl bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] text-sm font-semibold active:scale-[0.99] transition-transform"
+              >
+                {isHindi
+                  ? t('nav.bookConsultation')
+                  : siteConfig.headerCtaLabel || t('nav.bookConsultation')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

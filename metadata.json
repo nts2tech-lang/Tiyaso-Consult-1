@@ -1,0 +1,6 @@
+{
+  "name": "TiyaSo Advisory Consultation",
+  "description": "TiyaSo Advisory Consultation powered by Tiyaso Pvt Ltd — strategic advisory across Business Growth, Play School Setup, Election Campaigns, and NGO Growth & Development with online consultation booking and enterprise admin governance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

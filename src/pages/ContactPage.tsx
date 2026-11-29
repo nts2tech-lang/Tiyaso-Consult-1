@@ -1,0 +1,552 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Building2,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Globe2,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+} from 'lucide-react';
+import { Breadcrumbs } from '../components/Breadcrumbs';
+import { CsrDonorInquiryForm } from '../components/CsrDonorInquiryForm';
+import { FadeInUp } from '../components/MotionPrimitives';
+import { useAdvisory } from '../context/AdvisoryContext';
+import { useLanguage } from '../context/LanguageContext';
+import { VERTICAL_LIST } from '../data/catalog';
+import {
+  type ContactInquiryField,
+  validateContactInquiryField,
+  validateContactInquiryWithZod,
+} from '../utils/enquirySchemas';
+import { buildWhatsAppUrl } from '../utils/seo';
+
+export function ContactPage() {
+  const { siteConfig, submitInquiry, openBookingModal } = useAdvisory();
+  const { t, getVerticalCopy } = useLanguage();
+  const whatsappHref = buildWhatsAppUrl(
+    siteConfig.whatsappNumber || siteConfig.contactPhone,
+    `Hello ${siteConfig.brandName}, I would like to inquire about your advisory services.`
+  );
+
+  const [activeDesk, setActiveDesk] = useState<'general' | 'csr-donor'>(() =>
+    typeof window !== 'undefined' && window.location.hash === '#csr-donor'
+      ? 'csr-donor'
+      : 'general'
+  );
+
+  useEffect(() => {
+    const syncHashTab = () => {
+      if (window.location.hash === '#csr-donor') {
+        setActiveDesk('csr-donor');
+      }
+    };
+    syncHashTab();
+    window.addEventListener('hashchange', syncHashTab);
+    return () => window.removeEventListener('hashchange', syncHashTab);
+  }, []);
+
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [vertical, setVertical] = useState('business-growth');
+  const [subject, setSubject] = useState('');
+  const [message, setMessage] = useState('');
+  const [touched, setTouched] = useState<Partial<Record<ContactInquiryField, boolean>>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [confirmation, setConfirmation] = useState<string | null>(null);
+
+  const validateField = (field: ContactInquiryField, value: string) => {
+    const issue = validateContactInquiryField(field, value);
+    setErrors((prev) => {
+      const next = { ...prev };
+      if (issue) {
+        next[field] = issue;
+      } else {
+        delete next[field];
+      }
+      return next;
+    });
+  };
+
+  const handleFieldChange = (
+    field: ContactInquiryField,
+    value: string,
+    setter: React.Dispatch<React.SetStateAction<string>>
+  ) => {
+    setter(value);
+    if (touched[field] || errors[field]) {
+      validateField(field, value);
+    }
+  };
+
+  const handleFieldBlur = (field: ContactInquiryField, value: string) => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+    validateField(field, value);
+  };
+
+  const borderStateClass = (field: ContactInquiryField, value: string) => {
+    if (errors[field]) {
+      return 'border-rose-500 dark:border-rose-500 focus:border-rose-500';
+    }
+    if (touched[field] && value.trim()) {
+      return 'border-emerald-500/80 dark:border-emerald-500/70 focus:border-emerald-600';
+    }
+    return 'border-slate-300 dark:border-slate-700 focus:border-[#C8921F]';
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = validateContactInquiryWithZod({
+      name,
+      email,
+      phone,
+      vertical,
+      subject,
+      message,
+    });
+    if (!parsed.success || !parsed.data) {
+      setTouched({
+        name: true,
+        email: true,
+        phone: true,
+        subject: true,
+        message: true,
+      });
+      setErrors(parsed.errors);
+      return;
+    }
+
+    const { notification } = await submitInquiry({
+      name: parsed.data.name,
+      email: parsed.data.email,
+      phone: parsed.data.phone,
+      vertical: parsed.data.vertical,
+      subject: parsed.data.subject,
+      message: parsed.data.message,
+    });
+    setConfirmation(
+      `Message delivered to TiyaSo Advisory Consultation. An automated confirmation email has been sent to ${notification.recipientEmail}.`
+    );
+    setName('');
+    setEmail('');
+    setPhone('');
+    setSubject('');
+    setMessage('');
+    setTouched({});
+    setErrors({});
+  };
+
+  return (
+    <div className="bg-slate-50 dark:bg-[#081021] min-h-screen">
+      <section className="bg-[#061229] text-white py-8 sm:py-14 border-b border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5 sm:space-y-3">
+          <Breadcrumbs
+            variant="dark"
+            items={[
+              { label: t('nav.home'), href: '/' },
+              { label: t('nav.contact'), href: '/contact' },
+            ]}
+          />
+          <p className="text-xs font-semibold text-[#E0A82E]">
+            {t('contact.eyebrow', { brand: siteConfig.brandName })}
+          </p>
+          <h1 className="text-2xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-snug sm:leading-tight">
+            {t('contact.heading')}
+          </h1>
+          <p className="text-[13px] sm:text-base text-slate-300 max-w-2xl leading-relaxed">
+            {t('contact.description')}
+          </p>
+
+          {/* One-tap mobile quick actions */}
+          <div className="sm:hidden pt-2 grid grid-cols-3 gap-2">
+            <a
+              href={`tel:${siteConfig.contactPhone.replace(/[^+\d]/g, '')}`}
+              className="h-11 rounded-xl bg-[#C8921F] text-[#061229] font-semibold text-xs inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
+            >
+              <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t('contact.callDesk')}</span>
+            </a>
+            {whatsappHref && (
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="h-11 rounded-xl border border-emerald-400/40 bg-emerald-500/15 text-emerald-200 font-semibold text-xs inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
+              >
+                <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t('contact.whatsapp')}</span>
+              </a>
+            )}
+            <a
+              href={`mailto:${siteConfig.contactEmail}`}
+              className="h-11 rounded-xl border border-white/30 bg-white/5 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
+            >
+              <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t('contact.emailUs')}</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-14 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10">
+        {/* Live Admin-Editable Contact Info */}
+        <FadeInUp className="lg:col-span-5 space-y-5 sm:space-y-6">
+          <div className="bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-8 space-y-5 sm:space-y-6">
+            <div>
+              <h2 className="text-lg sm:text-xl font-semibold text-[#0B2559] dark:text-white">
+                {t('contact.hqHeading')}
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                {siteConfig.poweredBy}
+              </p>
+            </div>
+
+            <div className="space-y-3.5 sm:space-y-4 text-[13px] sm:text-sm text-slate-700 dark:text-slate-300">
+              <div className="flex items-start gap-3">
+                <MapPin className="w-4 h-4 text-[#C8921F] mt-1 shrink-0" />
+                <div>
+                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    {t('contact.registeredOffice')}
+                  </div>
+                  <p className="mt-0.5">{siteConfig.officeAddress}</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <Phone className="w-4 h-4 text-[#C8921F] mt-1 shrink-0" />
+                <div>
+                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    {t('contact.helpline')}
+                  </div>
+                  <a
+                    href={`tel:${siteConfig.contactPhone.replace(/[^+\d]/g, '')}`}
+                    className="block mt-0.5 tabular-nums hover:text-[#0B2559] dark:hover:text-[#E0A82E]"
+                  >
+                    {siteConfig.contactPhone}
+                  </a>
+                  {siteConfig.whatsappNumber &&
+                    siteConfig.whatsappNumber !== siteConfig.contactPhone && (
+                      <p className="text-xs text-slate-500 tabular-nums">
+                        {t('contact.whatsapp')}: {siteConfig.whatsappNumber}
+                      </p>
+                    )}
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <Mail className="w-4 h-4 text-[#C8921F] mt-1 shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    {t('contact.officialEmail')}
+                  </div>
+                  <a
+                    href={`mailto:${siteConfig.contactEmail}`}
+                    className="block mt-0.5 break-all hover:text-[#0B2559] dark:hover:text-[#E0A82E]"
+                  >
+                    {siteConfig.contactEmail}
+                  </a>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <Clock className="w-4 h-4 text-[#C8921F] mt-1 shrink-0" />
+                <div>
+                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    {t('contact.hours')}
+                  </div>
+                  <p className="mt-0.5">{siteConfig.workingHours}</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <Globe2 className="w-4 h-4 text-[#C8921F] mt-1 shrink-0" />
+                <div>
+                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    {t('contact.regionalDesks')}
+                  </div>
+                  <p className="mt-0.5">{siteConfig.regionalOffices}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+              <button
+                type="button"
+                onClick={() => openBookingModal()}
+                className="w-full h-12 sm:h-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl sm:rounded-lg bg-[#0B2559] hover:bg-[#123375] dark:bg-[#C8921F] dark:hover:bg-[#E0A82E] text-white dark:text-[#061229] text-sm font-semibold transition-all active:scale-[0.98]"
+              >
+                <Calendar className="w-4 h-4" aria-hidden="true" />
+                <span>{t('contact.bookVideoCall')}</span>
+              </button>
+              {whatsappHref && (
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full h-11 sm:h-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl sm:rounded-lg border border-emerald-600/30 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950/50 text-sm font-semibold transition-all active:scale-[0.98]"
+                >
+                  <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                  <span>{t('contact.whatsappDesk')}</span>
+                </a>
+              )}
+            </div>
+          </div>
+          <div className="bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#A37010] dark:text-[#E0A82E]">
+              <Building2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{t('contact.csrBoxEyebrow')}</span>
+            </div>
+            <h3 className="text-base font-semibold text-[#0B2559] dark:text-white">
+              {t('contact.csrBoxHeading')}
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              {t('contact.csrBoxDesc')}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveDesk('csr-donor');
+                const target = document.getElementById('csr-donor');
+                target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B2559] dark:text-[#E0A82E] hover:underline"
+            >
+              <span>{t('contact.csrBoxCta')}</span>
+            </button>
+          </div>
+        </FadeInUp>
+
+        {/* Contact & CSR/Donor Forms */}
+        <FadeInUp
+          delay={0.08}
+          className="lg:col-span-7 bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-8"
+        >
+          <div id="csr-donor" className="scroll-mt-24">
+            <div
+              role="tablist"
+              aria-label="Inquiry desk selector"
+              className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 mb-6"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeDesk === 'general'}
+                onClick={() => setActiveDesk('general')}
+                className={`min-h-[40px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
+                  activeDesk === 'general'
+                    ? 'bg-white dark:bg-[#162747] text-[#0B2559] dark:text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {t('contact.tabGeneral')}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeDesk === 'csr-donor'}
+                onClick={() => setActiveDesk('csr-donor')}
+                className={`min-h-[40px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
+                  activeDesk === 'csr-donor'
+                    ? 'bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {t('contact.tabCsr')}
+              </button>
+            </div>
+          </div>
+
+          {activeDesk === 'csr-donor' ? (
+            <div>
+              <h2 className="text-xl sm:text-2xl font-semibold text-[#0B2559] dark:text-white mb-1.5 sm:mb-2">
+                {t('contact.csrHeading')}
+              </h2>
+              <p className="text-[13px] sm:text-sm text-slate-600 dark:text-slate-300 mb-5 sm:mb-6">
+                {t('contact.csrDesc')}
+              </p>
+              <CsrDonorInquiryForm embedded idPrefix="contact-csr-donor" />
+            </div>
+          ) : (
+            <>
+              <h2 className="text-xl sm:text-2xl font-semibold text-[#0B2559] dark:text-white mb-1.5 sm:mb-2">
+                {t('contact.sendMessageHeading')}
+              </h2>
+              <p className="text-[13px] sm:text-sm text-slate-600 dark:text-slate-300 mb-5 sm:mb-6">
+                {t('contact.sendMessageDesc')}
+              </p>
+
+          {confirmation ? (
+            <div className="p-5 sm:p-6 rounded-2xl sm:rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-4">
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <div>
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                    Inquiry Logged Successfully
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 mt-1">
+                    {confirmation}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setConfirmation(null)}
+                className="h-11 sm:h-auto px-4 py-2 text-xs font-semibold rounded-xl sm:rounded-lg bg-[#0B2559] text-white"
+              >
+                Send Another Message
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} noValidate className="space-y-3.5 sm:space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+                <div>
+                  <label
+                    htmlFor="contact-name"
+                    className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+                  >
+                    Full Name *
+                  </label>
+                  <input
+                    id="contact-name"
+                    type="text"
+                    value={name}
+                    aria-invalid={Boolean(errors.name)}
+                    onChange={(e) => handleFieldChange('name', e.target.value, setName)}
+                    onBlur={() => handleFieldBlur('name', name)}
+                    placeholder="Your name"
+                    className={`w-full h-11 sm:h-10 px-3 text-base sm:text-sm rounded-xl sm:rounded-lg bg-slate-50 dark:bg-slate-900 border text-slate-900 dark:text-white focus:outline-none transition-colors ${borderStateClass('name', name)}`}
+                  />
+                  {errors.name && (
+                    <p role="alert" className="text-xs text-rose-600 dark:text-rose-400 mt-1">{errors.name}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-email"
+                    className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+                  >
+                    Email Address *
+                  </label>
+                  <input
+                    id="contact-email"
+                    type="email"
+                    value={email}
+                    aria-invalid={Boolean(errors.email)}
+                    onChange={(e) => handleFieldChange('email', e.target.value, setEmail)}
+                    onBlur={() => handleFieldBlur('email', email)}
+                    placeholder="name@company.in"
+                    className={`w-full h-11 sm:h-10 px-3 text-base sm:text-sm rounded-xl sm:rounded-lg bg-slate-50 dark:bg-slate-900 border text-slate-900 dark:text-white focus:outline-none transition-colors ${borderStateClass('email', email)}`}
+                  />
+                  {errors.email && (
+                    <p role="alert" className="text-xs text-rose-600 dark:text-rose-400 mt-1">{errors.email}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-phone"
+                    className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+                  >
+                    Phone Number
+                  </label>
+                  <input
+                    id="contact-phone"
+                    type="tel"
+                    value={phone}
+                    aria-invalid={Boolean(errors.phone)}
+                    onChange={(e) => handleFieldChange('phone', e.target.value, setPhone)}
+                    onBlur={() => handleFieldBlur('phone', phone)}
+                    placeholder="+91 98110 00000"
+                    className={`w-full h-11 sm:h-10 px-3 text-base sm:text-sm rounded-xl sm:rounded-lg bg-slate-50 dark:bg-slate-900 border text-slate-900 dark:text-white focus:outline-none transition-colors ${borderStateClass('phone', phone)}`}
+                  />
+                  {errors.phone && (
+                    <p role="alert" className="text-xs text-rose-600 dark:text-rose-400 mt-1">{errors.phone}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-vertical"
+                    className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+                  >
+                    Advisory Vertical
+                  </label>
+                  <select
+                    id="contact-vertical"
+                    value={vertical}
+                    onChange={(e) => setVertical(e.target.value)}
+                    className="w-full h-11 sm:h-10 px-3 text-base sm:text-sm rounded-xl sm:rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                  >
+                    {VERTICAL_LIST.map((v) => (
+                      <option key={v.slug} value={v.slug}>
+                        {v.indexLabel}. {getVerticalCopy(v.slug).title}
+                      </option>
+                    ))}
+                    <option value="general">{t('contact.tabGeneral')}</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="contact-subject"
+                  className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+                >
+                  Subject *
+                </label>
+                <input
+                  id="contact-subject"
+                  type="text"
+                  value={subject}
+                  aria-invalid={Boolean(errors.subject)}
+                  onChange={(e) => handleFieldChange('subject', e.target.value, setSubject)}
+                  onBlur={() => handleFieldBlur('subject', subject)}
+                  placeholder="How can our advisory desk assist?"
+                  className={`w-full h-11 sm:h-10 px-3 text-base sm:text-sm rounded-xl sm:rounded-lg bg-slate-50 dark:bg-slate-900 border text-slate-900 dark:text-white focus:outline-none transition-colors ${borderStateClass('subject', subject)}`}
+                />
+                {errors.subject && (
+                  <p role="alert" className="text-xs text-rose-600 dark:text-rose-400 mt-1">{errors.subject}</p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="contact-message"
+                  className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+                >
+                  Message *
+                </label>
+                <textarea
+                  id="contact-message"
+                  rows={5}
+                  value={message}
+                  aria-invalid={Boolean(errors.message)}
+                  onChange={(e) => handleFieldChange('message', e.target.value, setMessage)}
+                  onBlur={() => handleFieldBlur('message', message)}
+                  placeholder="Include your city, preferred timeline, and key requirements..."
+                  className={`w-full px-3 py-2.5 text-base sm:text-sm rounded-xl sm:rounded-lg bg-slate-50 dark:bg-slate-900 border text-slate-900 dark:text-white focus:outline-none transition-colors ${borderStateClass('message', message)}`}
+                />
+                {errors.message && (
+                  <p role="alert" className="text-xs text-rose-600 dark:text-rose-400 mt-1">{errors.message}</p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                className="w-full sm:w-auto h-12 sm:h-auto px-6 py-2.5 rounded-xl sm:rounded-lg bg-[#0B2559] hover:bg-[#123375] dark:bg-[#C8921F] dark:hover:bg-[#E0A82E] text-white dark:text-[#061229] text-sm font-semibold transition-all active:scale-[0.98]"
+              >
+                {t('contact.sendInquiry')}
+              </button>
+            </form>
+          )}
+            </>
+          )}
+        </FadeInUp>
+      </section>
+    </div>
+  );
+}
