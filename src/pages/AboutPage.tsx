@@ -1,4 +1,4 @@
-import { ArrowRight, Globe2, Lock, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Calendar, Globe2, Lock, ShieldCheck } from 'lucide-react';
 import { FadeInUp, getStaggerDelay } from '../components/MotionPrimitives';
 import { ResponsiveImage } from '../components/ResponsiveImage';
 import { useAdvisory } from '../context/AdvisoryContext';
@@ -182,7 +182,7 @@ export function AboutPage() {
             {t('about.exploreVerticals')}
           </h2>
         </FadeInUp>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {VERTICAL_LIST.map((v, idx) => {
             const target = `/services/${v.slug}` as RoutePath;
             const localizedVertical = getVerticalCopy(v.slug);
@@ -192,32 +192,50 @@ export function AboutPage() {
                 delay={getStaggerDelay(idx, 0.06)}
                 className="flex"
               >
-                <a
-                  href={target}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate(target);
-                  }}
-                  className="w-full p-3.5 sm:p-5 rounded-2xl sm:rounded-xl bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 hover:border-[#C8921F] active:scale-[0.98] text-left transition-all flex flex-col justify-between gap-2.5"
-                >
+                <article className="group w-full p-4 sm:p-5 rounded-2xl sm:rounded-xl bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 hover:border-[#C8921F] text-left transition-colors flex flex-col justify-between gap-4">
                   <div className="space-y-1.5">
                     <div className="text-[11px] sm:text-xs font-mono text-[#A37010] dark:text-[#E0A82E]">
                       {v.indexLabel}
                     </div>
-                    <div className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white leading-snug">
-                      <span className="sm:hidden">{localizedVertical.shortTitle}</span>
-                      <span className="hidden sm:inline">{localizedVertical.title}</span>
-                    </div>
+                    <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white leading-snug">
+                      <a
+                        href={target}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate(target);
+                        }}
+                        className="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8921F] rounded-xs"
+                      >
+                        <span className="sm:hidden">{localizedVertical.shortTitle}</span>
+                        <span className="hidden sm:inline">{localizedVertical.title}</span>
+                      </a>
+                    </h3>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-semibold text-[#0B2559] dark:text-[#E0A82E]">
-                    <span>
-                      {t('home.explorePrefix', {
-                        name: localizedVertical.shortTitle,
-                      })}
-                    </span>
-                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                  </span>
-                </a>
+
+                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
+                    <a
+                      href={target}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate(target);
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-semibold text-[#0B2559] dark:text-[#E0A82E] hover:underline whitespace-nowrap shrink-0"
+                    >
+                      <span>Explore</span>
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={() => openBookingModal({ vertical: v.slug })}
+                      aria-label={`Book Now for ${localizedVertical.shortTitle}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#C8921F] hover:bg-[#E0A82E] text-[#061229] font-semibold text-[11px] sm:text-xs sm:opacity-0 sm:translate-y-1 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 sm:group-focus-within:opacity-100 sm:group-focus-within:translate-y-0 transition-all duration-200 ease-out active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2559]"
+                    >
+                      <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Book Now</span>
+                    </button>
+                  </div>
+                </article>
               </FadeInUp>
             );
           })}

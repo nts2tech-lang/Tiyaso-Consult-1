@@ -18,6 +18,7 @@ import {
   StaggerCardGrid,
   getStaggerDelay,
 } from '../components/MotionPrimitives';
+import { HeroImageLoader } from '../components/HeroImageLoader';
 import { ResponsiveImage } from '../components/ResponsiveImage';
 import { StatsCounter } from '../components/StatsCounter';
 import { TrustBar } from '../components/TrustBar';
@@ -54,6 +55,7 @@ export function HomePage() {
   }, [paused]);
 
   const currentSlide = HERO_SLIDES[slideIdx];
+  const nextSlide = HERO_SLIDES[(slideIdx + 1) % HERO_SLIDES.length];
   const localizedSlide = getHeroSlideCopy(currentSlide.id);
   const activeServices = services.filter((s) => s.active);
   const latestPosts = blogPosts.filter((p) => p.published).slice(0, 3);
@@ -72,13 +74,13 @@ export function HomePage() {
       >
         <div className="relative min-h-[340px] sm:min-h-[420px] lg:min-h-[470px] flex items-center">
           <div className="absolute inset-0">
-            <ResponsiveImage
+            <HeroImageLoader
               key={currentSlide.id}
               src={currentSlide.image}
+              nextSrc={nextSlide.image}
               alt={currentSlide.imageAlt}
               fallbackTitle={currentSlide.kicker}
               preset="hero"
-              priority={true}
               width={1376}
               height={768}
               className="w-full h-full object-cover object-center transition-opacity duration-500"
@@ -334,6 +336,32 @@ export function HomePage() {
                     height={491}
                     className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                   />
+
+                  {/* Hover / Keyboard-Focus 'Book Now' CTA Reveal Overlay */}
+                  <div
+                    className="hidden sm:flex absolute inset-0 items-end justify-between gap-3 p-5 bg-gradient-to-t from-[#061229]/90 via-[#061229]/35 to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200 ease-out"
+                  >
+                    <div className="min-w-0 translate-y-2 group-hover:translate-y-0 group-focus-within:translate-y-0 transition-transform duration-200 ease-out">
+                      <p className="text-[11px] font-medium text-[#F0C466] tracking-wide">
+                        {localizedVertical.shortTitle} · 1-on-1 Advisory Desk
+                      </p>
+                      <p className="text-xs text-slate-200 truncate">
+                        Start directly with a vertical specialist
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openBookingModal({ vertical: vertical.slug })
+                      }
+                      aria-label={`Book Now for ${localizedVertical.shortTitle}`}
+                      className="translate-y-2 group-hover:translate-y-0 group-focus-within:translate-y-0 transition-all duration-200 ease-out inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#C8921F] hover:bg-[#E0A82E] text-[#061229] font-semibold text-xs sm:text-sm shadow-md active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    >
+                      <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>Book Now</span>
+                    </button>
+                  </div>
                 </div>
                 <div className="p-4 sm:p-8 flex-1 flex flex-col justify-between space-y-4 sm:space-y-6">
                   <div className="space-y-2 sm:space-y-3">
@@ -417,9 +445,10 @@ export function HomePage() {
                       onClick={() =>
                         openBookingModal({ vertical: vertical.slug })
                       }
-                      className="min-h-[40px] sm:min-h-0 px-3.5 sm:px-4 py-2 text-xs font-semibold rounded-xl sm:rounded-lg bg-[#0B2559] dark:bg-[#C8921F] sm:bg-transparent sm:dark:bg-transparent text-white dark:text-[#061229] sm:text-slate-800 sm:dark:text-slate-100 sm:border sm:border-slate-300 sm:dark:border-slate-700 sm:hover:border-[#0B2559] sm:dark:hover:border-[#E0A82E] active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+                      className="sm:hidden min-h-[40px] px-3.5 py-2 text-xs font-semibold rounded-xl bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] inline-flex items-center gap-1.5 active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
                     >
-                      {t('home.bookSession')}
+                      <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Book Now</span>
                     </button>
                   </div>
                 </div>

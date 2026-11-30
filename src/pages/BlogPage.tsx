@@ -1,11 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Calendar, Search } from 'lucide-react';
 import { FadeInUp, getStaggerDelay } from '../components/MotionPrimitives';
+import { HeroImageLoader } from '../components/HeroImageLoader';
+import { ReadTimeBadge } from '../components/ReadTimeBadge';
 import { ResponsiveImage } from '../components/ResponsiveImage';
+import { TableOfContents } from '../components/TableOfContents';
 import { useAdvisory } from '../context/AdvisoryContext';
 import { useLanguage } from '../context/LanguageContext';
 import { VERTICALS } from '../data/catalog';
 import type { BlogPost, RoutePath } from '../types/advisory';
+import { estimateBlogPostReadTime, estimateReadTime } from '../utils/readTime';
 
 interface BlogPageProps {
   activeSlug?: string;
@@ -64,6 +68,7 @@ export function BlogPage({ activeSlug }: BlogPageProps) {
   const { t } = useLanguage();
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [query, setQuery] = useState('');
+  const articleBodyRef = useRef<HTMLElement>(null);
 
   const publishedPosts = useMemo(
     () => blogPosts.filter((p) => p.published),
@@ -96,6 +101,23 @@ export function BlogPage({ activeSlug }: BlogPageProps) {
     });
   }, [publishedPosts, selectedCategory, query]);
 
+  const activePostReadTime = useMemo(
+    () => (activePost ? estimateBlogPostReadTime(activePost) : null),
+    [activePost]
+  );
+
+  const blogIndexReadTime = useMemo(() => {
+    const segments: string[] = [
+      t('blog.eyebrow'),
+      t('blog.heading'),
+      t('blog.description'),
+    ];
+    for (const post of publishedPosts) {
+      segments.push(post.category, post.title, post.excerpt);
+    }
+    return estimateReadTime(segments);
+  }, [publishedPosts, t]);
+
   if (activePost) {
     const relatedVerticalMeta = activePost.relatedVertical
       ? VERTICALS[activePost.relatedVertical]
@@ -106,79 +128,95 @@ export function BlogPage({ activeSlug }: BlogPageProps) {
 
     return (
       <div className="bg-slate-50 dark:bg-[#081021] min-h-screen py-6 sm:py-12">
-        <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
-          <a
-            href="/blog"
-            onClick={(e) => {
-              e.preventDefault();
-              navigate('/blog');
-            }}
-            className="inline-flex items-center gap-1.5 py-1 text-xs font-semibold text-[#0B2559] dark:text-[#E0A82E] hover:underline"
-          >
-            <ArrowLeft className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
-            <span>{t('blog.backToBlog')}</span>
-          </a>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
+          <div className="max-w-3xl lg:max-w-[calc(100%-19.5rem)] space-y-5 sm:space-y-6">
+            <a
+              href="/blog"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/blog');
+              }}
+              className="inline-flex items-center gap-1.5 py-1 text-xs font-semibold text-[#0B2559] dark:text-[#E0A82E] hover:underline"
+            >
+              <ArrowLeft className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
+              <span>{t('blog.backToBlog')}</span>
+            </a>
 
-          <header className="space-y-2.5 sm:space-y-3">
-            <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
-              <span>{activePost.category}</span>
-              <span aria-hidden="true"> · </span>
-              <span>
-                {activePost.author}
-                {activePost.authorRole ? `, ${activePost.authorRole}` : ''}
-              </span>
-              <span aria-hidden="true"> · </span>
-              <time dateTime={activePost.publishedAt} className="tabular-nums">
-                Published{' '}
-                {new Date(activePost.publishedAt).toLocaleDateString('en-IN', {
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                })}
-              </time>
-              {activePost.updatedAt && activePost.updatedAt !== activePost.publishedAt && (
-                <>
+            <header className="space-y-3 sm:space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
+                  <span>{activePost.category}</span>
                   <span aria-hidden="true"> · </span>
-                  <time dateTime={activePost.updatedAt} className="tabular-nums">
-                    Updated{' '}
-                    {new Date(activePost.updatedAt).toLocaleDateString('en-IN', {
+                  <span>
+                    {activePost.author}
+                    {activePost.authorRole ? `, ${activePost.authorRole}` : ''}
+                  </span>
+                  <span aria-hidden="true"> · </span>
+                  <time dateTime={activePost.publishedAt} className="tabular-nums">
+                    Published{' '}
+                    {new Date(activePost.publishedAt).toLocaleDateString('en-IN', {
                       day: 'numeric',
-                      month: 'short',
+                      month: 'long',
                       year: 'numeric',
                     })}
                   </time>
-                </>
-              )}
-              <span aria-hidden="true"> · </span>
-              <span>
-                {t('home.minRead', { minutes: activePost.readTimeMinutes })}
-              </span>
+                  {activePost.updatedAt && activePost.updatedAt !== activePost.publishedAt && (
+                    <>
+                      <span aria-hidden="true"> · </span>
+                      <time dateTime={activePost.updatedAt} className="tabular-nums">
+                        Updated{' '}
+                        {new Date(activePost.updatedAt).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </time>
+                    </>
+                  )}
+                </div>
+
+                {activePostReadTime && (
+                  <ReadTimeBadge estimate={activePostReadTime} tone="surface" />
+                )}
+              </div>
+
+              <h1 className="text-2xl sm:text-4xl font-semibold text-[#0B2559] dark:text-white leading-snug sm:leading-tight">
+                {activePost.title}
+              </h1>
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                {activePost.excerpt}
+              </p>
+            </header>
+
+            <div className="aspect-[16/9] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800">
+              <HeroImageLoader
+                src={activePost.coverImage}
+                alt={activePost.coverAlt || activePost.title}
+                fallbackTitle={activePost.category}
+                preset="article-hero"
+                width={1376}
+                height={768}
+                className="w-full h-full object-cover"
+              />
             </div>
-
-            <h1 className="text-2xl sm:text-4xl font-semibold text-[#0B2559] dark:text-white leading-snug sm:leading-tight">
-              {activePost.title}
-            </h1>
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-              {activePost.excerpt}
-            </p>
-          </header>
-
-          <div className="aspect-[16/9] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800">
-            <ResponsiveImage
-              src={activePost.coverImage}
-              alt={activePost.coverAlt || activePost.title}
-              fallbackTitle={activePost.category}
-              preset="article-hero"
-              priority={true}
-              width={1376}
-              height={768}
-              className="w-full h-full object-cover"
-            />
           </div>
 
-          <div className="bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-8 space-y-4">
-            {renderStructuredContent(activePost.content)}
-          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_272px] gap-5 lg:gap-10 items-start">
+            <aside className="order-first lg:order-last lg:sticky lg:top-28">
+              <TableOfContents
+                containerRef={articleBodyRef}
+                contentKey={activePost.slug}
+                title="On This Page"
+              />
+            </aside>
+
+            <article
+              ref={articleBodyRef}
+              className="min-w-0 space-y-5 sm:space-y-6"
+            >
+              <div className="bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-8 space-y-4">
+                {renderStructuredContent(activePost.content)}
+              </div>
 
           {/* Article-Level Key Questions (AEO/GEO) */}
           {activePost.faqs && activePost.faqs.length > 0 && (
@@ -219,7 +257,10 @@ export function BlogPage({ activeSlug }: BlogPageProps) {
           )}
 
           {/* Contextual Related Service CTA */}
-          <div className="p-5 sm:p-6 rounded-2xl bg-[#0B2559] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div
+            data-toc-ignore="true"
+            className="p-5 sm:p-6 rounded-2xl bg-[#0B2559] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          >
             <div className="space-y-1">
               <h2 className="text-base sm:text-lg font-semibold font-sans">
                 {relatedVerticalMeta
@@ -263,7 +304,7 @@ export function BlogPage({ activeSlug }: BlogPageProps) {
 
           {/* Related Articles */}
           {relatedArticles.length > 0 && (
-            <section className="pt-4 space-y-4">
+            <section data-toc-ignore="true" className="pt-4 space-y-4">
               <FadeInUp>
                 <h2 className="text-lg font-semibold text-[#0B2559] dark:text-white">
                   Related Advisory Guides
@@ -285,8 +326,8 @@ export function BlogPage({ activeSlug }: BlogPageProps) {
                       className="w-full p-4 rounded-xl bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 hover:border-[#C8921F] transition-colors flex flex-col justify-between gap-2"
                     >
                       <div className="space-y-1">
-                        <div className="text-[11px] text-[#A37010] dark:text-[#E0A82E] font-medium">
-                          {rel.category} · {rel.readTimeMinutes} min read
+                        <div className="text-[11px] text-[#A37010] dark:text-[#E0A82E] font-medium tabular-nums">
+                          {rel.category} · {estimateBlogPostReadTime(rel).label}
                         </div>
                         <h3 className="text-sm font-semibold text-slate-900 dark:text-white leading-snug font-sans">
                           {rel.title}
@@ -301,7 +342,9 @@ export function BlogPage({ activeSlug }: BlogPageProps) {
               </div>
             </section>
           )}
-        </article>
+            </article>
+          </div>
+        </div>
       </div>
     );
   }
@@ -310,9 +353,12 @@ export function BlogPage({ activeSlug }: BlogPageProps) {
     <div className="bg-slate-50 dark:bg-[#081021] min-h-screen">
       <section className="bg-[#061229] text-white py-8 sm:py-14 border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3 sm:space-y-4">
-          <p className="text-xs font-semibold text-[#E0A82E]">
-            {t('blog.eyebrow')}
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-xs font-semibold text-[#E0A82E]">
+              {t('blog.eyebrow')}
+            </p>
+            <ReadTimeBadge estimate={blogIndexReadTime} tone="hero" />
+          </div>
           <h1 className="text-2xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-snug sm:leading-tight">
             {t('blog.heading')}
           </h1>
@@ -394,8 +440,10 @@ export function BlogPage({ activeSlug }: BlogPageProps) {
                         })}
                       </time>
                       <span aria-hidden="true"> · </span>
-                      <span>
-                        {t('home.minRead', { minutes: post.readTimeMinutes })}
+                      <span className="tabular-nums">
+                        {t('home.minRead', {
+                          minutes: estimateBlogPostReadTime(post).minutes,
+                        })}
                       </span>
                     </div>
                     <h2 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white font-sans leading-snug">

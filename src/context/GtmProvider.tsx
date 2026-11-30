@@ -1,9 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
 import {
+  type SearchAnalyticsParams,
+  type SearchResultSelectParams,
   ensureGtmScriptLoaded,
   getExternalSeoEnvConfig,
   isValidGtmContainerId,
   pushDataLayerEvent,
+  pushSearchResultSelectEvent,
+  pushSearchTermEvent,
 } from '../utils/analytics';
 
 export type GtmLeadEventType =
@@ -32,6 +36,10 @@ export interface GtmContextValue {
     location: string,
     metadata?: Record<string, unknown>
   ) => boolean;
+  /** Pushes a standardized site-search term event to GTM dataLayer. */
+  trackSearch: (params: SearchAnalyticsParams) => boolean;
+  /** Pushes a search result selection / booking click event to GTM dataLayer. */
+  trackSearchResultSelect: (params: SearchResultSelectParams) => boolean;
 }
 
 const GtmContext = createContext<GtmContextValue | null>(null);
@@ -117,6 +125,32 @@ export function GtmProvider({ gtmId: explicitGtmId, children }: GtmProviderProps
     [pushEvent]
   );
 
+  const trackSearch = useCallback(
+    (params: SearchAnalyticsParams): boolean => {
+      return pushSearchTermEvent({
+        ...params,
+        extra: {
+          ...(params.extra ?? {}),
+          ...(resolvedGtmId ? { gtm_container_id: resolvedGtmId } : {}),
+        },
+      });
+    },
+    [resolvedGtmId]
+  );
+
+  const trackSearchResultSelect = useCallback(
+    (params: SearchResultSelectParams): boolean => {
+      return pushSearchResultSelectEvent({
+        ...params,
+        extra: {
+          ...(params.extra ?? {}),
+          ...(resolvedGtmId ? { gtm_container_id: resolvedGtmId } : {}),
+        },
+      });
+    },
+    [resolvedGtmId]
+  );
+
   const value = useMemo<GtmContextValue>(
     () => ({
       gtmId: resolvedGtmId,
@@ -125,8 +159,19 @@ export function GtmProvider({ gtmId: explicitGtmId, children }: GtmProviderProps
       trackPageView,
       trackLeadEvent,
       trackCtaClick,
+      trackSearch,
+      trackSearchResultSelect,
     }),
-    [resolvedGtmId, isEnabled, pushEvent, trackPageView, trackLeadEvent, trackCtaClick]
+    [
+      resolvedGtmId,
+      isEnabled,
+      pushEvent,
+      trackPageView,
+      trackLeadEvent,
+      trackCtaClick,
+      trackSearch,
+      trackSearchResultSelect,
+    ]
   );
 
   return <GtmContext.Provider value={value}>{children}</GtmContext.Provider>;

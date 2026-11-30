@@ -2275,6 +2275,431 @@ test('BreadcrumbNavigation route resolver dynamically builds SEO trails for stat
   assert.equal(humanizePathSegment('ngo-csr-advisory'), 'NGO CSR Advisory');
 });
 
+test('TableOfContents utilities slugify headings, deduplicate IDs, extract h2/h3 nodes, and compute active scroll-spy section', async () => {
+  const {
+    areTocHeadingsEqual,
+    buildUniqueHeadingId,
+    computeActiveHeadingId,
+    extractHeadingsFromContainer,
+    slugifyHeadingText,
+  } = await import('./tableOfContents');
+
+  // Slugification handles punctuation, ampersands, diacritics, and empty fallback
+  assert.equal(
+    slugifyHeadingText('1. CSR-1, 12A & 80G Readiness Checklist'),
+    '1-csr-1-12a-and-80g-readiness-checklist'
+  );
+  assert.equal(slugifyHeadingText('   !!!   '), 'section');
+
+  // Deterministic deduplication & preservation of valid existing IDs
+  const usedIds = new Set<string>();
+  assert.equal(buildUniqueHeadingId('Overview', usedIds), 'overview');
+  assert.equal(buildUniqueHeadingId('Overview', usedIds), 'overview-2');
+  assert.equal(buildUniqueHeadingId('Overview', usedIds), 'overview-3');
+  assert.equal(
+    buildUniqueHeadingId('Partner Desk', usedIds, 'csr-donor-desk'),
+    'csr-donor-desk'
+  );
+  // Duplicate existing ID falls back to unique slug
+  assert.equal(
+    buildUniqueHeadingId('Partner Desk', usedIds, 'csr-donor-desk'),
+    'partner-desk'
+  );
+
+  // Mock DOM container verifies h2/h3 scanning, ID assignment, and exclusion rules
+  type MockHeading = {
+    tagName: string;
+    id: string;
+    textContent: string;
+    ignored?: boolean;
+    matches(selector: string): boolean;
+  };
+  const mockNodes: MockHeading[] = [
+    {
+      tagName: 'H2',
+      id: '',
+      textContent: '  Practice Overview  ',
+      matches: () => false,
+    },
+    {
+      tagName: 'H3',
+      id: '',
+      textContent: 'Core Engagement Pillars',
+      matches: () => false,
+    },
+    {
+      tagName: 'H3',
+      id: '',
+      textContent: 'Ignored CTA Heading',
+      ignored: true,
+      matches: () => true,
+    },
+    {
+      tagName: 'H2',
+      id: 'vertical-faqs',
+      textContent: 'Frequently Asked Questions',
+      matches: () => false,
+    },
+    {
+      tagName: 'H3',
+      id: '',
+      textContent: 'Core Engagement Pillars',
+      matches: () => false,
+    },
+  ];
+  const mockContainer = {
+    querySelectorAll() {
+      return mockNodes;
+    },
+  } as unknown as ParentNode;
+
+  const extracted = extractHeadingsFromContainer(mockContainer);
+  assert.deepEqual(extracted, [
+    { id: 'practice-overview', text: 'Practice Overview', level: 2 },
+    { id: 'core-engagement-pillars', text: 'Core Engagement Pillars', level: 3 },
+    { id: 'vertical-faqs', text: 'Frequently Asked Questions', level: 2 },
+    { id: 'core-engagement-pillars-2', text: 'Core Engagement Pillars', level: 3 },
+  ]);
+  assert.equal(mockNodes[0].id, 'practice-overview');
+  assert.equal(mockNodes[4].id, 'core-engagement-pillars-2');
+  assert.equal(areTocHeadingsEqual(extracted, [...extracted]), true);
+  assert.equal(areTocHeadingsEqual(extracted, extracted.slice(0, 2)), false);
+
+  // Scroll-spy selects the active section across top, mid-scroll, and bottom states
+  const positions = [
+    { id: 'sec-1', top: 240 },
+    { id: 'sec-2', top: 680 },
+    { id: 'sec-3', top: 1200 },
+  ];
+  assert.equal(computeActiveHeadingId(positions, 128, false), 'sec-1');
+  assert.equal(
+    computeActiveHeadingId(
+      [
+        { id: 'sec-1', top: -220 },
+        { id: 'sec-2', top: 90 },
+        { id: 'sec-3', top: 540 },
+      ],
+      128,
+      false
+    ),
+    'sec-2'
+  );
+  assert.equal(
+    computeActiveHeadingId(
+      [
+        { id: 'sec-1', top: -700 },
+        { id: 'sec-2', top: -180 },
+        { id: 'sec-3', top: 320 },
+      ],
+      128,
+      true
+    ),
+    'sec-3'
+  );
+  assert.equal(computeActiveHeadingId([], 128, false), null);
+});
+
+test('readTime utilities strip formatting, count English/Hindi words, and compute 200 WPM estimates for blog and service pages', async () => {
+  const {
+    DEFAULT_WORDS_PER_MINUTE,
+    countWords,
+    estimateBlogPostReadTime,
+    estimateReadTime,
+    estimateVerticalPageReadTime,
+    stripFormattingSyntax,
+  } = await import('./readTime');
+  const { INITIAL_BLOG_POSTS, INITIAL_SERVICES, VERTICAL_LIST } = await import(
+    '../data/catalog'
+  );
+  const { INITIAL_FAQS } = await import('../data/faqs');
+
+  assert.equal(DEFAULT_WORDS_PER_MINUTE, 200);
+  assert.equal(
+    stripFormattingSyntax('## **CSR-1** & [Guide](https://tiyaso.com) <br/> Ready'),
+    'CSR-1 & Guide Ready'
+  );
+
+  // Counts words accurately while ignoring standalone punctuation
+  assert.equal(countWords('One — two · three!'), 3);
+  assert.equal(countWords('बिजनेस ग्रोथ कंसल्टिंग India 2026'), 5);
+  assert.equal(countWords(['', null, undefined, '  ']), 0);
+
+  // 200 WPM ceiling math & minimum 1 min read floor
+  const exact400 = estimateReadTime(Array(400).fill('advisory').join(' '));
+  assert.equal(exact400.wordCount, 400);
+  assert.equal(exact400.minutes, 2);
+  assert.equal(exact400.label, '2 min read');
+
+  const partial401 = estimateReadTime(Array(401).fill('advisory').join(' '));
+  assert.equal(partial401.minutes, 3);
+  assert.equal(partial401.label, '3 min read');
+
+  const emptyFloor = estimateReadTime('');
+  assert.equal(emptyFloor.wordCount, 0);
+  assert.equal(emptyFloor.minutes, 1);
+  assert.equal(emptyFloor.label, '1 min read');
+
+  // Every published blog guide produces positive word count & read time
+  for (const post of INITIAL_BLOG_POSTS.filter((p) => p.published)) {
+    const est = estimateBlogPostReadTime(post);
+    assert.ok(est.wordCount > 100, `Expected >100 words for blog "${post.slug}"`);
+    assert.equal(est.minutes, Math.max(1, Math.ceil(est.wordCount / 200)));
+  }
+
+  // Every service vertical page produces positive word count & read time from live services + FAQs
+  for (const vertical of VERTICAL_LIST) {
+    const vServices = INITIAL_SERVICES.filter(
+      (s) => s.vertical === vertical.slug && s.active
+    );
+    const vFaqs = INITIAL_FAQS.filter(
+      (f) => f.vertical === vertical.slug && f.active
+    );
+    const est = estimateVerticalPageReadTime(vertical, vServices, vFaqs);
+    assert.ok(
+      est.wordCount > 200,
+      `Expected >200 words for service vertical "${vertical.slug}"`
+    );
+    assert.equal(est.minutes, Math.max(1, Math.ceil(est.wordCount / 200)));
+  }
+});
+
+test('SearchModal GTM dataLayer logging normalizes search terms, tracks zero-result queries, and logs result selections', async () => {
+  const {
+    MAX_SEARCH_TERM_LENGTH,
+    normalizeSearchTermForAnalytics,
+    pushSearchResultSelectEvent,
+    pushSearchTermEvent,
+  } = await import('./analytics');
+
+  // Rejects empty or single-character noise; strips control chars & caps length
+  assert.equal(normalizeSearchTermForAnalytics(''), '');
+  assert.equal(normalizeSearchTermForAnalytics('   a  '), '');
+  assert.equal(
+    normalizeSearchTermForAnalytics('  CSR\n\t Funding  '),
+    'CSR Funding'
+  );
+  assert.equal(
+    normalizeSearchTermForAnalytics('x'.repeat(200)).length,
+    MAX_SEARCH_TERM_LENGTH
+  );
+
+  const mockLayer: Record<string, unknown>[] = [];
+
+  // Too-short query is silently ignored
+  assert.equal(
+    pushSearchTermEvent(
+      { searchTerm: 'c', resultsCount: 5, source: 'typed' },
+      mockLayer
+    ),
+    false
+  );
+  assert.equal(mockLayer.length, 0);
+
+  // Valid search pushes structured GA4-compatible `search` payload
+  assert.equal(
+    pushSearchTermEvent(
+      {
+        searchTerm: '  12A Registration ',
+        resultsCount: 4,
+        source: 'quick_query',
+        pagePath: '/services/ngo-growth',
+        resultBreakdown: { services: 3, pages: 0, articles: 1 },
+      },
+      mockLayer
+    ),
+    true
+  );
+  assert.equal(mockLayer.length, 1);
+  assert.equal(mockLayer[0].event, 'search');
+  assert.equal(mockLayer[0].search_term, '12A Registration');
+  assert.equal(mockLayer[0].search_term_normalized, '12a registration');
+  assert.equal(mockLayer[0].search_results_count, 4);
+  assert.equal(mockLayer[0].has_results, true);
+  assert.equal(mockLayer[0].search_source, 'quick_query');
+  assert.equal(mockLayer[0].search_location, 'search_modal');
+  assert.equal(mockLayer[0].results_services_count, 3);
+  assert.equal(mockLayer[0].results_articles_count, 1);
+
+  // Zero-result documentation query records has_results: false
+  assert.equal(
+    pushSearchTermEvent(
+      {
+        searchTerm: 'FCRA Renewal Checklist',
+        resultsCount: 0,
+        source: 'typed',
+        pagePath: '/blog',
+      },
+      mockLayer
+    ),
+    true
+  );
+  assert.equal(mockLayer[1].has_results, false);
+  assert.equal(mockLayer[1].search_results_count, 0);
+
+  // Clicking a result logs `site_search_select` tied to the query
+  assert.equal(
+    pushSearchResultSelectEvent(
+      {
+        searchTerm: '12A Registration',
+        resultType: 'service',
+        resultTitle: '12A & 80G Tax Exemption Registration',
+        resultRoute: '/services/ngo-growth',
+        resultVertical: 'ngo-growth',
+        action: 'book',
+        position: 1,
+        pagePath: '/services',
+      },
+      mockLayer
+    ),
+    true
+  );
+  assert.equal(mockLayer.length, 3);
+  assert.equal(mockLayer[2].event, 'site_search_select');
+  assert.equal(mockLayer[2].search_term, '12A Registration');
+  assert.equal(mockLayer[2].selected_result_type, 'service');
+  assert.equal(mockLayer[2].selected_action, 'book');
+  assert.equal(mockLayer[2].selected_result_position, 1);
+});
+
+test('Theme reveal transition geometry calculates corner-reaching radii and clamps origins safely', async () => {
+  const { computeThemeRevealGeometry, resolveThemeTransitionOrigin } =
+    await import('./theme');
+
+  // Corner origin computes exact diagonal hypotenuse
+  const corner = computeThemeRevealGeometry(
+    { x: 0, y: 0 },
+    { width: 300, height: 400 }
+  );
+  assert.deepEqual(corner, { x: 0, y: 0, endRadius: 500 });
+
+  // Center origin produces symmetric half-diagonal radius
+  const center = computeThemeRevealGeometry(
+    { x: 150, y: 200 },
+    { width: 300, height: 400 }
+  );
+  assert.deepEqual(center, { x: 150, y: 200, endRadius: 250 });
+
+  // Out-of-bounds origin is safely clamped to viewport edges
+  const clamped = computeThemeRevealGeometry(
+    { x: 2000, y: -50 },
+    { width: 1200, height: 800 }
+  );
+  assert.equal(clamped.x, 1200);
+  assert.equal(clamped.y, 0);
+  assert.equal(clamped.endRadius, Math.ceil(Math.hypot(1200, 800)));
+
+  // Explicit coordinates resolve cleanly; null returns null
+  assert.deepEqual(resolveThemeTransitionOrigin({ x: 420, y: 36 }), {
+    x: 420,
+    y: 36,
+  });
+  assert.equal(resolveThemeTransitionOrigin(null), null);
+});
+
+test('HeroImageLoader selects high-resolution desktop preloads, scales mobile hero variants, respects Save-Data, and syncs head preload link', async () => {
+  const {
+    classifyHeroViewportTier,
+    resolveHeroPreloadStrategy,
+    syncHeroPreloadLink,
+  } = await import('./heroImageLoader');
+
+  const heroSrc = '/src/assets/images/hero_business_growth_1795683093712.jpg';
+
+  // Viewport tier breakpoints
+  assert.equal(classifyHeroViewportTier(375), 'mobile');
+  assert.equal(classifyHeroViewportTier(768), 'tablet');
+  assert.equal(classifyHeroViewportTier(1440), 'desktop');
+
+  // Desktop gets highest-res 1376w WebP at highest priority + sync decoding
+  const desktop = resolveHeroPreloadStrategy(heroSrc, {
+    viewportWidth: 1440,
+    devicePixelRatio: 2,
+  });
+  assert.ok(desktop);
+  assert.equal(desktop.tier, 'desktop');
+  assert.equal(desktop.selectedWidth, 1376);
+  assert.ok(desktop.href.endsWith('-1376w.webp'));
+  assert.equal(desktop.fetchPriority, 'high');
+  assert.equal(desktop.decoding, 'sync');
+  assert.equal(desktop.media, '(min-width: 1024px)');
+
+  // Mobile 1x scales down to 480w and never includes 1376w in scoped srcset
+  const mobile1x = resolveHeroPreloadStrategy(heroSrc, {
+    viewportWidth: 390,
+    devicePixelRatio: 1,
+  });
+  assert.ok(mobile1x);
+  assert.equal(mobile1x.tier, 'mobile');
+  assert.equal(mobile1x.selectedWidth, 480);
+  assert.ok(mobile1x.href.endsWith('-480w.webp'));
+  assert.equal(mobile1x.decoding, 'async');
+  assert.ok(!mobile1x.imageSrcSet?.includes('1376w'));
+
+  // Mobile Retina (2x/3x) caps at 880w instead of fetching the 1376w desktop file
+  const mobileRetina = resolveHeroPreloadStrategy(heroSrc, {
+    viewportWidth: 390,
+    devicePixelRatio: 3,
+  });
+  assert.ok(mobileRetina);
+  assert.equal(mobileRetina.selectedWidth, 880);
+  assert.ok(mobileRetina.href.endsWith('-880w.webp'));
+  assert.ok(!mobileRetina.imageSrcSet?.includes('1376w'));
+
+  // Save-Data / 2G downscales desktop and relaxes fetchPriority
+  const desktopSaveData = resolveHeroPreloadStrategy(heroSrc, {
+    viewportWidth: 1440,
+    saveData: true,
+  });
+  assert.ok(desktopSaveData);
+  assert.equal(desktopSaveData.dataSaverConstrained, true);
+  assert.equal(desktopSaveData.selectedWidth, 880);
+  assert.equal(desktopSaveData.fetchPriority, 'auto');
+
+  // syncHeroPreloadLink creates, updates, and removes <link rel="preload" as="image"> cleanly
+  const attrs = new Map<string, string>();
+  let removed = false;
+  let storedLink: unknown = null;
+  const mockDoc = {
+    head: {
+      appendChild(node: unknown) {
+        storedLink = node;
+      },
+    },
+    getElementById() {
+      return storedLink;
+    },
+    createElement() {
+      return {
+        id: '',
+        setAttribute(k: string, v: string) {
+          attrs.set(k, v);
+        },
+        removeAttribute(k: string) {
+          attrs.delete(k);
+        },
+        remove() {
+          removed = true;
+          storedLink = null;
+        },
+      };
+    },
+  } as unknown as Document;
+
+  syncHeroPreloadLink(desktop, 'test-hero-preload', mockDoc);
+  assert.equal(attrs.get('rel'), 'preload');
+  assert.equal(attrs.get('as'), 'image');
+  assert.equal(attrs.get('fetchpriority'), 'high');
+  assert.equal(attrs.get('href'), desktop.href);
+
+  syncHeroPreloadLink(null, 'test-hero-preload', mockDoc);
+  assert.equal(removed, true);
+});
+
+
+
+
+
+
 
 
 

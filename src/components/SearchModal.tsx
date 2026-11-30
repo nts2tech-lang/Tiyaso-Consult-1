@@ -1,12 +1,36 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Search, X } from 'lucide-react';
 import { useAdvisory } from '../context/AdvisoryContext';
+import { useGtm } from '../context/GtmProvider';
 import type { RoutePath } from '../types/advisory';
+import {
+  type SearchResultBreakdown,
+  type SearchTriggerSource,
+  normalizeSearchTermForAnalytics,
+} from '../utils/analytics';
 import {
   buildFocusedExcerpt,
   splitHighlightedSegments,
 } from '../utils/searchHighlight';
 import { searchSiteContent } from '../utils/validators';
+
+type SearchResultItem = ReturnType<typeof searchSiteContent>[number];
+
+const SEARCH_LOG_DEBOUNCE_MS = 700;
+
+function summarizeResultBreakdown(
+  items: ReadonlyArray<SearchResultItem>
+): SearchResultBreakdown {
+  let services = 0;
+  let pages = 0;
+  let articles = 0;
+  for (const item of items) {
+    if (item.type === 'service') services += 1;
+    else if (item.type === 'page') pages += 1;
+    else if (item.type === 'blog') articles += 1;
+  }
+  return { services, pages, articles };
+}
 
 function HighlightedText({ text, query }: { text: string; query: string }) {
   const segments = splitHighlightedSegments(text, query);
@@ -29,16 +53,26 @@ function HighlightedText({ text, query }: { text: string; query: string }) {
 }
 
 export function SearchModal() {
-  const { searchOpen, setSearchOpen, services, blogPosts, navigate, openBookingModal } =
-    useAdvisory();
+  const {
+    route,
+    searchOpen,
+    setSearchOpen,
+    services,
+    blogPosts,
+    navigate,
+    openBookingModal,
+  } = useAdvisory();
+  const { trackSearch, trackSearchResultSelect } = useGtm();
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const lastLoggedTermRef = useRef<string>('');
 
   useEffect(() => {
     if (searchOpen) {
       setTimeout(() => inputRef.current?.focus(), 40);
     } else {
       setQuery('');
+      lastLoggedTermRef.current = '';
     }
   }, [searchOpen]);
 
@@ -56,6 +90,53 @@ export function SearchModal() {
     [query, services, blogPosts]
   );
 
+  const logSearchTerm = useCallback(
+    (
+      rawTerm: string,
+      matchedResults: ReadonlyArray<SearchResultItem>,
+      source: SearchTriggerSource
+    ) => {
+      const normalized = normalizeSearchTermForAnalytics(rawTerm);
+      if (!normalized) return;
+
+      const dedupeKey = normalized.toLowerCase();
+      if (lastLoggedTermRef.current === dedupeKey) {
+        return;
+      }
+
+      lastLoggedTermRef.current = dedupeKey;
+      trackSearch({
+        searchTerm: normalized,
+        resultsCount: matchedResults.length,
+        source,
+        pagePath: route,
+        resultBreakdown: summarizeResultBreakdown(matchedResults),
+      });
+    },
+    [route, trackSearch]
+  );
+
+  // Debounce typed search queries so we push meaningful completed terms to GTM dataLayer
+  // without flooding on every keystroke.
+  useEffect(() => {
+    if (!searchOpen) return;
+    const normalized = normalizeSearchTermForAnalytics(query);
+    if (!normalized) {
+      lastLoggedTermRef.current = '';
+      return;
+    }
+
+    if (lastLoggedTermRef.current === normalized.toLowerCase()) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      logSearchTerm(query, results, 'typed');
+    }, SEARCH_LOG_DEBOUNCE_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [searchOpen, query, results, logSearchTerm]);
+
   if (!searchOpen) return null;
 
   const quickQueries = [
@@ -66,6 +147,47 @@ export function SearchModal() {
     '12A Registration',
     'Franchise',
   ];
+
+  const handleQuickQueryClick = (term: string) => {
+    setQuery(term);
+    const matched = searchSiteContent(term, services, blogPosts);
+    logSearchTerm(term, matched, 'quick_query');
+  };
+
+  const handleResultNavigate = (item: SearchResultItem, index: number) => {
+    logSearchTerm(query, results, 'result_click');
+    trackSearchResultSelect({
+      searchTerm: query,
+      resultType: item.type,
+      resultTitle: item.title,
+      resultRoute: item.route,
+      resultVertical: item.vertical,
+      action: 'navigate',
+      position: index + 1,
+      pagePath: route,
+    });
+    setSearchOpen(false);
+    navigate(item.route as RoutePath);
+  };
+
+  const handleResultBook = (item: SearchResultItem, index: number) => {
+    logSearchTerm(query, results, 'book_click');
+    trackSearchResultSelect({
+      searchTerm: query,
+      resultType: item.type,
+      resultTitle: item.title,
+      resultRoute: item.route,
+      resultVertical: item.vertical,
+      action: 'book',
+      position: index + 1,
+      pagePath: route,
+    });
+    setSearchOpen(false);
+    openBookingModal({
+      vertical: item.vertical,
+      serviceTitle: item.title,
+    });
+  };
 
   return (
     <div
@@ -93,6 +215,11 @@ export function SearchModal() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                logSearchTerm(query, results, 'submit');
+              }
+            }}
             placeholder="Search 189+ consulting services, articles..."
             className="flex-1 min-w-0 h-10 bg-transparent text-base text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
           />
@@ -117,7 +244,7 @@ export function SearchModal() {
                   <button
                     key={term}
                     type="button"
-                    onClick={() => setQuery(term)}
+                    onClick={() => handleQuickQueryClick(term)}
                     className="px-3.5 py-2 min-h-[40px] sm:min-h-0 sm:py-1.5 text-xs font-medium rounded-xl sm:rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition-all"
                   >
                     {term}
@@ -136,17 +263,14 @@ export function SearchModal() {
             </div>
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
-              {results.map((item) => (
+              {results.map((item, idx) => (
                 <div
                   key={`${item.type}-${item.id}`}
                   className="py-3 flex items-start justify-between gap-3"
                 >
                   <button
                     type="button"
-                    onClick={() => {
-                      setSearchOpen(false);
-                      navigate(item.route as RoutePath);
-                    }}
+                    onClick={() => handleResultNavigate(item, idx)}
                     className="flex-1 min-w-0 text-left group py-0.5"
                   >
                     <div className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-[#0B2559] dark:group-hover:text-[#E0A82E] transition-colors truncate">
@@ -168,13 +292,7 @@ export function SearchModal() {
                     {item.type === 'service' && item.vertical && (
                       <button
                         type="button"
-                        onClick={() => {
-                          setSearchOpen(false);
-                          openBookingModal({
-                            vertical: item.vertical,
-                            serviceTitle: item.title,
-                          });
-                        }}
+                        onClick={() => handleResultBook(item, idx)}
                         className="px-3 min-h-[38px] sm:min-h-0 sm:px-2.5 sm:py-1.5 text-xs font-medium rounded-lg sm:rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#C8921F]"
                       >
                         Book
@@ -182,10 +300,7 @@ export function SearchModal() {
                     )}
                     <button
                       type="button"
-                      onClick={() => {
-                        setSearchOpen(false);
-                        navigate(item.route as RoutePath);
-                      }}
+                      onClick={() => handleResultNavigate(item, idx)}
                       aria-label={`Open ${item.title}`}
                       className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg sm:rounded-md text-slate-400 hover:text-[#0B2559] dark:hover:text-[#E0A82E]"
                     >

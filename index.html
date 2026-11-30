@@ -77,13 +77,24 @@
       content="/assets/aistudio/TiyaSo_Advisory_Logo_in_Navy_and_Gold_03004b71.png"
     />
 
-    <!-- Performance: Preload Primary Hero LCP Asset Responsively by Viewport -->
+    <!-- Performance: Viewport-Scaled Hero LCP Preload (High-Res Desktop vs Scaled Mobile/Tablet) -->
     <link
       rel="preload"
       as="image"
       type="image/webp"
-      href="/src/assets/images/responsive/hero_business_growth_1795683093712-880w.webp"
-      imagesrcset="/src/assets/images/responsive/hero_business_growth_1795683093712-480w.webp 480w, /src/assets/images/responsive/hero_business_growth_1795683093712-880w.webp 880w, /src/assets/images/responsive/hero_business_growth_1795683093712-1376w.webp 1376w"
+      media="(min-width: 1024px)"
+      href="/src/assets/images/responsive/hero_business_growth_1795683093712-1376w.webp"
+      imagesrcset="/src/assets/images/responsive/hero_business_growth_1795683093712-880w.webp 880w, /src/assets/images/responsive/hero_business_growth_1795683093712-1376w.webp 1376w"
+      imagesizes="100vw"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      media="(max-width: 1023px)"
+      href="/src/assets/images/responsive/hero_business_growth_1795683093712-480w.webp"
+      imagesrcset="/src/assets/images/responsive/hero_business_growth_1795683093712-480w.webp 480w, /src/assets/images/responsive/hero_business_growth_1795683093712-880w.webp 880w"
       imagesizes="100vw"
       fetchpriority="high"
     />

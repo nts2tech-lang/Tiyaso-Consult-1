@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import {
   EmailAuthProvider,
   onAuthStateChanged,
@@ -97,6 +98,7 @@ import { duplicatePackageDraft } from '../utils/packages';
 import { normalizePathname, parseAppRoute } from '../utils/seo';
 import {
   THEME_STORAGE_KEY,
+  type ThemeTransitionOrigin,
   applyThemeToDocument,
   getNextTheme,
   getSystemPrefersDark,
@@ -104,6 +106,7 @@ import {
   persistThemePreference,
   readStoredTheme,
   resolveInitialTheme,
+  runThemeTransition,
 } from '../utils/theme';
 import {
   ADVISORY_SESSION_CACHE_KEYS,
@@ -205,7 +208,7 @@ interface AdvisoryContextValue {
   isNotFound: boolean;
   navigate: (to: RoutePath, hash?: string) => void;
   darkMode: boolean;
-  toggleDarkMode: () => void;
+  toggleDarkMode: (origin?: ThemeTransitionOrigin | HTMLElement | null) => void;
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
   bookingOpen: boolean;
@@ -1313,14 +1316,22 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const toggleDarkMode = useCallback(() => {
-    setDarkMode((prev) => {
-      const nextTheme = getNextTheme(prev ? 'dark' : 'light');
-      persistThemePreference(nextTheme);
-      applyThemeToDocument(nextTheme);
-      return nextTheme === 'dark';
-    });
-  }, []);
+  const toggleDarkMode = useCallback(
+    (origin?: ThemeTransitionOrigin | HTMLElement | null) => {
+      const nextTheme = getNextTheme(darkMode ? 'dark' : 'light');
+      runThemeTransition(
+        () => {
+          flushSync(() => {
+            persistThemePreference(nextTheme);
+            applyThemeToDocument(nextTheme);
+            setDarkMode(nextTheme === 'dark');
+          });
+        },
+        { origin }
+      );
+    },
+    [darkMode]
+  );
 
   const openBookingModal = useCallback((prefill?: BookingPrefill) => {
     setBookingPrefill(prefill ?? {});

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Calendar, Search } from 'lucide-react';
 import { FadeInUp, getStaggerDelay } from '../components/MotionPrimitives';
+import { ReadTimeBadge } from '../components/ReadTimeBadge';
 import { ServicesDirectorySkeleton } from '../components/ServicesHubSkeleton';
 import { useAdvisory } from '../context/AdvisoryContext';
 import { useLanguage } from '../context/LanguageContext';
 import { VERTICAL_LIST } from '../data/catalog';
 import type { RoutePath, VerticalSlug } from '../types/advisory';
+import { estimateReadTime } from '../utils/readTime';
 
 function getInitialSearchQuery(): string {
   if (typeof window === 'undefined') return '';
@@ -47,19 +49,43 @@ export function ServicesHubPage() {
     });
   }, [services, selectedVertical, query]);
 
+  const activeServices = useMemo(
+    () => services.filter((s) => s.active),
+    [services]
+  );
+
+  const hubReadTime = useMemo(() => {
+    const segments: Array<string | undefined> = [
+      t('services.eyebrow'),
+      t('services.heading'),
+      t('services.description', { count: activeServices.length }),
+    ];
+    for (const v of VERTICAL_LIST) {
+      const copy = getVerticalCopy(v.slug);
+      segments.push(copy.shortTitle, copy.tagline);
+    }
+    for (const svc of activeServices) {
+      segments.push(svc.subCategory, svc.title, svc.summary);
+    }
+    return estimateReadTime(segments);
+  }, [activeServices, getVerticalCopy, t]);
+
   return (
     <div className="bg-slate-50 dark:bg-[#081021] min-h-screen">
       <section className="bg-[#061229] text-white py-8 sm:py-14 lg:py-18 border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5 sm:space-y-4">
-          <p className="text-xs font-semibold text-[#E0A82E]">
-            {t('services.eyebrow')}
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-xs font-semibold text-[#E0A82E]">
+              {t('services.eyebrow')}
+            </p>
+            <ReadTimeBadge estimate={hubReadTime} tone="hero" />
+          </div>
           <h1 className="text-2xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-snug sm:leading-tight max-w-3xl">
             {t('services.heading')}
           </h1>
           <p className="text-[13px] sm:text-base text-slate-300 max-w-2xl leading-relaxed">
             {t('services.description', {
-              count: services.filter((s) => s.active).length,
+              count: activeServices.length,
             })}
           </p>
         </div>
@@ -72,7 +98,7 @@ export function ServicesHubPage() {
         ) : (
           <>
         <h2 className="sr-only">Browse Advisory Verticals</h2>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-7 sm:mb-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-7 sm:mb-12">
           {VERTICAL_LIST.map((v, idx) => {
             const count = services.filter(
               (s) => s.vertical === v.slug && s.active
@@ -85,34 +111,52 @@ export function ServicesHubPage() {
                 delay={getStaggerDelay(idx, 0.06)}
                 className="flex"
               >
-                <a
-                  href={target}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate(target);
-                  }}
-                  className="w-full text-left p-3.5 sm:p-5 rounded-2xl sm:rounded-xl bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 hover:border-[#C8921F] active:scale-[0.98] transition-all flex flex-col justify-between gap-3 sm:gap-4"
-                >
-                  <div className="space-y-1 sm:space-y-1.5">
+                <article className="group relative w-full text-left p-4 sm:p-5 rounded-2xl sm:rounded-xl bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 hover:border-[#C8921F] transition-colors flex flex-col justify-between gap-4">
+                  <div className="space-y-1.5">
                     <div className="text-[11px] sm:text-xs font-mono text-[#A37010] dark:text-[#E0A82E] tabular-nums">
                       {v.indexLabel} · {t('home.servicesCount', { count })}
                     </div>
-                    <div className="text-sm sm:text-base font-semibold text-[#0B2559] dark:text-white leading-snug">
-                      {localizedVertical.shortTitle}
-                    </div>
-                    <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                    <h3 className="text-sm sm:text-base font-semibold text-[#0B2559] dark:text-white leading-snug">
+                      <a
+                        href={target}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate(target);
+                        }}
+                        className="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8921F] rounded-xs"
+                      >
+                        {localizedVertical.shortTitle}
+                      </a>
+                    </h3>
+                    <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
                       {localizedVertical.tagline}
-                    </div>
+                    </p>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-semibold text-[#0B2559] dark:text-[#E0A82E]">
-                    <span>
-                      {t('home.explorePrefix', {
-                        name: localizedVertical.shortTitle,
-                      })}
-                    </span>
-                    <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  </span>
-                </a>
+
+                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
+                    <a
+                      href={target}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate(target);
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-semibold text-[#0B2559] dark:text-[#E0A82E] hover:underline whitespace-nowrap shrink-0"
+                    >
+                      <span>Explore</span>
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={() => openBookingModal({ vertical: v.slug })}
+                      aria-label={`Book Now for ${localizedVertical.shortTitle}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#C8921F] hover:bg-[#E0A82E] text-[#061229] font-semibold text-[11px] sm:text-xs sm:opacity-0 sm:translate-y-1 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 sm:group-focus-within:opacity-100 sm:group-focus-within:translate-y-0 transition-all duration-200 ease-out active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2559]"
+                    >
+                      <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Book Now</span>
+                    </button>
+                  </div>
+                </article>
               </FadeInUp>
             );
           })}

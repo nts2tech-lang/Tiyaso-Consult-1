@@ -21,6 +21,10 @@ export interface ResponsiveImageProps {
   isHero?: boolean;
   /** Alias for `isHero` marking above-the-fold LCP imagery as eager + high fetchPriority. */
   priority?: boolean;
+  /** Optional explicit override for fetchPriority (e.g. from HeroImageLoader). */
+  fetchPriority?: 'high' | 'low' | 'auto';
+  /** Optional explicit override for decoding (e.g. sync on desktop, async on mobile). */
+  decoding?: 'sync' | 'async' | 'auto';
   width?: number;
   height?: number;
   className?: string;
@@ -41,6 +45,8 @@ export function ResponsiveImage({
   variants,
   isHero = false,
   priority = false,
+  fetchPriority,
+  decoding,
   width,
   height,
   className = '',
@@ -89,6 +95,8 @@ export function ResponsiveImage({
     <Image
       ref={imgRef}
       isHero={heroFlag}
+      fetchPriority={fetchPriority}
+      decoding={decoding}
       src={resolved.fallbackSrc}
       srcSet={resolved.fallbackSrcSet}
       sizes={resolved.fallbackSrcSet ? computedSizes : undefined}

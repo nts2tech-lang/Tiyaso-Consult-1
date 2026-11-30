@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
   ChevronDown,
@@ -332,32 +333,57 @@ export function Navbar() {
             <button
               type="button"
               data-testid="navbar-theme-toggle"
-              onClick={toggleDarkMode}
+              onClick={(e) => toggleDarkMode(e.currentTarget)}
               aria-pressed={darkMode}
               aria-label={darkMode ? t('nav.switchToLight') : t('nav.switchToDark')}
               title={darkMode ? t('nav.switchToLight') : t('nav.switchToDark')}
-              className="group h-10 min-w-[40px] px-2.5 xl:px-3 inline-flex items-center justify-center gap-1.5 rounded-xl lg:rounded-lg border border-slate-200 dark:border-slate-700/90 bg-slate-50/90 dark:bg-[#0F1B33] text-slate-700 dark:text-slate-200 hover:border-[#C8921F] dark:hover:border-[#E0A82E] hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8921F]"
+              className="group relative overflow-hidden h-10 min-w-[40px] px-2.5 xl:px-3 inline-flex items-center justify-center gap-1.5 rounded-xl lg:rounded-lg border border-slate-200 dark:border-slate-700/90 bg-slate-50/90 dark:bg-[#0F1B33] text-slate-700 dark:text-slate-200 hover:border-[#C8921F] dark:hover:border-[#E0A82E] hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-colors duration-200 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8921F]"
             >
               <span className="relative w-[18px] h-[18px] lg:w-4 lg:h-4 inline-flex items-center justify-center">
-                <Sun
-                  className={`w-[18px] h-[18px] lg:w-4 lg:h-4 text-[#E0A82E] transition-all duration-300 ${
-                    darkMode
-                      ? 'opacity-100 rotate-0 scale-100'
-                      : 'opacity-0 -rotate-90 scale-50 absolute'
-                  }`}
-                  aria-hidden="true"
-                />
-                <Moon
-                  className={`w-[18px] h-[18px] lg:w-4 lg:h-4 text-[#0B2559] transition-all duration-300 ${
-                    darkMode
-                      ? 'opacity-0 rotate-90 scale-50 absolute'
-                      : 'opacity-100 rotate-0 scale-100'
-                  }`}
-                  aria-hidden="true"
-                />
+                <AnimatePresence mode="wait" initial={false}>
+                  {darkMode ? (
+                    <motion.span
+                      key="theme-sun"
+                      initial={{ opacity: 0, rotate: -65, scale: 0.6 }}
+                      animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                      exit={{ opacity: 0, rotate: 65, scale: 0.6 }}
+                      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                      className="inline-flex items-center justify-center"
+                    >
+                      <Sun
+                        className="w-[18px] h-[18px] lg:w-4 lg:h-4 text-[#E0A82E]"
+                        aria-hidden="true"
+                      />
+                    </motion.span>
+                  ) : (
+                    <motion.span
+                      key="theme-moon"
+                      initial={{ opacity: 0, rotate: 65, scale: 0.6 }}
+                      animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                      exit={{ opacity: 0, rotate: -65, scale: 0.6 }}
+                      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                      className="inline-flex items-center justify-center"
+                    >
+                      <Moon
+                        className="w-[18px] h-[18px] lg:w-4 lg:h-4 text-[#0B2559]"
+                        aria-hidden="true"
+                      />
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </span>
-              <span className="hidden xl:inline text-xs font-medium">
-                {darkMode ? t('nav.light') : t('nav.dark')}
+              <span className="hidden xl:inline-flex items-center overflow-hidden min-w-[2.25rem] justify-center text-xs font-medium">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={darkMode ? 'label-light' : 'label-dark'}
+                    initial={{ opacity: 0, y: 5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -5 }}
+                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    {darkMode ? t('nav.light') : t('nav.dark')}
+                  </motion.span>
+                </AnimatePresence>
               </span>
             </button>
 
@@ -513,16 +539,38 @@ export function Navbar() {
                 <PWAInstallButton />
                 <button
                   type="button"
-                  onClick={toggleDarkMode}
+                  onClick={(e) => toggleDarkMode(e.currentTarget)}
                   aria-pressed={darkMode}
                   className="w-full min-h-[48px] px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0F1B33] flex items-center justify-between gap-3 text-left text-sm font-medium text-slate-800 dark:text-slate-200 active:bg-slate-100 dark:active:bg-slate-800 transition-colors"
                 >
                   <span className="inline-flex items-center gap-2.5">
-                    {darkMode ? (
-                      <Sun className="w-4 h-4 text-[#E0A82E]" aria-hidden="true" />
-                    ) : (
-                      <Moon className="w-4 h-4 text-[#0B2559]" aria-hidden="true" />
-                    )}
+                    <span className="relative w-4 h-4 inline-flex items-center justify-center">
+                      <AnimatePresence mode="wait" initial={false}>
+                        {darkMode ? (
+                          <motion.span
+                            key="mobile-theme-sun"
+                            initial={{ opacity: 0, rotate: -65, scale: 0.6 }}
+                            animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                            exit={{ opacity: 0, rotate: 65, scale: 0.6 }}
+                            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                            className="inline-flex items-center justify-center"
+                          >
+                            <Sun className="w-4 h-4 text-[#E0A82E]" aria-hidden="true" />
+                          </motion.span>
+                        ) : (
+                          <motion.span
+                            key="mobile-theme-moon"
+                            initial={{ opacity: 0, rotate: 65, scale: 0.6 }}
+                            animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                            exit={{ opacity: 0, rotate: -65, scale: 0.6 }}
+                            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                            className="inline-flex items-center justify-center"
+                          >
+                            <Moon className="w-4 h-4 text-[#0B2559]" aria-hidden="true" />
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
+                    </span>
                     <span>{darkMode ? t('nav.switchToLight') : t('nav.switchToDark')}</span>
                   </span>
                   <span className="text-xs text-slate-500 dark:text-slate-400">

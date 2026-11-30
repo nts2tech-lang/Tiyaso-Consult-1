@@ -102,6 +102,131 @@ export function pushDataLayerEvent(
   return true;
 }
 
+export const MIN_SEARCH_TERM_LENGTH = 2;
+export const MAX_SEARCH_TERM_LENGTH = 120;
+
+export type SearchTriggerSource =
+  | 'typed'
+  | 'quick_query'
+  | 'submit'
+  | 'result_click'
+  | 'book_click';
+
+export interface SearchResultBreakdown {
+  services: number;
+  pages: number;
+  articles: number;
+}
+
+export interface SearchAnalyticsParams {
+  searchTerm: string;
+  resultsCount: number;
+  source: SearchTriggerSource;
+  pagePath?: string;
+  resultBreakdown?: SearchResultBreakdown;
+  extra?: Record<string, unknown>;
+}
+
+export interface SearchResultSelectParams {
+  searchTerm: string;
+  resultType: 'service' | 'page' | 'blog';
+  resultTitle: string;
+  resultRoute: string;
+  resultVertical?: string;
+  action: 'navigate' | 'book';
+  position?: number;
+  pagePath?: string;
+  extra?: Record<string, unknown>;
+}
+
+/**
+ * Sanitizes and bounds a raw search query before pushing to GTM dataLayer.
+ * Returns an empty string when the term is too short to be meaningful.
+ */
+export function normalizeSearchTermForAnalytics(raw: string): string {
+  const cleaned = raw
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_SEARCH_TERM_LENGTH)
+    .trim();
+
+  if (cleaned.length < MIN_SEARCH_TERM_LENGTH) {
+    return '';
+  }
+
+  return cleaned;
+}
+
+/**
+ * Pushes a GA4-compatible `search` event to the GTM dataLayer so admins can track
+ * advisory documentation queries, popular terms, and zero-result gaps.
+ */
+export function pushSearchTermEvent(
+  params: SearchAnalyticsParams,
+  targetDataLayer?: Record<string, unknown>[]
+): boolean {
+  const cleanTerm = normalizeSearchTermForAnalytics(params.searchTerm);
+  if (!cleanTerm) return false;
+
+  const safeCount =
+    Number.isFinite(params.resultsCount) && params.resultsCount >= 0
+      ? Math.floor(params.resultsCount)
+      : 0;
+
+  return pushDataLayerEvent(
+    'search',
+    {
+      search_term: cleanTerm,
+      search_term_normalized: cleanTerm.toLowerCase(),
+      search_results_count: safeCount,
+      has_results: safeCount > 0,
+      search_source: params.source,
+      search_location: 'search_modal',
+      ...(params.pagePath ? { page_path: params.pagePath } : {}),
+      ...(params.resultBreakdown
+        ? {
+            results_services_count: params.resultBreakdown.services,
+            results_pages_count: params.resultBreakdown.pages,
+            results_articles_count: params.resultBreakdown.articles,
+          }
+        : {}),
+      ...(params.extra ?? {}),
+    },
+    targetDataLayer
+  );
+}
+
+/**
+ * Pushes a `site_search_select` event to GTM dataLayer when a user clicks
+ * or initiates a booking directly from a search result.
+ */
+export function pushSearchResultSelectEvent(
+  params: SearchResultSelectParams,
+  targetDataLayer?: Record<string, unknown>[]
+): boolean {
+  const cleanTerm = normalizeSearchTermForAnalytics(params.searchTerm);
+  if (!cleanTerm) return false;
+
+  return pushDataLayerEvent(
+    'site_search_select',
+    {
+      search_term: cleanTerm,
+      search_term_normalized: cleanTerm.toLowerCase(),
+      search_location: 'search_modal',
+      selected_result_type: params.resultType,
+      selected_result_title: params.resultTitle.trim().slice(0, 140),
+      selected_result_route: params.resultRoute,
+      selected_action: params.action,
+      ...(params.resultVertical ? { selected_result_vertical: params.resultVertical } : {}),
+      ...(typeof params.position === 'number' ? { selected_result_position: params.position } : {}),
+      ...(params.pagePath ? { page_path: params.pagePath } : {}),
+      ...(params.extra ?? {}),
+    },
+    targetDataLayer
+  );
+}
+
 function upsertVerificationMeta(name: string, content: string): void {
   if (!content || typeof document === 'undefined') return;
   let tag = document.head.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);

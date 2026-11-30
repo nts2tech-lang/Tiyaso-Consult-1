@@ -29,6 +29,10 @@
     text-wrap: balance;
   }
 
+  h2[id], h3[id] {
+    scroll-margin-top: 7rem;
+  }
+
   .dark body {
     letter-spacing: 0.005em;
   }
@@ -107,6 +111,30 @@
   );
   background-size: 220% 100%;
   animation: tiyaso-shimmer-sweep 1.8s ease-in-out infinite;
+}
+
+/* Premium theme switch: View Transitions circular reveal & smooth cross-fade fallback */
+.theme-transition-reveal::view-transition-old(root),
+.theme-transition-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.theme-transition-reveal::view-transition-old(root) {
+  z-index: 1;
+}
+
+.theme-transition-reveal::view-transition-new(root) {
+  z-index: 9999;
+}
+
+.theme-crossfade,
+.theme-crossfade *,
+.theme-crossfade *::before,
+.theme-crossfade *::after {
+  transition-property: background-color, color, border-color, fill, stroke, box-shadow !important;
+  transition-duration: 280ms !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

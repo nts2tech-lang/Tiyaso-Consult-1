@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Calendar,
@@ -12,7 +12,9 @@ import {
 } from 'lucide-react';
 import { CsrDonorInquiryForm } from '../components/CsrDonorInquiryForm';
 import { FadeInUp, getStaggerDelay } from '../components/MotionPrimitives';
-import { ResponsiveImage } from '../components/ResponsiveImage';
+import { HeroImageLoader } from '../components/HeroImageLoader';
+import { ReadTimeBadge } from '../components/ReadTimeBadge';
+import { TableOfContents } from '../components/TableOfContents';
 import { VerticalFaqSection } from '../components/VerticalFaqSection';
 import { useAdvisory } from '../context/AdvisoryContext';
 import { VERTICALS } from '../data/catalog';
@@ -27,17 +29,19 @@ import {
   PackagesPageLazy,
   TestimonialCarouselLazy,
 } from '../utils/lazyChunks';
+import { estimateVerticalPageReadTime } from '../utils/readTime';
 import { buildWhatsAppUrl } from '../utils/seo';
 
 const TestimonialCarousel = TestimonialCarouselLazy.Component;
 
 export function VerticalLandingPage({ slug }: { slug: VerticalSlug }) {
-  const { services, blogPosts, navigate, openBookingModal, submitInquiry, siteConfig } =
+  const { services, faqs, blogPosts, navigate, openBookingModal, submitInquiry, siteConfig } =
     useAdvisory();
   const meta = VERTICALS[slug];
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSubCategory, setSelectedSubCategory] = useState<string>('all');
+  const verticalContentRef = useRef<HTMLDivElement>(null);
 
   // Vertical Enquiry Form state
   const [name, setName] = useState('');
@@ -103,6 +107,16 @@ export function VerticalLandingPage({ slug }: { slug: VerticalSlug }) {
         .filter((s) => s.vertical === slug && s.active)
         .sort((a, b) => a.number - b.number),
     [services, slug]
+  );
+
+  const verticalFaqs = useMemo(
+    () => faqs.filter((f) => f.vertical === slug && f.active),
+    [faqs, slug]
+  );
+
+  const verticalReadTime = useMemo(
+    () => estimateVerticalPageReadTime(meta, verticalServices, verticalFaqs),
+    [meta, verticalServices, verticalFaqs]
   );
 
   const subCategories = useMemo(() => {
@@ -187,12 +201,11 @@ export function VerticalLandingPage({ slug }: { slug: VerticalSlug }) {
       {/* Vertical Hero */}
       <section className="relative bg-[#061229] text-white overflow-hidden">
         <div className="absolute inset-0">
-          <ResponsiveImage
+          <HeroImageLoader
             src={meta.heroImage}
             alt={meta.heroAlt}
             fallbackTitle={meta.title}
             preset="hero"
-            priority={true}
             width={1376}
             height={768}
             className="w-full h-full object-cover"
@@ -205,8 +218,11 @@ export function VerticalLandingPage({ slug }: { slug: VerticalSlug }) {
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 lg:py-20 space-y-4 sm:space-y-6">
           <div className="max-w-3xl space-y-3 sm:space-y-4">
-            <div className="text-[11px] sm:text-xs font-semibold text-[#F0C466] tabular-nums">
-              Vertical {meta.indexLabel} · {verticalServices.length} Active Services
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+              <span className="text-[11px] sm:text-xs font-semibold text-[#F0C466] tabular-nums">
+                Vertical {meta.indexLabel} · {verticalServices.length} Active Services
+              </span>
+              <ReadTimeBadge estimate={verticalReadTime} tone="hero" />
             </div>
             <h1 className="text-2xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-snug sm:leading-tight text-white">
               {meta.title}
@@ -262,82 +278,90 @@ export function VerticalLandingPage({ slug }: { slug: VerticalSlug }) {
         </div>
       </section>
 
-      {/* About This Vertical */}
-      <section className="bg-white dark:bg-[#0F1B33] border-b border-slate-200 dark:border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
-          <FadeInUp className="lg:col-span-7 space-y-3 sm:space-y-4">
-            <p className="text-xs font-semibold text-[#A37010] dark:text-[#E0A82E]">
-              Practice Overview · India Advisory Desk
-            </p>
-            <h2 className="text-xl sm:text-3xl font-semibold text-[#0B2559] dark:text-white leading-snug">
-              How TiyaSo Advisory Delivers {meta.shortTitle}
-            </h2>
-            <p className="text-[13.5px] sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-              {meta.aboutPractice}
-            </p>
-            {meta.quickAnswer && (
-              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
-                <h3 className="text-xs font-semibold text-[#0B2559] dark:text-[#E0A82E]">
-                  Service Summary at a Glance
+      <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_256px] xl:grid-cols-[minmax(0,1fr)_272px] gap-6 lg:gap-8 items-start">
+        <aside className="order-first lg:order-last lg:sticky lg:top-28">
+          <TableOfContents
+            containerRef={verticalContentRef}
+            contentKey={`${slug}:${selectedSubCategory}:${searchQuery}:${filteredServices.length}`}
+            title="On This Page"
+          />
+        </aside>
+
+        <div ref={verticalContentRef} className="min-w-0 space-y-8 sm:space-y-10">
+          {/* About This Vertical */}
+          <section className="bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-8 grid grid-cols-1 xl:grid-cols-12 gap-6 sm:gap-8 items-start">
+            <FadeInUp className="xl:col-span-7 space-y-3 sm:space-y-4">
+              <p className="text-xs font-semibold text-[#A37010] dark:text-[#E0A82E]">
+                Practice Overview · India Advisory Desk
+              </p>
+              <h2 className="text-xl sm:text-3xl font-semibold text-[#0B2559] dark:text-white leading-snug">
+                How TiyaSo Advisory Delivers {meta.shortTitle}
+              </h2>
+              <p className="text-[13.5px] sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                {meta.aboutPractice}
+              </p>
+              {meta.quickAnswer && (
+                <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+                  <h3 className="text-xs font-semibold text-[#0B2559] dark:text-[#E0A82E]">
+                    Service Summary at a Glance
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {meta.quickAnswer}
+                  </p>
+                </div>
+              )}
+            </FadeInUp>
+            <FadeInUp
+              delay={0.08}
+              className="xl:col-span-5 bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-xl p-4 sm:p-6 space-y-4"
+            >
+              <div className="space-y-2.5 sm:space-y-3">
+                <h3 className="text-sm font-semibold text-[#0B2559] dark:text-white">
+                  Core Engagement Pillars
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {meta.quickAnswer}
-                </p>
-              </div>
-            )}
-          </FadeInUp>
-          <FadeInUp
-            delay={0.08}
-            className="lg:col-span-5 bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-xl p-4 sm:p-6 space-y-4"
-          >
-            <div className="space-y-2.5 sm:space-y-3">
-              <h3 className="text-sm font-semibold text-[#0B2559] dark:text-white">
-                Core Engagement Pillars
-              </h3>
-              <ul className="space-y-2 sm:space-y-2.5 text-[13px] sm:text-sm text-slate-700 dark:text-slate-300">
-                {meta.highlights.map((hl) => (
-                  <li key={hl} className="flex items-start gap-2.5">
-                    <span className="text-[#C8921F] font-bold" aria-hidden="true">
-                      —
-                    </span>
-                    <span>{hl}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            {meta.idealFor && meta.idealFor.length > 0 && (
-              <div className="pt-3.5 border-t border-slate-200 dark:border-slate-800 space-y-2">
-                <h3 className="text-xs font-semibold text-[#A37010] dark:text-[#E0A82E]">
-                  Who This Advisory Practice Serves
-                </h3>
-                <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
-                  {meta.idealFor.map((audience) => (
-                    <li key={audience}>· {audience}</li>
+                <ul className="space-y-2 sm:space-y-2.5 text-[13px] sm:text-sm text-slate-700 dark:text-slate-300">
+                  {meta.highlights.map((hl) => (
+                    <li key={hl} className="flex items-start gap-2.5">
+                      <span className="text-[#C8921F] font-bold" aria-hidden="true">
+                        —
+                      </span>
+                      <span>{hl}</span>
+                    </li>
                   ))}
                 </ul>
               </div>
-            )}
-          </FadeInUp>
-        </div>
-      </section>
+              {meta.idealFor && meta.idealFor.length > 0 && (
+                <div className="pt-3.5 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                  <h3 className="text-xs font-semibold text-[#A37010] dark:text-[#E0A82E]">
+                    Who This Advisory Practice Serves
+                  </h3>
+                  <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
+                    {meta.idealFor.map((audience) => (
+                      <li key={audience}>· {audience}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </FadeInUp>
+          </section>
 
-      {/* Statutory Compliance Note (Election Campaign Vertical) */}
-      {meta.complianceNote && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
-          <div className="p-4 sm:p-5 rounded-2xl sm:rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300/70 dark:border-amber-800/70 flex items-start gap-3">
-            <ShieldAlert
-              className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5"
-              aria-hidden="true"
-            />
-            <p className="text-xs sm:text-sm text-amber-950 dark:text-amber-100 leading-relaxed">
-              {meta.complianceNote}
-            </p>
-          </div>
-        </section>
-      )}
+          {/* Statutory Compliance Note (Election Campaign Vertical) */}
+          {meta.complianceNote && (
+            <section>
+              <div className="p-4 sm:p-5 rounded-2xl sm:rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300/70 dark:border-amber-800/70 flex items-start gap-3">
+                <ShieldAlert
+                  className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+                <p className="text-xs sm:text-sm text-amber-950 dark:text-amber-100 leading-relaxed">
+                  {meta.complianceNote}
+                </p>
+              </div>
+            </section>
+          )}
 
-      {/* Complete Vertical Services Directory */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-14 space-y-5 sm:space-y-8">
+          {/* Complete Vertical Services Directory */}
+          <section className="space-y-5 sm:space-y-8">
         <FadeInUp className="flex flex-col lg:flex-row lg:items-end justify-between gap-3.5 sm:gap-4">
           <div className="space-y-1 sm:space-y-1.5">
             <p className="text-xs font-semibold text-[#A37010] dark:text-[#E0A82E] tabular-nums">
@@ -414,7 +438,7 @@ export function VerticalLandingPage({ slug }: { slug: VerticalSlug }) {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
                   {items.map((svc, idx) => (
                     <FadeInUp
                       key={svc.id}
@@ -455,19 +479,19 @@ export function VerticalLandingPage({ slug }: { slug: VerticalSlug }) {
       </section>
 
       {/* Vertical-Specific Client Testimonials & Social Proof Carousel (Deferred off LCP) */}
-      <div className="cv-auto">
+      <div className="cv-auto rounded-2xl overflow-x-clip border border-slate-200 dark:border-slate-800">
         <Suspense fallback={<TestimonialCarouselSkeleton />}>
           <TestimonialCarousel vertical={slug} />
         </Suspense>
       </div>
 
       {/* Dynamic Vertical FAQ Accordion & Schema.org FAQPage JSON-LD */}
-      <div className="cv-auto">
+      <div className="cv-auto rounded-2xl overflow-x-clip border border-slate-200 dark:border-slate-800">
         <VerticalFaqSection slug={slug} />
       </div>
 
       {/* Contextual Internal Linking: Related Guides & Companion Verticals */}
-      <section className="cv-auto max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-14 space-y-6">
+      <section className="cv-auto space-y-6">
         <FadeInUp className="space-y-1.5">
           <p className="text-xs font-semibold text-[#A37010] dark:text-[#E0A82E]">
             Related Advisory Guides &amp; Practices
@@ -477,7 +501,10 @@ export function VerticalLandingPage({ slug }: { slug: VerticalSlug }) {
           </h2>
         </FadeInUp>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div
+          data-toc-ignore="true"
+          className="grid grid-cols-1 md:grid-cols-3 gap-4"
+        >
           {blogPosts
             .filter((p) => p.published && p.relatedVertical === slug)
             .slice(0, 1)
@@ -553,10 +580,10 @@ export function VerticalLandingPage({ slug }: { slug: VerticalSlug }) {
       {slug === 'ngo-growth' && (
         <section
           id="csr-donor-desk"
-          className="cv-auto bg-slate-100/80 dark:bg-[#091429] border-t border-slate-200 dark:border-slate-800 py-10 sm:py-16"
+          className="cv-auto rounded-2xl bg-slate-100/80 dark:bg-[#091429] border border-slate-200 dark:border-slate-800 p-5 sm:p-8"
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-10 items-start">
-            <FadeInUp className="lg:col-span-5 space-y-4 sm:space-y-5">
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-7 sm:gap-8 items-start">
+            <FadeInUp className="xl:col-span-5 space-y-4 sm:space-y-5">
               <p className="text-xs font-semibold text-[#A37010] dark:text-[#E0A82E]">
                 Corporate CSR &amp; Philanthropy Desk
               </p>
@@ -608,7 +635,7 @@ export function VerticalLandingPage({ slug }: { slug: VerticalSlug }) {
 
             <FadeInUp
               delay={0.08}
-              className="lg:col-span-7 bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-8"
+              className="xl:col-span-7 bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-8"
             >
               <div className="mb-5">
                 <h3 className="text-lg sm:text-xl font-semibold text-[#0B2559] dark:text-white">
@@ -629,10 +656,10 @@ export function VerticalLandingPage({ slug }: { slug: VerticalSlug }) {
       {/* Dedicated Vertical Enquiry Form & Contact Section */}
       <section
         id="vertical-enquiry"
-        className="cv-auto bg-white dark:bg-[#0B1528] border-t border-slate-200 dark:border-slate-800 py-10 sm:py-16"
+        className="cv-auto rounded-2xl bg-white dark:bg-[#0B1528] border border-slate-200 dark:border-slate-800 p-5 sm:p-8"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-10">
-          <FadeInUp className="lg:col-span-5 space-y-4 sm:space-y-5">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-7 sm:gap-8">
+          <FadeInUp className="xl:col-span-5 space-y-4 sm:space-y-5">
             <p className="text-xs font-semibold text-[#A37010] dark:text-[#E0A82E]">
               Dedicated Vertical Desk
             </p>
@@ -692,10 +719,10 @@ export function VerticalLandingPage({ slug }: { slug: VerticalSlug }) {
 
           <FadeInUp
             delay={0.08}
-            className="lg:col-span-7 bg-slate-50 dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-8"
+            className="xl:col-span-7 bg-slate-50 dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-8"
           >
             {submittedNotice ? (
-              <div className="space-y-4">
+              <div data-toc-ignore="true" className="space-y-4">
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <div>
@@ -844,6 +871,8 @@ export function VerticalLandingPage({ slug }: { slug: VerticalSlug }) {
           </FadeInUp>
         </div>
       </section>
+        </div>
+      </div>
     </div>
   );
 }
