@@ -9,7 +9,6 @@ import {
   Scale,
   ShieldCheck,
 } from 'lucide-react';
-import { Breadcrumbs } from '../components/Breadcrumbs';
 import { FadeInUp, getStaggerDelay } from '../components/MotionPrimitives';
 import { PackageCard } from '../components/PackageCard';
 import { PackageComparisonTable } from '../components/PackageComparisonTable';
@@ -221,16 +220,8 @@ export function PackagesPage() {
     <div className="bg-slate-50 dark:bg-[#081021] min-h-screen pb-16">
       {/* Premium Deep Navy Executive Hero */}
       <section className="bg-[#061229] text-white border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-7 sm:py-9 lg:py-11">
-          <Breadcrumbs
-            variant="dark"
-            items={[
-              { label: t('nav.home'), href: '/' },
-              { label: t('nav.packages'), href: '/packages' },
-            ]}
-          />
-
-          <div className="mt-3.5 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-7 sm:py-9 lg:py-11">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
             <div className="lg:col-span-8 space-y-3.5">
               <div className="text-xs font-semibold uppercase tracking-[0.22em] text-[#E8BA4C]">
                 {isHindi

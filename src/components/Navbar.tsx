@@ -17,6 +17,7 @@ import type { RoutePath, VerticalSlug } from '../types/advisory';
 import type { LocalizedVerticalCopy, TranslationKey } from '../utils/i18n';
 import { preloadAdminDashboard } from '../utils/lazyChunks';
 import { Image } from './Image';
+import { PWAInstallButton } from './PWAInstallButton';
 
 function getMobileRouteContext(
   route: RoutePath,
@@ -360,6 +361,8 @@ export function Navbar() {
               </span>
             </button>
 
+            <PWAInstallButton compact />
+
             <button
               type="button"
               onClick={() => handleNav('/admin')}
@@ -507,6 +510,7 @@ export function Navbar() {
               </div>
 
               <div className="space-y-2">
+                <PWAInstallButton />
                 <button
                   type="button"
                   onClick={toggleDarkMode}

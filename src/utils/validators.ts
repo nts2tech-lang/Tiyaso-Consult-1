@@ -90,6 +90,7 @@ export interface SiteSearchResult {
   id: string;
   title: string;
   subtitle: string;
+  excerpt?: string;
   route: string;
   vertical?: VerticalSlug;
 }
@@ -198,6 +199,7 @@ export function searchSiteContent(
       id: s.id,
       title: s.title,
       subtitle: s.subCategory ? `${s.vertical.replace('-', ' ')} · ${s.subCategory}` : s.vertical.replace('-', ' '),
+      excerpt: s.summary,
       route: `/services/${s.vertical}`,
       vertical: s.vertical,
     }));
@@ -216,6 +218,7 @@ export function searchSiteContent(
       id: p.id,
       title: p.title,
       subtitle: `${p.category} · ${p.readTimeMinutes} min read`,
+      excerpt: p.excerpt,
       route: `/blog/${p.slug}`,
     }));
 

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Calendar, Search } from 'lucide-react';
-import { Breadcrumbs } from '../components/Breadcrumbs';
 import { FadeInUp, getStaggerDelay } from '../components/MotionPrimitives';
 import { ServicesDirectorySkeleton } from '../components/ServicesHubSkeleton';
 import { useAdvisory } from '../context/AdvisoryContext';
@@ -52,13 +51,6 @@ export function ServicesHubPage() {
     <div className="bg-slate-50 dark:bg-[#081021] min-h-screen">
       <section className="bg-[#061229] text-white py-8 sm:py-14 lg:py-18 border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5 sm:space-y-4">
-          <Breadcrumbs
-            variant="dark"
-            items={[
-              { label: t('nav.home'), href: '/' },
-              { label: t('nav.services'), href: '/services' },
-            ]}
-          />
           <p className="text-xs font-semibold text-[#E0A82E]">
             {t('services.eyebrow')}
           </p>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Building2 } from 'lucide-react';
 import {
   resolveImageSizes,
@@ -30,8 +30,8 @@ export interface ResponsiveImageProps {
 
 /**
  * Delivers viewport-appropriate responsive imagery via `<picture>` + `srcset` + `sizes`
- * (WebP primary source with progressive JPEG fallback) to optimize mobile, tablet, and
- * desktop LCP across all service, home, about, and blog pages.
+ * (WebP primary source with progressive JPEG fallback) with a smooth shimmer backdrop
+ * for below-the-fold cards so dynamic imagery loads cleanly with zero layout shift.
  */
 export function ResponsiveImage({
   src,
@@ -47,12 +47,25 @@ export function ResponsiveImage({
   pictureClassName = 'block w-full h-full',
   fallbackTitle = 'TiyaSo Advisory Consultation',
 }: ResponsiveImageProps) {
+  const heroFlag = Boolean(isHero || priority);
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(heroFlag);
 
-  // Reset failure state if src changes (e.g. hero slider slide transition)
+  // Reset failure/loading state if src changes and immediately settle cached images
   useEffect(() => {
     setFailed(false);
-  }, [src]);
+    if (heroFlag) {
+      setLoaded(true);
+      return;
+    }
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
+  }, [src, heroFlag]);
 
   if (failed || !src) {
     return (
@@ -71,10 +84,10 @@ export function ResponsiveImage({
   const computedSizes = resolveImageSizes(sizes, preset);
   const imgWidth = width ?? resolved.intrinsicWidth;
   const imgHeight = height ?? resolved.intrinsicHeight;
-  const heroFlag = Boolean(isHero || priority);
 
   const imgElement = (
     <Image
+      ref={imgRef}
       isHero={heroFlag}
       src={resolved.fallbackSrc}
       srcSet={resolved.fallbackSrcSet}
@@ -82,23 +95,45 @@ export function ResponsiveImage({
       alt={alt}
       width={imgWidth}
       height={imgHeight}
-      onError={() => setFailed(true)}
-      className={className}
+      onLoad={() => setLoaded(true)}
+      onError={() => {
+        setFailed(true);
+        setLoaded(true);
+      }}
+      className={`${className} ${
+        heroFlag
+          ? ''
+          : `transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`
+      }`}
     />
   );
 
-  if (resolved.webpSrcSet) {
-    return (
-      <picture className={pictureClassName}>
-        <source
-          type="image/webp"
-          srcSet={resolved.webpSrcSet}
-          sizes={computedSizes}
-        />
-        {imgElement}
-      </picture>
-    );
+  const mediaNode = resolved.webpSrcSet ? (
+    <picture className={pictureClassName}>
+      <source
+        type="image/webp"
+        srcSet={resolved.webpSrcSet}
+        sizes={computedSizes}
+      />
+      {imgElement}
+    </picture>
+  ) : (
+    imgElement
+  );
+
+  if (heroFlag) {
+    return mediaNode;
   }
 
-  return imgElement;
+  return (
+    <div className="relative w-full h-full">
+      {!loaded && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 tiyaso-shimmer pointer-events-none"
+        />
+      )}
+      {mediaNode}
+    </div>
+  );
 }

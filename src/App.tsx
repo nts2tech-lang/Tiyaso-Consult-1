@@ -1,13 +1,16 @@
 import { Suspense } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { AdminConsoleSkeleton } from './components/AdminConsoleSkeleton';
+import { BreadcrumbNavigation } from './components/BreadcrumbNavigation';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FloatingWhatsAppButton } from './components/FloatingWhatsAppButton';
 import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { Navbar } from './components/Navbar';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { PackagesPageSkeleton } from './components/PackagesPageSkeleton';
 import { ReadingProgressBar } from './components/ReadingProgressBar';
+import { ScrollToTop } from './components/ScrollToTop';
 import { SeoHeadManager } from './components/SeoHeadManager';
 import { ServicesHubSkeleton } from './components/ServicesHubSkeleton';
 import { AdvisoryProvider, useAdvisory } from './context/AdvisoryContext';
@@ -148,8 +151,11 @@ function AppShell() {
       <SeoHeadManager />
       <ReadingProgressBar />
       <Navbar />
+      <BreadcrumbNavigation />
       <main className="flex-1">{renderPage()}</main>
       <Footer />
+      <OfflineIndicator />
+      <ScrollToTop />
       <FloatingWhatsAppButton />
       <MobileBottomNav />
       {searchOpen && (

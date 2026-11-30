@@ -2,7 +2,31 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Search, X } from 'lucide-react';
 import { useAdvisory } from '../context/AdvisoryContext';
 import type { RoutePath } from '../types/advisory';
+import {
+  buildFocusedExcerpt,
+  splitHighlightedSegments,
+} from '../utils/searchHighlight';
 import { searchSiteContent } from '../utils/validators';
+
+function HighlightedText({ text, query }: { text: string; query: string }) {
+  const segments = splitHighlightedSegments(text, query);
+  return (
+    <>
+      {segments.map((segment, index) =>
+        segment.highlighted ? (
+          <mark
+            key={index}
+            className="bg-yellow-200/80 dark:bg-yellow-400/25 text-slate-900 dark:text-yellow-100 rounded-[3px] px-0.5 font-medium"
+          >
+            {segment.text}
+          </mark>
+        ) : (
+          <span key={index}>{segment.text}</span>
+        )
+      )}
+    </>
+  );
+}
 
 export function SearchModal() {
   const { searchOpen, setSearchOpen, services, blogPosts, navigate, openBookingModal } =
@@ -115,7 +139,7 @@ export function SearchModal() {
               {results.map((item) => (
                 <div
                   key={`${item.type}-${item.id}`}
-                  className="py-3 flex items-center justify-between gap-3"
+                  className="py-3 flex items-start justify-between gap-3"
                 >
                   <button
                     type="button"
@@ -123,16 +147,24 @@ export function SearchModal() {
                       setSearchOpen(false);
                       navigate(item.route as RoutePath);
                     }}
-                    className="flex-1 min-w-0 text-left group py-1"
+                    className="flex-1 min-w-0 text-left group py-0.5"
                   >
                     <div className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-[#0B2559] dark:group-hover:text-[#E0A82E] transition-colors truncate">
-                      {item.title}
+                      <HighlightedText text={item.title} query={query} />
                     </div>
                     <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 capitalize truncate">
-                      {item.type} · {item.subtitle}
+                      {item.type} · <HighlightedText text={item.subtitle} query={query} />
                     </div>
+                    {item.excerpt && (
+                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed line-clamp-2">
+                        <HighlightedText
+                          text={buildFocusedExcerpt(item.excerpt, query, 155)}
+                          query={query}
+                        />
+                      </p>
+                    )}
                   </button>
-                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 pt-0.5">
                     {item.type === 'service' && item.vertical && (
                       <button
                         type="button"

@@ -27,6 +27,7 @@ import {
   wrapIndex,
 } from '../utils/carousel';
 import { isValidTestimonialLogoUrl } from '../utils/enquirySchemas';
+import { TestimonialCarouselSkeleton } from './HomeSkeletons';
 import { Image } from './Image';
 import { FadeInUp, SectionHeaderReveal } from './MotionPrimitives';
 
@@ -41,6 +42,8 @@ export interface TestimonialCarouselProps {
   items?: Testimonial[];
   /** Auto-play slide duration in ms (defaults to 6000ms). */
   autoPlayMs?: number;
+  /** Optional explicit loading override; falls back to AdvisoryContext testimonialsLoading. */
+  loading?: boolean;
 }
 
 export type ClientTestimonialProps = TestimonialCarouselProps;
@@ -54,9 +57,14 @@ export function TestimonialCarousel({
   interleaveVerticals = true,
   items,
   autoPlayMs = 6000,
+  loading,
 }: TestimonialCarouselProps) {
-  const { openBookingModal, testimonials: contextTestimonials, siteConfig } =
-    useAdvisory();
+  const {
+    openBookingModal,
+    testimonials: contextTestimonials,
+    testimonialsLoading,
+    siteConfig,
+  } = useAdvisory();
   const prefersReducedMotion = useReducedMotion();
 
   const sourceItems = useMemo(() => {
@@ -246,6 +254,16 @@ export function TestimonialCarousel({
       goToSlide(total - 1);
     }
   };
+
+  const isLoading = loading ?? (!items && testimonialsLoading);
+
+  if (isLoading && sourceItems.length === 0) {
+    return (
+      <TestimonialCarouselSkeleton
+        showVerticalFilter={showVerticalFilter && !vertical}
+      />
+    );
+  }
 
   if (sourceItems.length === 0) {
     return null;

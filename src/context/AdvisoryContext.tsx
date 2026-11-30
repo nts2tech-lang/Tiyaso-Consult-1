@@ -231,6 +231,8 @@ interface AdvisoryContextValue {
   testimonials: Testimonial[];
   packagesLoading: boolean;
   servicesLoading: boolean;
+  testimonialsLoading: boolean;
+  blogPostsLoading: boolean;
   packagesError: string | null;
   pageViews: number;
 
@@ -523,6 +525,12 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
   );
   const [servicesLoading, setServicesLoading] = useState<boolean>(
     () => !isSessionCacheFresh(ADVISORY_SESSION_CACHE_KEYS.services)
+  );
+  const [testimonialsLoading, setTestimonialsLoading] = useState<boolean>(
+    () => !isSessionCacheFresh(ADVISORY_SESSION_CACHE_KEYS.testimonials)
+  );
+  const [blogPostsLoading, setBlogPostsLoading] = useState<boolean>(
+    () => !isSessionCacheFresh(ADVISORY_SESSION_CACHE_KEYS.blogPosts)
   );
   const [packagesError, setPackagesError] = useState<string | null>(null);
   const [pageViews, setPageViews] = useState<number>(1284);
@@ -867,7 +875,10 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
             ADVISORY_SESSION_CACHE_KEYS.blogPosts
           );
           if (cached) {
-            if (isMountedRef.current) setBlogPosts(cached);
+            if (isMountedRef.current) {
+              setBlogPosts(cached);
+              setBlogPostsLoading(false);
+            }
             return;
           }
         }
@@ -891,6 +902,8 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.blogPosts, resolvedPosts);
         } catch {
           // Keep seeded posts
+        } finally {
+          if (isMountedRef.current) setBlogPostsLoading(false);
         }
       })(),
       (async () => {
@@ -963,7 +976,10 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
             ADVISORY_SESSION_CACHE_KEYS.testimonials
           );
           if (cached) {
-            if (isMountedRef.current) setTestimonials(cached);
+            if (isMountedRef.current) {
+              setTestimonials(cached);
+              setTestimonialsLoading(false);
+            }
             return;
           }
         }
@@ -991,6 +1007,8 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           );
         } catch {
           // Keep locally seeded testimonials if Firestore collection is unseeded or offline
+        } finally {
+          if (isMountedRef.current) setTestimonialsLoading(false);
         }
       })(),
     ]);
@@ -1001,6 +1019,8 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
       if (force) {
         setServicesLoading(true);
         setPackagesLoading(true);
+        setTestimonialsLoading(true);
+        setBlogPostsLoading(true);
       }
       await hydratePublicFirestore(force);
     },
@@ -3218,6 +3238,8 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     testimonials,
     packagesLoading,
     servicesLoading,
+    testimonialsLoading,
+    blogPostsLoading,
     packagesError,
     pageViews,
     firebaseUser,

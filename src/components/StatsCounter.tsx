@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useInView, useReducedMotion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { useAdvisory } from '../context/AdvisoryContext';
+import { ProjectOutcomesChartLazy } from '../utils/lazyChunks';
 import {
   buildHomepageStats,
   formatStatValue,
@@ -9,11 +10,16 @@ import {
   type StatKpiItem,
 } from '../utils/statsCounter';
 import {
+  ProjectOutcomesChartSkeleton,
+  StatsCounterLedgerSkeleton,
+} from './HomeSkeletons';
+import {
   FadeInUp,
   SectionHeaderReveal,
   getStaggerDelay,
 } from './MotionPrimitives';
-import { ProjectOutcomesChart } from './ProjectOutcomesChart';
+
+const ProjectOutcomesChart = ProjectOutcomesChartLazy.Component;
 
 interface StatsCounterProps {
   /** Optional custom KPI items; defaults to live homepage advisory KPIs. */
@@ -128,10 +134,13 @@ export function StatsCounter({
   items,
   durationMs = 1400,
 }: StatsCounterProps) {
-  const { services, appointments, openBookingModal } = useAdvisory();
+  const { services, servicesLoading, appointments, openBookingModal } =
+    useAdvisory();
   const sectionRef = useRef<HTMLElement | null>(null);
   const isInView = useInView(sectionRef, { once: true, amount: 0.2 });
   const prefersReducedMotion = Boolean(useReducedMotion());
+  const showLedgerSkeleton =
+    (!items || items.length === 0) && servicesLoading && services.length === 0;
 
   const kpiItems = useMemo(() => {
     if (items && items.length > 0) return items;
@@ -176,46 +185,52 @@ export function StatsCounter({
         </SectionHeaderReveal>
 
         {/* Hairline-divided 4-column executive KPI ledger (single-level elevation) */}
-        <FadeInUp
-          distance={18}
-          initialScale={0.99}
-          className="bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden"
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-            {kpiItems.map((item, idx) => {
-              const cellBorderClasses = [
-                'border-slate-200 dark:border-slate-800',
-                idx > 0 ? 'border-t' : '',
-                idx === 1 ? 'sm:border-t-0 sm:border-l' : '',
-                idx === 2 ? 'sm:border-t lg:border-t-0 lg:border-l' : '',
-                idx === 3 ? 'sm:border-t sm:border-l lg:border-t-0' : '',
-              ]
-                .filter(Boolean)
-                .join(' ');
+        {showLedgerSkeleton ? (
+          <StatsCounterLedgerSkeleton />
+        ) : (
+          <FadeInUp
+            distance={18}
+            initialScale={0.99}
+            className="bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+              {kpiItems.map((item, idx) => {
+                const cellBorderClasses = [
+                  'border-slate-200 dark:border-slate-800',
+                  idx > 0 ? 'border-t' : '',
+                  idx === 1 ? 'sm:border-t-0 sm:border-l' : '',
+                  idx === 2 ? 'sm:border-t lg:border-t-0 lg:border-l' : '',
+                  idx === 3 ? 'sm:border-t sm:border-l lg:border-t-0' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ');
 
-              return (
-                <FadeInUp
-                  key={item.id}
-                  distance={14}
-                  delay={getStaggerDelay(idx, 0.07)}
-                  className={cellBorderClasses}
-                >
-                  <AnimatedStatCell
-                    item={item}
-                    startAnimation={isInView}
-                    reducedMotion={prefersReducedMotion}
-                    delayMs={idx * 90}
-                    durationMs={durationMs}
-                  />
-                </FadeInUp>
-              );
-            })}
-          </div>
-        </FadeInUp>
+                return (
+                  <FadeInUp
+                    key={item.id}
+                    distance={14}
+                    delay={getStaggerDelay(idx, 0.07)}
+                    className={cellBorderClasses}
+                  >
+                    <AnimatedStatCell
+                      item={item}
+                      startAnimation={isInView}
+                      reducedMotion={prefersReducedMotion}
+                      delayMs={idx * 90}
+                      durationMs={durationMs}
+                    />
+                  </FadeInUp>
+                );
+              })}
+            </div>
+          </FadeInUp>
+        )}
 
-        {/* Dynamic D3 Project Outcomes Pie Chart Breakdown */}
+        {/* Dynamic D3 Project Outcomes Pie Chart Breakdown (lazy-loaded with layout-matched skeleton) */}
         <FadeInUp distance={20} initialScale={0.99} delay={0.08}>
-          <ProjectOutcomesChart />
+          <Suspense fallback={<ProjectOutcomesChartSkeleton />}>
+            <ProjectOutcomesChart />
+          </Suspense>
         </FadeInUp>
       </div>
     </section>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { HomeFeaturedPackagesSkeleton } from './HomeSkeletons';
 import {
   FadeInUp,
   FeatureCardMotion,
@@ -15,8 +16,15 @@ import {
   getPublicPackagesByCategory,
 } from '../utils/packages';
 
-export function HomeFeaturedPackages() {
-  const { packageCategories, packages, navigate } = useAdvisory();
+export interface HomeFeaturedPackagesProps {
+  /** Optional explicit loading override for previewing or forcing skeleton state. */
+  isLoading?: boolean;
+}
+
+export function HomeFeaturedPackages({
+  isLoading,
+}: HomeFeaturedPackagesProps = {}) {
+  const { packageCategories, packages, packagesLoading, navigate } = useAdvisory();
   const { t, isHindi, getVerticalCopy } = useLanguage();
 
   const publicCategories = useMemo(
@@ -38,6 +46,14 @@ export function HomeFeaturedPackages() {
     if (!activeCategory) return [];
     return getPublicPackagesByCategory(packages, activeCategory.id).slice(0, 3);
   }, [packages, activeCategory]);
+
+  const showSkeleton =
+    Boolean(isLoading) ||
+    (packagesLoading && (!activeCategory || featuredThreePackages.length === 0));
+
+  if (showSkeleton) {
+    return <HomeFeaturedPackagesSkeleton />;
+  }
 
   if (!activeCategory || featuredThreePackages.length === 0) {
     return null;

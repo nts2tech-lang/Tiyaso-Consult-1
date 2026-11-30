@@ -1,5 +1,4 @@
 import { ArrowRight, Globe2, Lock, ShieldCheck } from 'lucide-react';
-import { Breadcrumbs } from '../components/Breadcrumbs';
 import { FadeInUp, getStaggerDelay } from '../components/MotionPrimitives';
 import { ResponsiveImage } from '../components/ResponsiveImage';
 import { useAdvisory } from '../context/AdvisoryContext';
@@ -16,13 +15,6 @@ export function AboutPage() {
       <section className="bg-[#061229] text-white py-8 sm:py-14 lg:py-20 border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 items-stretch">
           <div className="lg:col-span-7 flex flex-col justify-center space-y-3.5 sm:space-y-5">
-            <Breadcrumbs
-              variant="dark"
-              items={[
-                { label: t('nav.home'), href: '/' },
-                { label: t('nav.about'), href: '/about' },
-              ]}
-            />
             <p className="text-[11px] sm:text-xs font-semibold text-[#E0A82E]">
               {t('nav.about')} · {siteConfig.brandName} · {siteConfig.poweredBy}
             </p>

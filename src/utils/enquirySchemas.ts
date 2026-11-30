@@ -12,10 +12,17 @@ const phoneRequiredSchema = z
 const phoneOptionalSchema = z
   .string()
   .trim()
-  .refine(
-    (val) => !val || (val.length >= 7 && val.length <= 24 && PHONE_REGEX.test(val)),
-    'Phone number format looks invalid.'
-  );
+  .refine((val) => {
+    if (!val) return true;
+    const digits = val.replace(/\D/g, '');
+    return (
+      val.length >= 10 &&
+      val.length <= 24 &&
+      PHONE_REGEX.test(val) &&
+      digits.length >= 10 &&
+      digits.length <= 15
+    );
+  }, 'Please enter a valid 10–15 digit phone or WhatsApp number (e.g. +91 98110 42780).');
 
 const emailRequiredSchema = z
   .string()
@@ -47,25 +54,54 @@ export const packageEnquirySchema = z.object({
 export type PackageEnquiryFormValues = z.infer<typeof packageEnquirySchema>;
 export type PackageEnquiryField = keyof PackageEnquiryFormValues;
 
+export const CONTACT_INQUIRY_VERTICALS = [
+  'business-growth',
+  'play-school',
+  'election-campaign',
+  'ngo-growth',
+  'general',
+] as const;
+
 export const contactInquirySchema = z.object({
   name: z
     .string()
     .trim()
     .min(2, 'Please enter your full name (at least 2 characters).')
-    .max(120, 'Full name cannot exceed 120 characters.'),
+    .max(120, 'Full name cannot exceed 120 characters.')
+    .refine(
+      (val) => /[a-zA-Z\u0900-\u097F].*[a-zA-Z\u0900-\u097F]/.test(val),
+      'Please enter a valid name containing letters.'
+    ),
   email: emailRequiredSchema,
   phone: phoneOptionalSchema,
-  vertical: z.string().trim().default('general'),
+  vertical: z
+    .string()
+    .trim()
+    .refine(
+      (val) =>
+        !val ||
+        (CONTACT_INQUIRY_VERTICALS as readonly string[]).includes(val),
+      'Please select a valid advisory vertical.'
+    )
+    .default('general'),
   subject: z
     .string()
     .trim()
-    .min(3, 'Please add a short subject for your inquiry.')
-    .max(180, 'Subject cannot exceed 180 characters.'),
+    .min(3, 'Please add a short subject for your inquiry (at least 3 characters).')
+    .max(180, 'Subject cannot exceed 180 characters.')
+    .refine(
+      (val) => /[a-zA-Z0-9\u0900-\u097F]{2,}/.test(val),
+      'Please enter a meaningful subject for your inquiry.'
+    ),
   message: z
     .string()
     .trim()
     .min(10, 'Please describe your requirement (at least 10 characters).')
-    .max(2000, 'Message cannot exceed 2,000 characters.'),
+    .max(2000, 'Message cannot exceed 2,000 characters.')
+    .refine(
+      (val) => /[a-zA-Z0-9\u0900-\u097F]{3,}/.test(val),
+      'Please include clear details about your advisory requirement.'
+    ),
 });
 
 export type ContactInquiryFormValues = z.infer<typeof contactInquirySchema>;

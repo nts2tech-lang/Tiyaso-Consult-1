@@ -109,13 +109,18 @@ export const NotFoundPageLazy = createLazyComponent(() =>
   import('../pages/NotFoundPage').then((mod) => ({ default: mod.NotFoundPage }))
 );
 
-// Below-the-fold & interactive overlays — defers motion/modal JS off critical LCP path
+// Below-the-fold & interactive overlays — defers motion/modal/chart JS off critical LCP path
 export const TestimonialCarouselLazy = createLazyComponent(() =>
   import('../components/TestimonialCarousel').then((mod) => ({
     default: mod.TestimonialCarousel,
   }))
 );
 export const ClientTestimonialLazy = TestimonialCarouselLazy;
+export const ProjectOutcomesChartLazy = createLazyComponent(() =>
+  import('../components/ProjectOutcomesChart').then((mod) => ({
+    default: mod.ProjectOutcomesChart,
+  }))
+);
 export const BookingModalLazy = createLazyComponent(() =>
   import('../components/BookingModal').then((mod) => ({
     default: mod.BookingModal,

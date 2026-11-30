@@ -8,6 +8,10 @@ import {
 } from 'lucide-react';
 import { HomeFeaturedPackages } from '../components/HomeFeaturedPackages';
 import {
+  LatestInsightsSkeleton,
+  TestimonialCarouselSkeleton,
+} from '../components/HomeSkeletons';
+import {
   FadeInUp,
   FeatureCardMotion,
   SectionHeaderReveal,
@@ -16,6 +20,7 @@ import {
 } from '../components/MotionPrimitives';
 import { ResponsiveImage } from '../components/ResponsiveImage';
 import { StatsCounter } from '../components/StatsCounter';
+import { TrustBar } from '../components/TrustBar';
 import { useAdvisory } from '../context/AdvisoryContext';
 import { useLanguage } from '../context/LanguageContext';
 import { HERO_SLIDES, VERTICAL_LIST } from '../data/catalog';
@@ -30,7 +35,9 @@ export function HomePage() {
     openBookingModal,
     setSearchOpen,
     services,
+    servicesLoading,
     blogPosts,
+    blogPostsLoading,
     siteConfig,
   } = useAdvisory();
   const { t, isHindi, getVerticalCopy, getHeroSlideCopy } = useLanguage();
@@ -155,7 +162,14 @@ export function HomePage() {
                           : slide.kicker}
                       </div>
                       <div className="text-[11px] text-slate-300 mt-0.5 tabular-nums whitespace-nowrap">
-                        {t('home.servicesCount', { count: liveCount })}
+                        {servicesLoading && activeServices.length === 0 ? (
+                          <span
+                            aria-hidden="true"
+                            className="inline-block h-3 w-16 rounded tiyaso-shimmer-navy align-middle"
+                          />
+                        ) : (
+                          t('home.servicesCount', { count: liveCount })
+                        )}
                       </div>
                     </button>
                   );
@@ -191,6 +205,9 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* 1.5 Monochrome Institutional Accreditation & Compliance Trust Bar */}
+      <TrustBar />
+
       {/* Full-width Key Figures & Quick Search Bar */}
       <section className="bg-white dark:bg-[#0F1B33] border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
@@ -205,7 +222,14 @@ export function HomePage() {
               className="p-2.5 sm:p-0 rounded-xl sm:rounded-none bg-slate-50 dark:bg-slate-900/70 sm:bg-transparent sm:dark:bg-transparent border sm:border-0 border-slate-200/70 dark:border-slate-800"
             >
               <div className="text-lg sm:text-2xl font-semibold text-[#0B2559] dark:text-[#E0A82E] font-mono tabular-nums">
-                {activeServices.length}+
+                {servicesLoading && activeServices.length === 0 ? (
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-6 sm:h-7 w-12 rounded tiyaso-shimmer align-middle"
+                  />
+                ) : (
+                  `${activeServices.length}+`
+                )}
               </div>
               <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">
                 {t('home.advisoryServices')}
@@ -319,7 +343,14 @@ export function HomePage() {
                       </span>
                       <span aria-hidden="true">·</span>
                       <span className="tabular-nums">
-                        {t('home.servicesCount', { count })}
+                        {servicesLoading && activeServices.length === 0 ? (
+                          <span
+                            aria-hidden="true"
+                            className="inline-block h-3 w-16 rounded tiyaso-shimmer align-middle"
+                          />
+                        ) : (
+                          t('home.servicesCount', { count })
+                        )}
                       </span>
                     </div>
 
@@ -406,14 +437,7 @@ export function HomePage() {
 
       {/* 3. Swipeable Client Testimonials & Measurable Proof (Lazy-loaded to defer motion chunk off LCP) */}
       <div className="cv-auto">
-        <Suspense
-          fallback={
-            <div
-              aria-hidden="true"
-              className="py-16 bg-white dark:bg-[#0B1528] border-y border-slate-200 dark:border-slate-800 min-h-[420px]"
-            />
-          }
-        >
+        <Suspense fallback={<TestimonialCarouselSkeleton showVerticalFilter />}>
           <TestimonialCarousel
             showVerticalFilter
             interleaveVerticals
@@ -446,76 +470,80 @@ export function HomePage() {
           </a>
         </SectionHeaderReveal>
 
-        <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3.5 -mx-4 px-4 pb-1 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:mx-0 md:px-0 md:pb-0">
-          {latestPosts.map((post, idx) => (
-            <FeatureCardMotion
-              as="article"
-              key={post.id}
-              delay={getStaggerDelay(idx, 0.085)}
-              hoverLift
-              className="group w-[82vw] max-w-[320px] shrink-0 snap-start md:w-auto md:max-w-none bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-2xl sm:rounded-xl overflow-hidden flex flex-col transition-colors"
-            >
-              <div className="aspect-[16/10] bg-slate-900 overflow-hidden">
-                <ResponsiveImage
-                  src={post.coverImage}
-                  alt={post.coverAlt || post.title}
-                  fallbackTitle={post.category}
-                  preset="card-third"
-                  width={880}
-                  height={491}
-                  className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                />
-              </div>
-              <div className="p-4 sm:p-6 flex-1 flex flex-col justify-between space-y-3.5 sm:space-y-4">
-                <div className="space-y-2">
-                  <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
-                    <span>{post.category}</span>
-                    <span aria-hidden="true"> · </span>
-                    <span className="tabular-nums">
-                      {new Date(post.publishedAt).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </span>
-                    <span aria-hidden="true"> · </span>
-                    <span>
-                      {t('home.minRead', { minutes: post.readTimeMinutes })}
-                    </span>
-                  </div>
-                  <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white leading-snug">
-                    <a
-                      href={`/blog/${post.slug}`}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigate(`/blog/${post.slug}` as RoutePath);
-                      }}
-                      className="hover:text-[#0B2559] dark:hover:text-[#E0A82E] transition-colors"
-                    >
-                      {post.title}
-                    </a>
-                  </h3>
-                  <p className="text-[13px] sm:text-sm text-slate-600 dark:text-slate-300 line-clamp-3">
-                    {post.excerpt}
-                  </p>
+        {blogPostsLoading && latestPosts.length === 0 ? (
+          <LatestInsightsSkeleton count={3} />
+        ) : (
+          <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3.5 -mx-4 px-4 pb-1 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:mx-0 md:px-0 md:pb-0">
+            {latestPosts.map((post, idx) => (
+              <FeatureCardMotion
+                as="article"
+                key={post.id}
+                delay={getStaggerDelay(idx, 0.085)}
+                hoverLift
+                className="group w-[82vw] max-w-[320px] shrink-0 snap-start md:w-auto md:max-w-none bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-2xl sm:rounded-xl overflow-hidden flex flex-col transition-colors"
+              >
+                <div className="aspect-[16/10] bg-slate-900 overflow-hidden">
+                  <ResponsiveImage
+                    src={post.coverImage}
+                    alt={post.coverAlt || post.title}
+                    fallbackTitle={post.category}
+                    preset="card-third"
+                    width={880}
+                    height={491}
+                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                  />
                 </div>
-                <a
-                  href={`/blog/${post.slug}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate(`/blog/${post.slug}` as RoutePath);
-                  }}
-                  className="self-start inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B2559] dark:text-[#E0A82E] hover:underline py-1"
-                >
-                  <span>
-                    {t('home.readGuide', { category: post.category })}
-                  </span>
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </a>
-              </div>
-            </FeatureCardMotion>
-          ))}
-        </div>
+                <div className="p-4 sm:p-6 flex-1 flex flex-col justify-between space-y-3.5 sm:space-y-4">
+                  <div className="space-y-2">
+                    <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
+                      <span>{post.category}</span>
+                      <span aria-hidden="true"> · </span>
+                      <span className="tabular-nums">
+                        {new Date(post.publishedAt).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </span>
+                      <span aria-hidden="true"> · </span>
+                      <span>
+                        {t('home.minRead', { minutes: post.readTimeMinutes })}
+                      </span>
+                    </div>
+                    <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white leading-snug">
+                      <a
+                        href={`/blog/${post.slug}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate(`/blog/${post.slug}` as RoutePath);
+                        }}
+                        className="hover:text-[#0B2559] dark:hover:text-[#E0A82E] transition-colors"
+                      >
+                        {post.title}
+                      </a>
+                    </h3>
+                    <p className="text-[13px] sm:text-sm text-slate-600 dark:text-slate-300 line-clamp-3">
+                      {post.excerpt}
+                    </p>
+                  </div>
+                  <a
+                    href={`/blog/${post.slug}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(`/blog/${post.slug}` as RoutePath);
+                    }}
+                    className="self-start inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B2559] dark:text-[#E0A82E] hover:underline py-1"
+                  >
+                    <span>
+                      {t('home.readGuide', { category: post.category })}
+                    </span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </a>
+                </div>
+              </FeatureCardMotion>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* 5. Consultation CTA Banner */}

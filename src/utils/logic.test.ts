@@ -2077,4 +2077,206 @@ test('sessionCache caches advisory datasets in sessionStorage with TTL expiry, i
   );
 });
 
+test('searchHighlight splits multi-term queries safely, escapes regex chars, and windows long excerpts around matches', async () => {
+  const { buildFocusedExcerpt, splitHighlightedSegments } = await import(
+    './searchHighlight'
+  );
+  const { searchSiteContent } = await import('./validators');
+  const { INITIAL_BLOG_POSTS, INITIAL_SERVICES } = await import('../data/catalog');
+
+  // Case-insensitive highlighting preserves original casing
+  const segments = splitHighlightedSegments(
+    'Complete CSR Funding & 80G compliance roadmap for Indian NGOs',
+    'csr funding'
+  );
+  assert.deepEqual(
+    segments.filter((s) => s.highlighted).map((s) => s.text),
+    ['CSR Funding']
+  );
+  assert.equal(
+    segments.map((s) => s.text).join(''),
+    'Complete CSR Funding & 80G compliance roadmap for Indian NGOs'
+  );
+
+  // Multi-word query highlights individual terms when non-contiguous
+  const multiSegments = splitHighlightedSegments(
+    'Startup India registration and MSME funding guidance',
+    'startup funding'
+  );
+  assert.deepEqual(
+    multiSegments.filter((s) => s.highlighted).map((s) => s.text),
+    ['Startup', 'funding']
+  );
+
+  // Regex metacharacters in user query never throw or over-match
+  const escaped = splitHighlightedSegments('Section (80G) + 12A.2 benefits', '(80G)');
+  assert.deepEqual(
+    escaped.filter((s) => s.highlighted).map((s) => s.text),
+    ['(80G)']
+  );
+
+  // Focused excerpt centers around late matches in long descriptions
+  const longText =
+    'TiyaSo Advisory Consultation provides comprehensive institutional guidance across India for founders, educators, and social organizations seeking structured Montessori curriculum compliance and long-term accreditation.';
+  const focused = buildFocusedExcerpt(longText, 'Montessori', 95);
+  assert.ok(focused.includes('Montessori'));
+  assert.ok(focused.startsWith('…'));
+
+  // searchSiteContent returns excerpts for matched services and blog articles
+  const results = searchSiteContent('CSR', INITIAL_SERVICES, INITIAL_BLOG_POSTS);
+  const serviceResult = results.find((r) => r.type === 'service');
+  const blogResult = results.find((r) => r.type === 'blog');
+  assert.ok(serviceResult?.excerpt && serviceResult.excerpt.length > 0);
+  assert.ok(blogResult?.excerpt && blogResult.excerpt.length > 0);
+});
+
+test('ContactPage Zod schema prevents empty, whitespace-only, numeric-only names, invalid phones, and meaningless text in real time', async () => {
+  const { validateContactInquiryField, validateContactInquiryWithZod } = await import(
+    './enquirySchemas'
+  );
+
+  // Name must include letters (supports English & Hindi Devanagari, rejects numbers/punctuation)
+  assert.ok(validateContactInquiryField('name', '   '));
+  assert.ok(validateContactInquiryField('name', '123456'));
+  assert.ok(validateContactInquiryField('name', '---'));
+  assert.equal(validateContactInquiryField('name', 'Ananya Sharma'), undefined);
+  assert.equal(validateContactInquiryField('name', 'अनन्या शर्मा'), undefined);
+
+  // Optional phone rejects incomplete or symbol-only values, accepts empty or 10-15 digit numbers
+  assert.equal(validateContactInquiryField('phone', ''), undefined);
+  assert.ok(validateContactInquiryField('phone', '-------'));
+  assert.ok(validateContactInquiryField('phone', '98110'));
+  assert.equal(validateContactInquiryField('phone', '+91 98110 42780'), undefined);
+
+  // Subject & message reject punctuation-only or overly short values
+  assert.ok(validateContactInquiryField('subject', '...'));
+  assert.ok(validateContactInquiryField('message', '..........'));
+  assert.equal(
+    validateContactInquiryField('subject', 'NGO 12A/80G Advisory'),
+    undefined
+  );
+  assert.equal(
+    validateContactInquiryField(
+      'message',
+      'Need consultation for Section 8 NGO setup in Patna next month.'
+    ),
+    undefined
+  );
+
+  // Vertical rejects unknown values
+  assert.ok(validateContactInquiryField('vertical', 'invalid-vertical'));
+  assert.equal(validateContactInquiryField('vertical', 'ngo-growth'), undefined);
+
+  // Full form validation returns trimmed clean payload when valid
+  const valid = validateContactInquiryWithZod({
+    name: '  Rohit Verma  ',
+    email: ' rohit@enterprise.in ',
+    phone: ' +91 98110 42780 ',
+    vertical: 'business-growth',
+    subject: '  MSME Expansion Plan  ',
+    message: '  Looking for franchising and GST compliance support in Noida.  ',
+  });
+  assert.equal(valid.success, true);
+  assert.deepEqual(valid.errors, {});
+  assert.equal(valid.data?.name, 'Rohit Verma');
+  assert.equal(valid.data?.email, 'rohit@enterprise.in');
+});
+
+test('useSeoMetaValidator inspects document.head and flags missing description or og:image meta tags', async () => {
+  const { validateDocumentHeadSeoMeta } = await import(
+    '../hooks/useSeoMetaValidator'
+  );
+
+  const createMockHead = (tags: Record<string, string | null>) => ({
+    querySelector<T extends Element>(selector: string): T | null {
+      const value = tags[selector];
+      if (value === undefined) return null;
+      return {
+        getAttribute(attr: string) {
+          return attr === 'content' ? value : null;
+        },
+      } as unknown as T;
+    },
+  });
+
+  // Missing description and og:image triggers warnings
+  const missing = validateDocumentHeadSeoMeta(
+    '/services/business-growth',
+    createMockHead({
+      'meta[property="og:description"]': 'Valid Open Graph description',
+    })
+  );
+  assert.deepEqual(
+    missing.map((w) => w.code),
+    ['missing-description', 'missing-og-image']
+  );
+
+  // Complete meta tags pass cleanly
+  const valid = validateDocumentHeadSeoMeta(
+    '/services/business-growth',
+    createMockHead({
+      'meta[name="description"]': 'Business Growth Consulting by TiyaSo Advisory.',
+      'meta[property="og:description"]': 'Business Growth Consulting by TiyaSo Advisory.',
+      'meta[property="og:image"]': 'https://tiyaso.com/assets/logo.png',
+    })
+  );
+  assert.deepEqual(valid, []);
+});
+
+test('BreadcrumbNavigation route resolver dynamically builds SEO trails for static, vertical, blog, and 404 routes', async () => {
+  const {
+    humanizePathSegment,
+    resolveRouteBreadcrumbs,
+    shouldDisplayBreadcrumbs,
+  } = await import('./breadcrumbs');
+  const { INITIAL_BLOG_POSTS } = await import('../data/catalog');
+
+  // Hidden on home & private admin console
+  assert.equal(shouldDisplayBreadcrumbs('/'), false);
+  assert.equal(shouldDisplayBreadcrumbs('/admin'), false);
+  assert.deepEqual(resolveRouteBreadcrumbs('/'), []);
+  assert.deepEqual(resolveRouteBreadcrumbs('/admin'), []);
+
+  // Static pages
+  assert.deepEqual(resolveRouteBreadcrumbs('/about'), [
+    { label: 'Home', href: '/' },
+    { label: 'About Us', href: '/about' },
+  ]);
+  assert.deepEqual(resolveRouteBreadcrumbs('/privacy-policy'), [
+    { label: 'Home', href: '/' },
+    { label: 'Privacy Policy', href: '/privacy-policy' },
+  ]);
+
+  // Nested vertical service page
+  assert.deepEqual(resolveRouteBreadcrumbs('/services/ngo-growth'), [
+    { label: 'Home', href: '/' },
+    { label: 'Our Services', href: '/services' },
+    { label: 'NGO Growth', href: '/services/ngo-growth' },
+  ]);
+
+  // Live blog article resolves title from blogPosts
+  const firstPost = INITIAL_BLOG_POSTS.find((p) => p.published)!;
+  assert.deepEqual(
+    resolveRouteBreadcrumbs(`/blog/${firstPost.slug}`, {
+      blogPosts: INITIAL_BLOG_POSTS,
+    }),
+    [
+      { label: 'Home', href: '/' },
+      { label: 'News & Blog', href: '/blog' },
+      { label: firstPost.title, href: `/blog/${firstPost.slug}` },
+    ]
+  );
+
+  // Unknown route produces clean 404 trail without crashing
+  assert.deepEqual(resolveRouteBreadcrumbs('/unknown-route', { isNotFound: true }), [
+    { label: 'Home', href: '/' },
+    { label: 'Page Not Found', href: '/unknown-route' },
+  ]);
+  assert.equal(humanizePathSegment('ngo-csr-advisory'), 'NGO CSR Advisory');
+});
+
+
+
+
+
 

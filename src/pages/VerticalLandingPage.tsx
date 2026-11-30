@@ -10,7 +10,6 @@ import {
   Search,
   ShieldAlert,
 } from 'lucide-react';
-import { Breadcrumbs } from '../components/Breadcrumbs';
 import { CsrDonorInquiryForm } from '../components/CsrDonorInquiryForm';
 import { FadeInUp, getStaggerDelay } from '../components/MotionPrimitives';
 import { ResponsiveImage } from '../components/ResponsiveImage';
@@ -23,7 +22,11 @@ import {
   validateContactInquiryField,
   validateContactInquiryWithZod,
 } from '../utils/enquirySchemas';
-import { TestimonialCarouselLazy } from '../utils/lazyChunks';
+import { TestimonialCarouselSkeleton } from '../components/HomeSkeletons';
+import {
+  PackagesPageLazy,
+  TestimonialCarouselLazy,
+} from '../utils/lazyChunks';
 import { buildWhatsAppUrl } from '../utils/seo';
 
 const TestimonialCarousel = TestimonialCarouselLazy.Component;
@@ -201,15 +204,6 @@ export function VerticalLandingPage({ slug }: { slug: VerticalSlug }) {
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 lg:py-20 space-y-4 sm:space-y-6">
-          <Breadcrumbs
-            variant="dark"
-            items={[
-              { label: 'Home', href: '/' },
-              { label: 'Our Services', href: '/services' },
-              { label: meta.shortTitle, href: `/services/${slug}` },
-            ]}
-          />
-
           <div className="max-w-3xl space-y-3 sm:space-y-4">
             <div className="text-[11px] sm:text-xs font-semibold text-[#F0C466] tabular-nums">
               Vertical {meta.indexLabel} · {verticalServices.length} Active Services
@@ -233,10 +227,27 @@ export function VerticalLandingPage({ slug }: { slug: VerticalSlug }) {
                 <span>Book {meta.shortTitle} Consultation</span>
               </button>
               <a
-                href="#vertical-enquiry"
-                className="inline-flex items-center justify-center h-11 sm:h-auto px-5 sm:py-3 rounded-xl sm:rounded-lg border border-white/30 hover:bg-white/10 text-white font-medium text-sm transition-all active:scale-[0.98]"
+                href={`/packages#${slug}`}
+                aria-label={`View ${meta.shortTitle} Packages`}
+                onMouseEnter={() => void PackagesPageLazy.preload()}
+                onFocus={() => void PackagesPageLazy.preload()}
+                onClick={(e) => {
+                  if (
+                    e.metaKey ||
+                    e.ctrlKey ||
+                    e.shiftKey ||
+                    e.altKey ||
+                    e.button !== 0
+                  ) {
+                    return;
+                  }
+                  e.preventDefault();
+                  navigate('/packages', slug);
+                }}
+                className="inline-flex items-center justify-center gap-2 h-11 sm:h-auto px-5 sm:py-3 rounded-xl sm:rounded-lg border border-white/30 hover:border-white/60 hover:bg-white/10 text-white font-medium text-sm transition-all active:scale-[0.98] whitespace-nowrap"
               >
-                Send Direct Enquiry
+                <span>View Packages</span>
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
               </a>
               {slug === 'ngo-growth' && (
                 <a
@@ -445,14 +456,7 @@ export function VerticalLandingPage({ slug }: { slug: VerticalSlug }) {
 
       {/* Vertical-Specific Client Testimonials & Social Proof Carousel (Deferred off LCP) */}
       <div className="cv-auto">
-        <Suspense
-          fallback={
-            <div
-              aria-hidden="true"
-              className="py-16 bg-white dark:bg-[#0B1528] border-y border-slate-200 dark:border-slate-800 min-h-[400px]"
-            />
-          }
-        >
+        <Suspense fallback={<TestimonialCarouselSkeleton />}>
           <TestimonialCarousel vertical={slug} />
         </Suspense>
       </div>

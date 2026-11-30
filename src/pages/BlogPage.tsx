@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Calendar, Search } from 'lucide-react';
-import { Breadcrumbs } from '../components/Breadcrumbs';
 import { FadeInUp, getStaggerDelay } from '../components/MotionPrimitives';
 import { ResponsiveImage } from '../components/ResponsiveImage';
 import { useAdvisory } from '../context/AdvisoryContext';
@@ -108,15 +107,6 @@ export function BlogPage({ activeSlug }: BlogPageProps) {
     return (
       <div className="bg-slate-50 dark:bg-[#081021] min-h-screen py-6 sm:py-12">
         <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
-          <Breadcrumbs
-            variant="light"
-            items={[
-              { label: t('nav.home'), href: '/' },
-              { label: t('nav.blog'), href: '/blog' },
-              { label: activePost.title, href: `/blog/${activePost.slug}` },
-            ]}
-          />
-
           <a
             href="/blog"
             onClick={(e) => {
@@ -320,13 +310,6 @@ export function BlogPage({ activeSlug }: BlogPageProps) {
     <div className="bg-slate-50 dark:bg-[#081021] min-h-screen">
       <section className="bg-[#061229] text-white py-8 sm:py-14 border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3 sm:space-y-4">
-          <Breadcrumbs
-            variant="dark"
-            items={[
-              { label: t('nav.home'), href: '/' },
-              { label: t('nav.blog'), href: '/blog' },
-            ]}
-          />
           <p className="text-xs font-semibold text-[#E0A82E]">
             {t('blog.eyebrow')}
           </p>
