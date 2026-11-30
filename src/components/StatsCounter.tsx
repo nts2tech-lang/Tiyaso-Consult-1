@@ -8,7 +8,11 @@ import {
   interpolateStatValue,
   type StatKpiItem,
 } from '../utils/statsCounter';
-import { FadeInUp } from './MotionPrimitives';
+import {
+  FadeInUp,
+  SectionHeaderReveal,
+  getStaggerDelay,
+} from './MotionPrimitives';
 import { ProjectOutcomesChart } from './ProjectOutcomesChart';
 
 interface StatsCounterProps {
@@ -148,7 +152,7 @@ export function StatsCounter({
       className="cv-auto bg-slate-50 dark:bg-[#081021]"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 space-y-6 sm:space-y-9">
-        <FadeInUp className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4">
+        <SectionHeaderReveal className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4">
           <div className="max-w-2xl space-y-1.5 sm:space-y-2">
             <p className="text-xs font-semibold text-[#A37010] dark:text-[#E0A82E]">
               Advisory Track Record · Pan-India Delivery
@@ -169,10 +173,14 @@ export function StatsCounter({
             <span>Schedule Discovery Call</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </button>
-        </FadeInUp>
+        </SectionHeaderReveal>
 
         {/* Hairline-divided 4-column executive KPI ledger (single-level elevation) */}
-        <div className="bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+        <FadeInUp
+          distance={18}
+          initialScale={0.99}
+          className="bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden"
+        >
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
             {kpiItems.map((item, idx) => {
               const cellBorderClasses = [
@@ -186,7 +194,12 @@ export function StatsCounter({
                 .join(' ');
 
               return (
-                <div key={item.id} className={cellBorderClasses}>
+                <FadeInUp
+                  key={item.id}
+                  distance={14}
+                  delay={getStaggerDelay(idx, 0.07)}
+                  className={cellBorderClasses}
+                >
                   <AnimatedStatCell
                     item={item}
                     startAnimation={isInView}
@@ -194,14 +207,16 @@ export function StatsCounter({
                     delayMs={idx * 90}
                     durationMs={durationMs}
                   />
-                </div>
+                </FadeInUp>
               );
             })}
           </div>
-        </div>
+        </FadeInUp>
 
         {/* Dynamic D3 Project Outcomes Pie Chart Breakdown */}
-        <ProjectOutcomesChart />
+        <FadeInUp distance={20} initialScale={0.99} delay={0.08}>
+          <ProjectOutcomesChart />
+        </FadeInUp>
       </div>
     </section>
   );

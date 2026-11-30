@@ -105,6 +105,14 @@ import {
   readStoredTheme,
   resolveInitialTheme,
 } from '../utils/theme';
+import {
+  ADVISORY_SESSION_CACHE_KEYS,
+  clearAdvisorySessionCache,
+  invalidateSessionCache,
+  isSessionCacheFresh,
+  readSessionCache,
+  writeSessionCache,
+} from '../utils/sessionCache';
 import { generateReferenceCode, slugify } from '../utils/validators';
 
 const STORAGE_KEYS = {
@@ -412,6 +420,10 @@ interface AdvisoryContextValue {
   toggleTestimonialActive: (id: string) => Promise<void>;
   reorderTestimonial: (id: string, direction: 'up' | 'down') => Promise<void>;
   syncTestimonialsToCloud: () => Promise<number>;
+
+  // Public advisory session cache controls
+  refreshAdvisoryData: (force?: boolean) => Promise<void>;
+  clearAdvisoryCache: () => void;
 }
 
 const AdvisoryContext = createContext<AdvisoryContextValue | null>(null);
@@ -431,15 +443,22 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
   const [bookingOpen, setBookingOpen] = useState(false);
   const [bookingPrefill, setBookingPrefill] = useState<BookingPrefill>({});
 
-  const [services, setServices] = useState<ServiceItem[]>(() =>
-    loadLocal(STORAGE_KEYS.services, INITIAL_SERVICES)
-  );
-  const [faqs, setFaqs] = useState<FaqItem[]>(() =>
-    loadLocal(STORAGE_KEYS.faqs, INITIAL_FAQS)
-  );
-  const [blogPosts, setBlogPosts] = useState<BlogPost[]>(() =>
-    loadLocal(STORAGE_KEYS.blogs, INITIAL_BLOG_POSTS)
-  );
+  const [services, setServices] = useState<ServiceItem[]>(() => {
+    const cached = readSessionCache<ServiceItem[]>(
+      ADVISORY_SESSION_CACHE_KEYS.services
+    );
+    return cached ?? loadLocal(STORAGE_KEYS.services, INITIAL_SERVICES);
+  });
+  const [faqs, setFaqs] = useState<FaqItem[]>(() => {
+    const cached = readSessionCache<FaqItem[]>(ADVISORY_SESSION_CACHE_KEYS.faqs);
+    return cached ?? loadLocal(STORAGE_KEYS.faqs, INITIAL_FAQS);
+  });
+  const [blogPosts, setBlogPosts] = useState<BlogPost[]>(() => {
+    const cached = readSessionCache<BlogPost[]>(
+      ADVISORY_SESSION_CACHE_KEYS.blogPosts
+    );
+    return cached ?? loadLocal(STORAGE_KEYS.blogs, INITIAL_BLOG_POSTS);
+  });
   const [appointments, setAppointments] = useState<Appointment[]>(() =>
     loadLocal(STORAGE_KEYS.appointments, INITIAL_APPOINTMENTS)
   );
@@ -449,9 +468,12 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
   const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>(() =>
     loadLocal(STORAGE_KEYS.subscribers, INITIAL_SUBSCRIBERS)
   );
-  const [siteConfig, setSiteConfig] = useState<SiteConfig>(() =>
-    loadLocal(STORAGE_KEYS.siteConfig, DEFAULT_SITE_CONFIG)
-  );
+  const [siteConfig, setSiteConfig] = useState<SiteConfig>(() => {
+    const cached = readSessionCache<SiteConfig>(
+      ADVISORY_SESSION_CACHE_KEYS.siteConfig
+    );
+    return cached ?? loadLocal(STORAGE_KEYS.siteConfig, DEFAULT_SITE_CONFIG);
+  });
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>(() =>
     loadLocal(STORAGE_KEYS.team, INITIAL_TEAM)
   );
@@ -464,28 +486,44 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
   const [cloudBackups, setCloudBackups] = useState<CloudBackup[]>(() =>
     loadLocal(STORAGE_KEYS.backups, INITIAL_BACKUPS)
   );
-  const [packageCategories, setPackageCategories] = useState<PackageCategory[]>(() =>
-    loadLocal(STORAGE_KEYS.packageCategories, INITIAL_PACKAGE_CATEGORIES)
-  );
-  const [packages, setPackages] = useState<AdvisoryPackage[]>(() =>
-    loadLocal(STORAGE_KEYS.packages, INITIAL_PACKAGES)
-  );
+  const [packageCategories, setPackageCategories] = useState<PackageCategory[]>(() => {
+    const cached = readSessionCache<{
+      categories: PackageCategory[];
+      packages: AdvisoryPackage[];
+    }>(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
+    return (
+      cached?.categories ??
+      loadLocal(STORAGE_KEYS.packageCategories, INITIAL_PACKAGE_CATEGORIES)
+    );
+  });
+  const [packages, setPackages] = useState<AdvisoryPackage[]>(() => {
+    const cached = readSessionCache<{
+      categories: PackageCategory[];
+      packages: AdvisoryPackage[];
+    }>(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
+    return cached?.packages ?? loadLocal(STORAGE_KEYS.packages, INITIAL_PACKAGES);
+  });
   const [packageEnquiries, setPackageEnquiries] = useState<PackageEnquiry[]>(() =>
     loadLocal(STORAGE_KEYS.packageEnquiries, INITIAL_PACKAGE_ENQUIRIES)
   );
   const [testimonials, setTestimonials] = useState<Testimonial[]>(() => {
-    const stored = loadLocal<Testimonial[]>(
-      STORAGE_KEYS.testimonials,
-      INITIAL_TESTIMONIALS
+    const cached = readSessionCache<Testimonial[]>(
+      ADVISORY_SESSION_CACHE_KEYS.testimonials
     );
-    return stored
+    const source =
+      cached ?? loadLocal<Testimonial[]>(STORAGE_KEYS.testimonials, INITIAL_TESTIMONIALS);
+    return source
       .map((item, idx) =>
         normalizeTestimonialRecord(item, idx + 1, DEFAULT_SITE_CONFIG.updatedAt)
       )
       .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
   });
-  const [packagesLoading, setPackagesLoading] = useState<boolean>(true);
-  const [servicesLoading, setServicesLoading] = useState<boolean>(true);
+  const [packagesLoading, setPackagesLoading] = useState<boolean>(
+    () => !isSessionCacheFresh(ADVISORY_SESSION_CACHE_KEYS.packagesBundle)
+  );
+  const [servicesLoading, setServicesLoading] = useState<boolean>(
+    () => !isSessionCacheFresh(ADVISORY_SESSION_CACHE_KEYS.services)
+  );
   const [packagesError, setPackagesError] = useState<string | null>(null);
   const [pageViews, setPageViews] = useState<number>(1284);
 
@@ -602,6 +640,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
   }, [darkMode]);
 
   // Keep theme synchronized across open browser tabs via localStorage events
+  // and follow live OS theme changes when no explicit preference is saved
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
       if (event.key === THEME_STORAGE_KEY && isValidThemeMode(event.newValue)) {
@@ -609,7 +648,22 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
       }
     };
     window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+
+    const mediaQuery =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : null;
+    const handleSystemThemeChange = (e: MediaQueryListEvent) => {
+      if (!readStoredTheme()) {
+        setDarkMode(e.matches);
+      }
+    };
+    mediaQuery?.addEventListener?.('change', handleSystemThemeChange);
+
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      mediaQuery?.removeEventListener?.('change', handleSystemThemeChange);
+    };
   }, []);
 
   // Persist local mirror whenever state changes
@@ -678,157 +732,288 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     parsedRoute.kind === 'blog-post' ? (parsedRoute.blogSlug ?? null) : null;
   const isNotFound = parsedRoute.kind === 'not-found';
 
-  // Load public siteConfig & catalog overrides from Firestore safely in parallel
+  const isMountedRef = useRef(true);
   useEffect(() => {
-    let active = true;
-    async function hydratePublicFirestore() {
-      await Promise.allSettled([
-        (async () => {
-          try {
-            const configSnap = await getDoc(doc(db, 'siteConfig', 'main'));
-            if (active && configSnap.exists()) {
-              setSiteConfig((prev) => ({
-                ...prev,
-                ...(configSnap.data() as SiteConfig),
-              }));
-            }
-          } catch {
-            // Public config not created yet or offline; fallback stays active
-          }
-        })(),
-        (async () => {
-          try {
-            const svcQuery = query(
-              collection(db, 'services'),
-              where('active', '==', true)
-            );
-            const svcSnap = await getDocs(svcQuery);
-            if (active && !svcSnap.empty) {
-              const remote = svcSnap.docs.map((d) => d.data() as ServiceItem);
-              setServices((prev) => {
-                const byId = new Map(prev.map((s) => [s.id, s]));
-                remote.forEach((r) => byId.set(r.id, r));
-                return Array.from(byId.values()).sort((a, b) => a.number - b.number);
-              });
-            }
-          } catch {
-            // Keep seeded catalog if Firestore collection is empty
-          } finally {
-            if (active) setServicesLoading(false);
-          }
-        })(),
-        (async () => {
-          try {
-            const faqQuery = query(
-              collection(db, 'faqs'),
-              where('active', '==', true)
-            );
-            const faqSnap = await getDocs(faqQuery);
-            if (active && !faqSnap.empty) {
-              const remote = faqSnap.docs.map((d) => d.data() as FaqItem);
-              setFaqs((prev) => {
-                const byId = new Map(prev.map((f) => [f.id, f]));
-                remote.forEach((r) => byId.set(r.id, r));
-                return Array.from(byId.values()).sort((a, b) => a.order - b.order);
-              });
-            }
-          } catch {
-            // Keep seeded FAQs if Firestore collection is empty
-          }
-        })(),
-        (async () => {
-          try {
-            const blogQuery = query(
-              collection(db, 'blogPosts'),
-              where('published', '==', true)
-            );
-            const blogSnap = await getDocs(blogQuery);
-            if (active && !blogSnap.empty) {
-              const remote = blogSnap.docs.map((d) => d.data() as BlogPost);
-              setBlogPosts((prev) => {
-                const byId = new Map(prev.map((b) => [b.id, b]));
-                remote.forEach((r) => byId.set(r.id, r));
-                return Array.from(byId.values()).sort((a, b) =>
-                  b.publishedAt.localeCompare(a.publishedAt)
-                );
-              });
-            }
-          } catch {
-            // Keep seeded posts
-          }
-        })(),
-        (async () => {
-          try {
-            const [catSnap, pkgSnap] = await Promise.all([
-              getDocs(
-                query(
-                  collection(db, 'packageCategories'),
-                  where('isActive', '==', true)
-                )
-              ),
-              getDocs(
-                query(
-                  collection(db, 'packages'),
-                  where('isPublished', '==', true),
-                  where('isActive', '==', true)
-                )
-              ),
-            ]);
-            if (active && !catSnap.empty) {
-              const remote = catSnap.docs.map((d) => d.data() as PackageCategory);
-              setPackageCategories((prev) => {
-                const byId = new Map(prev.map((c) => [c.id, c]));
-                remote.forEach((r) => byId.set(r.id, r));
-                return Array.from(byId.values()).sort(
-                  (a, b) => a.displayOrder - b.displayOrder
-                );
-              });
-            }
-            if (active && !pkgSnap.empty) {
-              const remote = pkgSnap.docs.map((d) => d.data() as AdvisoryPackage);
-              setPackages((prev) => {
-                const byId = new Map(prev.map((p) => [p.id, p]));
-                remote.forEach((r) => byId.set(r.id, r));
-                return Array.from(byId.values()).sort(
-                  (a, b) => a.displayOrder - b.displayOrder
-                );
-              });
-            }
-            if (active) setPackagesError(null);
-          } catch {
-            // Fallback to locally hydrated packages if offline or unseeded
-          } finally {
-            if (active) setPackagesLoading(false);
-          }
-        })(),
-        (async () => {
-          try {
-            const testSnap = await getDocs(
-              query(collection(db, 'testimonials'), where('active', '==', true))
-            );
-            if (active && !testSnap.empty) {
-              const remote = testSnap.docs
-                .map((d, idx) =>
-                  normalizeTestimonialRecord(
-                    d.data() as Testimonial,
-                    idx + 1,
-                    DEFAULT_SITE_CONFIG.updatedAt
-                  )
-                )
-                .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
-              setTestimonials(remote);
-            }
-          } catch {
-            // Keep locally seeded testimonials if Firestore collection is unseeded or offline
-          }
-        })(),
-      ]);
-    }
-    void hydratePublicFirestore();
+    isMountedRef.current = true;
     return () => {
-      active = false;
+      isMountedRef.current = false;
     };
   }, []);
+
+  const publicDataRef = useRef({
+    siteConfig,
+    services,
+    faqs,
+    blogPosts,
+    packageCategories,
+    packages,
+    testimonials,
+  });
+  publicDataRef.current = {
+    siteConfig,
+    services,
+    faqs,
+    blogPosts,
+    packageCategories,
+    packages,
+    testimonials,
+  };
+
+  // Load public siteConfig & advisory catalog from Firestore in parallel,
+  // serving fresh sessionStorage cache hits first to prevent redundant API calls.
+  const hydratePublicFirestore = useCallback(async (forceRefresh = false) => {
+    if (forceRefresh) {
+      clearAdvisorySessionCache();
+    }
+
+    await Promise.allSettled([
+      (async () => {
+        if (!forceRefresh) {
+          const cached = readSessionCache<SiteConfig>(
+            ADVISORY_SESSION_CACHE_KEYS.siteConfig
+          );
+          if (cached) {
+            if (isMountedRef.current) setSiteConfig(cached);
+            return;
+          }
+        }
+        try {
+          const configSnap = await getDoc(doc(db, 'siteConfig', 'main'));
+          if (!isMountedRef.current) return;
+          const resolvedConfig = configSnap.exists()
+            ? {
+                ...publicDataRef.current.siteConfig,
+                ...(configSnap.data() as SiteConfig),
+              }
+            : publicDataRef.current.siteConfig;
+          if (configSnap.exists()) {
+            setSiteConfig(resolvedConfig);
+          }
+          writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.siteConfig, resolvedConfig);
+        } catch {
+          // Public config not created yet or offline; fallback stays active
+        }
+      })(),
+      (async () => {
+        if (!forceRefresh) {
+          const cached = readSessionCache<ServiceItem[]>(
+            ADVISORY_SESSION_CACHE_KEYS.services
+          );
+          if (cached) {
+            if (isMountedRef.current) {
+              setServices(cached);
+              setServicesLoading(false);
+            }
+            return;
+          }
+        }
+        try {
+          const svcQuery = query(
+            collection(db, 'services'),
+            where('active', '==', true)
+          );
+          const svcSnap = await getDocs(svcQuery);
+          if (!isMountedRef.current) return;
+          let resolvedServices = publicDataRef.current.services;
+          if (!svcSnap.empty) {
+            const remote = svcSnap.docs.map((d) => d.data() as ServiceItem);
+            const byId = new Map(resolvedServices.map((s) => [s.id, s]));
+            remote.forEach((r) => byId.set(r.id, r));
+            resolvedServices = Array.from(byId.values()).sort(
+              (a, b) => a.number - b.number
+            );
+            setServices(resolvedServices);
+          }
+          writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.services, resolvedServices);
+        } catch {
+          // Keep seeded catalog if Firestore collection is empty or offline
+        } finally {
+          if (isMountedRef.current) setServicesLoading(false);
+        }
+      })(),
+      (async () => {
+        if (!forceRefresh) {
+          const cached = readSessionCache<FaqItem[]>(
+            ADVISORY_SESSION_CACHE_KEYS.faqs
+          );
+          if (cached) {
+            if (isMountedRef.current) setFaqs(cached);
+            return;
+          }
+        }
+        try {
+          const faqQuery = query(
+            collection(db, 'faqs'),
+            where('active', '==', true)
+          );
+          const faqSnap = await getDocs(faqQuery);
+          if (!isMountedRef.current) return;
+          let resolvedFaqs = publicDataRef.current.faqs;
+          if (!faqSnap.empty) {
+            const remote = faqSnap.docs.map((d) => d.data() as FaqItem);
+            const byId = new Map(resolvedFaqs.map((f) => [f.id, f]));
+            remote.forEach((r) => byId.set(r.id, r));
+            resolvedFaqs = Array.from(byId.values()).sort((a, b) => a.order - b.order);
+            setFaqs(resolvedFaqs);
+          }
+          writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.faqs, resolvedFaqs);
+        } catch {
+          // Keep seeded FAQs if Firestore collection is empty or offline
+        }
+      })(),
+      (async () => {
+        if (!forceRefresh) {
+          const cached = readSessionCache<BlogPost[]>(
+            ADVISORY_SESSION_CACHE_KEYS.blogPosts
+          );
+          if (cached) {
+            if (isMountedRef.current) setBlogPosts(cached);
+            return;
+          }
+        }
+        try {
+          const blogQuery = query(
+            collection(db, 'blogPosts'),
+            where('published', '==', true)
+          );
+          const blogSnap = await getDocs(blogQuery);
+          if (!isMountedRef.current) return;
+          let resolvedPosts = publicDataRef.current.blogPosts;
+          if (!blogSnap.empty) {
+            const remote = blogSnap.docs.map((d) => d.data() as BlogPost);
+            const byId = new Map(resolvedPosts.map((b) => [b.id, b]));
+            remote.forEach((r) => byId.set(r.id, r));
+            resolvedPosts = Array.from(byId.values()).sort((a, b) =>
+              b.publishedAt.localeCompare(a.publishedAt)
+            );
+            setBlogPosts(resolvedPosts);
+          }
+          writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.blogPosts, resolvedPosts);
+        } catch {
+          // Keep seeded posts
+        }
+      })(),
+      (async () => {
+        if (!forceRefresh) {
+          const cached = readSessionCache<{
+            categories: PackageCategory[];
+            packages: AdvisoryPackage[];
+          }>(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
+          if (cached) {
+            if (isMountedRef.current) {
+              setPackageCategories(cached.categories);
+              setPackages(cached.packages);
+              setPackagesError(null);
+              setPackagesLoading(false);
+            }
+            return;
+          }
+        }
+        try {
+          const [catSnap, pkgSnap] = await Promise.all([
+            getDocs(
+              query(
+                collection(db, 'packageCategories'),
+                where('isActive', '==', true)
+              )
+            ),
+            getDocs(
+              query(
+                collection(db, 'packages'),
+                where('isPublished', '==', true),
+                where('isActive', '==', true)
+              )
+            ),
+          ]);
+          if (!isMountedRef.current) return;
+          let resolvedCategories = publicDataRef.current.packageCategories;
+          if (!catSnap.empty) {
+            const remote = catSnap.docs.map((d) => d.data() as PackageCategory);
+            const byId = new Map(resolvedCategories.map((c) => [c.id, c]));
+            remote.forEach((r) => byId.set(r.id, r));
+            resolvedCategories = Array.from(byId.values()).sort(
+              (a, b) => a.displayOrder - b.displayOrder
+            );
+            setPackageCategories(resolvedCategories);
+          }
+          let resolvedPackages = publicDataRef.current.packages;
+          if (!pkgSnap.empty) {
+            const remote = pkgSnap.docs.map((d) => d.data() as AdvisoryPackage);
+            const byId = new Map(resolvedPackages.map((p) => [p.id, p]));
+            remote.forEach((r) => byId.set(r.id, r));
+            resolvedPackages = Array.from(byId.values()).sort(
+              (a, b) => a.displayOrder - b.displayOrder
+            );
+            setPackages(resolvedPackages);
+          }
+          setPackagesError(null);
+          writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.packagesBundle, {
+            categories: resolvedCategories,
+            packages: resolvedPackages,
+          });
+        } catch {
+          // Fallback to locally hydrated packages if offline or unseeded
+        } finally {
+          if (isMountedRef.current) setPackagesLoading(false);
+        }
+      })(),
+      (async () => {
+        if (!forceRefresh) {
+          const cached = readSessionCache<Testimonial[]>(
+            ADVISORY_SESSION_CACHE_KEYS.testimonials
+          );
+          if (cached) {
+            if (isMountedRef.current) setTestimonials(cached);
+            return;
+          }
+        }
+        try {
+          const testSnap = await getDocs(
+            query(collection(db, 'testimonials'), where('active', '==', true))
+          );
+          if (!isMountedRef.current) return;
+          let resolvedTestimonials = publicDataRef.current.testimonials;
+          if (!testSnap.empty) {
+            resolvedTestimonials = testSnap.docs
+              .map((d, idx) =>
+                normalizeTestimonialRecord(
+                  d.data() as Testimonial,
+                  idx + 1,
+                  DEFAULT_SITE_CONFIG.updatedAt
+                )
+              )
+              .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+            setTestimonials(resolvedTestimonials);
+          }
+          writeSessionCache(
+            ADVISORY_SESSION_CACHE_KEYS.testimonials,
+            resolvedTestimonials
+          );
+        } catch {
+          // Keep locally seeded testimonials if Firestore collection is unseeded or offline
+        }
+      })(),
+    ]);
+  }, []);
+
+  const refreshAdvisoryData = useCallback(
+    async (force = true) => {
+      if (force) {
+        setServicesLoading(true);
+        setPackagesLoading(true);
+      }
+      await hydratePublicFirestore(force);
+    },
+    [hydratePublicFirestore]
+  );
+
+  const clearAdvisoryCache = useCallback(() => {
+    clearAdvisorySessionCache();
+  }, []);
+
+  useEffect(() => {
+    void hydratePublicFirestore(false);
+  }, [hydratePublicFirestore]);
 
   const suppressFirebaseAutoLoginRef = useRef(false);
 
@@ -1944,6 +2129,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         updatedAt: now,
       };
       setServices((prev) => [...prev, item]);
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.services);
       await appendAuditLog(
         'SERVICE_CREATED',
         `services/${item.id}`,
@@ -1965,6 +2151,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     async (id: string) => {
       const target = services.find((s) => s.id === id);
       setServices((prev) => prev.filter((s) => s.id !== id));
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.services);
       await appendAuditLog(
         'SERVICE_DELETED',
         `services/${id}`,
@@ -2000,6 +2187,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         updatedAt: now,
       };
       setFaqs((prev) => [...prev, item]);
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.faqs);
       await appendAuditLog(
         'FAQ_CREATED',
         `faqs/${item.id}`,
@@ -2021,6 +2209,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     async (id: string) => {
       const target = faqs.find((f) => f.id === id);
       setFaqs((prev) => prev.filter((f) => f.id !== id));
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.faqs);
       await appendAuditLog(
         'FAQ_DELETED',
         `faqs/${id}`,
@@ -2056,6 +2245,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         updatedAt: now,
       };
       setBlogPosts((prev) => [post, ...prev]);
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.blogPosts);
       await appendAuditLog(
         'BLOG_CREATED',
         `blogPosts/${post.id}`,
@@ -2084,6 +2274,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           b.id === id ? { ...b, published: nextPublished, updatedAt } : b
         )
       );
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.blogPosts);
       await appendAuditLog(
         'BLOG_STATUS_UPDATED',
         `blogPosts/${id}`,
@@ -2108,6 +2299,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     async (id: string) => {
       const target = blogPosts.find((b) => b.id === id);
       setBlogPosts((prev) => prev.filter((b) => b.id !== id));
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.blogPosts);
       await appendAuditLog(
         'BLOG_DELETED',
         `blogPosts/${id}`,
@@ -2193,6 +2385,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         updatedAt: new Date().toISOString(),
       };
       setSiteConfig(next);
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.siteConfig);
       await appendAuditLog(
         'SITE_CONFIG_UPDATED',
         'siteConfig/main',
@@ -2442,6 +2635,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         const filtered = prev.filter((p) => p.id !== normalized.id);
         return [...filtered, normalized].sort((a, b) => a.displayOrder - b.displayOrder);
       });
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
 
       await appendAuditLog(
         exists ? 'PACKAGE_UPDATED' : 'PACKAGE_CREATED',
@@ -2466,6 +2660,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         }
       }
       setPackages((prev) => prev.filter((p) => p.id !== id));
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
       await appendAuditLog(
         'PACKAGE_DELETED',
         `packages/${id}`,
@@ -2528,6 +2723,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         ...packageCategories.map((c) => setDoc(doc(db, 'packageCategories', c.id), c)),
         ...packages.map((p) => setDoc(doc(db, 'packages', p.id), p)),
       ]);
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
       await appendAuditLog(
         'PACKAGES_CLOUD_SYNCED',
         'packages',
@@ -2595,6 +2791,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           )
           .sort((a, b) => a.displayOrder - b.displayOrder)
       );
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
       await appendAuditLog(
         'PACKAGE_REORDERED',
         `packages/${id}`,
@@ -2635,6 +2832,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           .map((c) => (c.id === updated.id ? updated : c))
           .sort((a, b) => a.displayOrder - b.displayOrder)
       );
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
       await appendAuditLog(
         'PACKAGE_CATEGORY_UPDATED',
         `packageCategories/${updated.id}`,
@@ -2838,6 +3036,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           (a, b) => (a.order ?? 999) - (b.order ?? 999)
         );
       });
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.testimonials);
 
       await appendAuditLog(
         existing ? 'TESTIMONIAL_UPDATED' : 'TESTIMONIAL_CREATED',
@@ -2862,6 +3061,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         }
       }
       setTestimonials((prev) => prev.filter((t) => t.id !== id));
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.testimonials);
       await appendAuditLog(
         'TESTIMONIAL_DELETED',
         `testimonials/${id}`,
@@ -2945,6 +3145,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           )
           .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
       );
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.testimonials);
 
       await appendAuditLog(
         'TESTIMONIAL_REORDERED',
@@ -2971,6 +3172,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           setDoc(doc(db, 'testimonials', item.id), item)
         )
       );
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.testimonials);
       await appendAuditLog(
         'TESTIMONIALS_CLOUD_SYNCED',
         'testimonials',
@@ -3078,6 +3280,8 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     toggleTestimonialActive,
     reorderTestimonial,
     syncTestimonialsToCloud,
+    refreshAdvisoryData,
+    clearAdvisoryCache,
   };
 
   return (

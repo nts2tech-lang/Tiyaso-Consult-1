@@ -6,6 +6,7 @@ import {
   type ResponsiveImagePreset,
   type ResponsiveImageVariant,
 } from '../utils/responsiveImages';
+import { Image } from './Image';
 
 export interface ResponsiveImageProps {
   src: string;
@@ -16,7 +17,9 @@ export interface ResponsiveImageProps {
   preset?: ResponsiveImagePreset;
   /** Optional explicit multi-width variants overriding the built-in manifest. */
   variants?: ResponsiveImageVariant[];
-  /** Marks above-the-fold LCP imagery as eager + high fetchPriority. */
+  /** Marks above-the-fold hero / LCP imagery as eager + high fetchPriority. */
+  isHero?: boolean;
+  /** Alias for `isHero` marking above-the-fold LCP imagery as eager + high fetchPriority. */
   priority?: boolean;
   width?: number;
   height?: number;
@@ -36,6 +39,7 @@ export function ResponsiveImage({
   sizes,
   preset = 'hero',
   variants,
+  isHero = false,
   priority = false,
   width,
   height,
@@ -67,19 +71,17 @@ export function ResponsiveImage({
   const computedSizes = resolveImageSizes(sizes, preset);
   const imgWidth = width ?? resolved.intrinsicWidth;
   const imgHeight = height ?? resolved.intrinsicHeight;
+  const heroFlag = Boolean(isHero || priority);
 
   const imgElement = (
-    <img
+    <Image
+      isHero={heroFlag}
       src={resolved.fallbackSrc}
       srcSet={resolved.fallbackSrcSet}
       sizes={resolved.fallbackSrcSet ? computedSizes : undefined}
       alt={alt}
       width={imgWidth}
       height={imgHeight}
-      loading={priority ? 'eager' : 'lazy'}
-      decoding={priority ? 'sync' : 'async'}
-      fetchPriority={priority ? 'high' : 'auto'}
-      referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}
     />

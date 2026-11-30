@@ -245,12 +245,15 @@ test('FAQPage JSON-LD schema builder, safe serializer, filtering, and validation
   assert.deepEqual(validFaq, {});
 });
 
-test('Testimonial carousel math, swipe thresholds, vertical filtering, and catalog coverage work accurately', async () => {
+test('Testimonial carousel math, swipe thresholds, vertical filtering, interleaving, windowing, and catalog coverage work accurately', async () => {
   const {
+    computeAutoPlayProgress,
     filterTestimonialsByVertical,
     formatSlideCounter,
     getInitials,
     getSwipeDirection,
+    getVisibleSlideWindow,
+    interleaveTestimonialsByVertical,
     wrapIndex,
   } = await import('./carousel');
   const { TESTIMONIALS } = await import('../data/catalog');
@@ -279,6 +282,13 @@ test('Testimonial carousel math, swipe thresholds, vertical filtering, and catal
   assert.equal(getInitials('Devendra Pratap Singh'), 'DS');
   assert.equal(getInitials('Neha & Rohit Agarwal'), 'NA');
 
+  // Auto-play progress clamping
+  assert.equal(computeAutoPlayProgress(0, 6000), 0);
+  assert.equal(computeAutoPlayProgress(3000, 6000), 0.5);
+  assert.equal(computeAutoPlayProgress(9000, 6000), 1);
+  assert.equal(computeAutoPlayProgress(-100, 6000), 0);
+  assert.equal(computeAutoPlayProgress(1000, 0), 0);
+
   // Verify every vertical has 3 attributable testimonials with quantitative proof
   for (const slug of [
     'business-growth',
@@ -294,6 +304,33 @@ test('Testimonial carousel math, swipe thresholds, vertical filtering, and catal
     );
   }
   assert.equal(filterTestimonialsByVertical(TESTIMONIALS, 'all').length, 12);
+
+  // 4-vertical round-robin interleaving showcases all 4 verticals in the first 4 slides
+  const interleaved = interleaveTestimonialsByVertical(TESTIMONIALS);
+  assert.equal(interleaved.length, 12);
+  assert.deepEqual(
+    interleaved.slice(0, 4).map((t) => t.vertical),
+    ['business-growth', 'play-school', 'election-campaign', 'ngo-growth']
+  );
+  assert.deepEqual(
+    interleaved.slice(4, 8).map((t) => t.vertical),
+    ['business-growth', 'play-school', 'election-campaign', 'ngo-growth']
+  );
+
+  // Synchronized 4-card slide windowing covers all 4 verticals per page
+  const pageOne = getVisibleSlideWindow(interleaved, 1, 4);
+  assert.equal(pageOne.length, 4);
+  assert.deepEqual(
+    pageOne.map((entry) => entry.index),
+    [0, 1, 2, 3]
+  );
+  const pageTwo = getVisibleSlideWindow(interleaved, 5, 4);
+  assert.deepEqual(
+    pageTwo.map((entry) => entry.index),
+    [4, 5, 6, 7]
+  );
+  assert.equal(getVisibleSlideWindow(TESTIMONIALS.slice(0, 3), 1, 4).length, 3);
+  assert.deepEqual(getVisibleSlideWindow([], 0, 4), []);
 });
 
 test('SEO routing, unique metadata, robots policy, JSON-LD @graph, sitemap, and WhatsApp URLs work accurately', async () => {
@@ -332,7 +369,7 @@ test('SEO routing, unique metadata, robots policy, JSON-LD @graph, sitemap, and 
   );
   assert.equal(parseAppRoute('/random-unknown-route', slugs).kind, 'not-found');
 
-  // All 14 canonical public routes must have unique titles, unique descriptions, and indexable robots
+  // All 16 canonical public routes must have unique titles, unique descriptions, and indexable robots
   const publicRoutes = [
     '/',
     '/about',
@@ -345,8 +382,10 @@ test('SEO routing, unique metadata, robots policy, JSON-LD @graph, sitemap, and 
     '/blog',
     ...slugs.map((s) => `/blog/${s}`),
     '/contact',
+    '/privacy-policy',
+    '/terms-and-conditions',
   ];
-  assert.equal(publicRoutes.length, 14);
+  assert.equal(publicRoutes.length, 16);
 
   const titles = new Set<string>();
   const descriptions = new Set<string>();
@@ -1629,8 +1668,413 @@ test('ProjectOutcomes dataset computes Completed, In Progress, and Scaling share
   assert.equal(withLive.items[1].count, baseNgo.items[1].count + 1);
 });
 
+test('Image Core Web Vitals resolver automatically applies loading="lazy" and decoding="async" for non-hero images', async () => {
+  const { resolveImagePerformanceAttrs } = await import('./imagePerformance');
 
+  // Default (non-hero) images automatically get lazy loading + async decoding
+  const defaultAttrs = resolveImagePerformanceAttrs();
+  assert.deepEqual(defaultAttrs, {
+    loading: 'lazy',
+    decoding: 'async',
+    fetchPriority: 'auto',
+  });
 
+  // Explicit isHero=false also enforces lazy + async
+  const explicitNonHero = resolveImagePerformanceAttrs({ isHero: false });
+  assert.equal(explicitNonHero.loading, 'lazy');
+  assert.equal(explicitNonHero.decoding, 'async');
+  assert.equal(explicitNonHero.fetchPriority, 'auto');
 
+  // Hero / priority above-the-fold images stay eager + sync + high fetchPriority for LCP
+  const heroAttrs = resolveImagePerformanceAttrs({ isHero: true });
+  assert.deepEqual(heroAttrs, {
+    loading: 'eager',
+    decoding: 'sync',
+    fetchPriority: 'high',
+  });
+
+  const priorityAlias = resolveImagePerformanceAttrs({ priority: true });
+  assert.deepEqual(priorityAlias, heroAttrs);
+
+  // Explicit attribute overrides are still respected when needed
+  const overridden = resolveImagePerformanceAttrs({
+    isHero: false,
+    fetchPriority: 'low',
+  });
+  assert.equal(overridden.loading, 'lazy');
+  assert.equal(overridden.decoding, 'async');
+  assert.equal(overridden.fetchPriority, 'low');
+});
+
+test('ReadingProgressBar helpers match Blog & Service routes and compute clamped scroll percentages accurately', async () => {
+  const {
+    computeScrollProgress,
+    formatReadingProgressPercent,
+    isReadingProgressRoute,
+  } = await import('./readingProgress');
+
+  // Active on Blog index, Blog articles, Services hub, and all 4 Service vertical pages
+  assert.equal(isReadingProgressRoute('/blog'), true);
+  assert.equal(isReadingProgressRoute('/blog/csr-1-12a-80g-readiness-checklist'), true);
+  assert.equal(isReadingProgressRoute('/', 'csr-1-12a-80g-readiness-checklist'), true);
+  assert.equal(isReadingProgressRoute('/services'), true);
+  assert.equal(isReadingProgressRoute('/services/business-growth'), true);
+  assert.equal(isReadingProgressRoute('/services/ngo-growth'), true);
+  assert.equal(isReadingProgressRoute('/services/play-school'), true);
+  assert.equal(isReadingProgressRoute('/services/election-campaign'), true);
+
+  // Hidden on non-editorial routes and 404 pages
+  assert.equal(isReadingProgressRoute('/'), false);
+  assert.equal(isReadingProgressRoute('/about'), false);
+  assert.equal(isReadingProgressRoute('/packages'), false);
+  assert.equal(isReadingProgressRoute('/contact'), false);
+  assert.equal(isReadingProgressRoute('/admin'), false);
+  assert.equal(isReadingProgressRoute('/blog', null, true), false);
+
+  // Scroll math clamping & edge cases
+  assert.equal(
+    computeScrollProgress({ scrollTop: 0, scrollHeight: 3000, clientHeight: 1000 }),
+    0
+  );
+  assert.equal(
+    computeScrollProgress({ scrollTop: 1000, scrollHeight: 3000, clientHeight: 1000 }),
+    0.5
+  );
+  assert.equal(
+    computeScrollProgress({ scrollTop: 2000, scrollHeight: 3000, clientHeight: 1000 }),
+    1
+  );
+  // Mobile overscroll bounce clamps cleanly to [0, 1]
+  assert.equal(
+    computeScrollProgress({ scrollTop: -60, scrollHeight: 3000, clientHeight: 1000 }),
+    0
+  );
+  assert.equal(
+    computeScrollProgress({ scrollTop: 2600, scrollHeight: 3000, clientHeight: 1000 }),
+    1
+  );
+  // Short pages with no scroll room return 0 without NaN/Infinity
+  assert.equal(
+    computeScrollProgress({ scrollTop: 0, scrollHeight: 800, clientHeight: 1000 }),
+    0
+  );
+
+  // ARIA integer percentage formatting
+  assert.equal(formatReadingProgressPercent(0), 0);
+  assert.equal(formatReadingProgressPercent(0.376), 38);
+  assert.equal(formatReadingProgressPercent(1), 100);
+  assert.equal(formatReadingProgressPercent(Number.NaN), 0);
+});
+
+test('Dev SEO audit hook helpers detect missing description and og:image tags on main routes and skip /admin', async () => {
+  const {
+    auditRouteSeoMeta,
+    formatSeoAuditWarningMessage,
+    isMainPublicSeoRoute,
+  } = await import('./seoAudit');
+  const { buildPageSeoMeta } = await import('./seo');
+  const {
+    DEFAULT_SITE_CONFIG,
+    INITIAL_BLOG_POSTS,
+    INITIAL_SERVICES,
+  } = await import('../data/catalog');
+
+  // Main public routes are audited; /admin is skipped
+  assert.equal(isMainPublicSeoRoute('/'), true);
+  assert.equal(isMainPublicSeoRoute('/services/business-growth'), true);
+  assert.equal(isMainPublicSeoRoute('/privacy-policy'), true);
+  assert.equal(isMainPublicSeoRoute('/terms-and-conditions'), true);
+  assert.equal(isMainPublicSeoRoute('/admin'), false);
+  assert.equal(isMainPublicSeoRoute('/admin/settings'), false);
+
+  // Missing essential tags produce actionable warnings
+  const missingAll = auditRouteSeoMeta('/packages', {
+    description: '',
+    ogDescription: null,
+    ogImage: '',
+  });
+  assert.deepEqual(
+    missingAll.map((w) => w.code),
+    ['missing-description', 'missing-og-description', 'missing-og-image']
+  );
+  const formatted = formatSeoAuditWarningMessage('/packages', missingAll);
+  assert.ok(formatted.includes('[SEO Audit]'));
+  assert.ok(formatted.includes('meta[name="description"]'));
+  assert.ok(formatted.includes('meta[property="og:image"]'));
+
+  // Invalid og:image value is flagged
+  const invalidOg = auditRouteSeoMeta('/about', {
+    description: 'Valid description for About TiyaSo Advisory Consultation.',
+    ogDescription: 'Valid OG description for About TiyaSo Advisory Consultation.',
+    ogImage: 'not-a-valid-image-url',
+  });
+  assert.deepEqual(
+    invalidOg.map((w) => w.code),
+    ['invalid-og-image']
+  );
+
+  // /admin produces zero warnings even when tags are absent
+  assert.deepEqual(
+    auditRouteSeoMeta('/admin', { description: '', ogDescription: '', ogImage: '' }),
+    []
+  );
+
+  // Every main site route produced by buildPageSeoMeta passes the audit cleanly
+  const mainRoutes = [
+    '/',
+    '/about',
+    '/services',
+    '/packages',
+    '/services/business-growth',
+    '/services/play-school',
+    '/services/election-campaign',
+    '/services/ngo-growth',
+    '/blog',
+    '/contact',
+    '/privacy-policy',
+    '/terms-and-conditions',
+  ];
+  for (const route of mainRoutes) {
+    const meta = buildPageSeoMeta(route, {
+      siteConfig: DEFAULT_SITE_CONFIG,
+      blogPosts: INITIAL_BLOG_POSTS,
+      services: INITIAL_SERVICES,
+      baseUrl: 'https://tiyaso.com',
+    });
+    const warnings = auditRouteSeoMeta(route, {
+      description: meta.description,
+      ogDescription: meta.description,
+      ogImage: meta.ogImage,
+    });
+    assert.deepEqual(warnings, [], `Expected zero SEO audit warnings on ${route}`);
+  }
+});
+
+test('sitemap.config.ts automatically crawls static & published blog routes and generates valid XML excluding /admin', async () => {
+  const { crawlAppRoutes, generateSitemapXml } = await import('../../sitemap.config');
+  const entries = crawlAppRoutes(process.cwd(), '2026-11-30');
+  const paths = entries.map((e) => e.path);
+
+  assert.ok(paths.includes('/'));
+  assert.ok(paths.includes('/about'));
+  assert.ok(paths.includes('/services'));
+  assert.ok(paths.includes('/packages'));
+  assert.ok(paths.includes('/services/business-growth'));
+  assert.ok(paths.includes('/services/play-school'));
+  assert.ok(paths.includes('/services/election-campaign'));
+  assert.ok(paths.includes('/services/ngo-growth'));
+  assert.ok(paths.includes('/blog'));
+  assert.ok(paths.includes('/blog/csr-1-12a-80g-readiness-checklist'));
+  assert.ok(paths.includes('/contact'));
+  assert.ok(paths.includes('/privacy-policy'));
+  assert.ok(paths.includes('/terms-and-conditions'));
+  assert.ok(!paths.includes('/admin'), 'Sitemap must exclude private /admin route');
+  assert.equal(entries.length, 16);
+
+  const xml = generateSitemapXml({
+    siteUrl: 'https://tiyaso.com/',
+    rootDir: process.cwd(),
+    defaultLastMod: '2026-11-30',
+  });
+  assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
+  assert.ok(xml.includes('<loc>https://tiyaso.com/</loc>'));
+  assert.ok(xml.includes('<loc>https://tiyaso.com/privacy-policy</loc>'));
+  assert.ok(xml.includes('<loc>https://tiyaso.com/terms-and-conditions</loc>'));
+  assert.ok(xml.includes('<loc>https://tiyaso.com/blog/plan-montessori-play-school-90-days</loc>'));
+  assert.ok(!xml.includes('/admin'));
+});
+
+test('sessionCache caches advisory datasets in sessionStorage with TTL expiry, invalidation, and storage-error resilience', async () => {
+  const {
+    ADVISORY_SESSION_CACHE_KEYS,
+    SESSION_CACHE_PREFIX,
+    buildSessionCacheStorageKey,
+    clearAdvisorySessionCache,
+    invalidateSessionCache,
+    isSessionCacheFresh,
+    readSessionCache,
+    writeSessionCache,
+  } = await import('./sessionCache');
+
+  // Lightweight in-memory Storage mock matching window.sessionStorage
+  const backing = new Map<string, string>();
+  const mockStorage = {
+    get length() {
+      return backing.size;
+    },
+    getItem(k: string) {
+      return backing.has(k) ? (backing.get(k) ?? null) : null;
+    },
+    setItem(k: string, v: string) {
+      backing.set(k, v);
+    },
+    removeItem(k: string) {
+      backing.delete(k);
+    },
+    key(index: number) {
+      return Array.from(backing.keys())[index] ?? null;
+    },
+  };
+
+  const t0 = 1_700_000_000_000;
+  const sampleServices = [
+    { id: 'svc-1', title: 'Business Growth Advisory', number: 1 },
+    { id: 'svc-2', title: 'Play School Setup', number: 2 },
+  ];
+
+  // Miss on empty storage
+  assert.equal(
+    readSessionCache(ADVISORY_SESSION_CACHE_KEYS.services, {
+      storage: mockStorage,
+      now: t0,
+    }),
+    null
+  );
+  assert.equal(
+    isSessionCacheFresh(ADVISORY_SESSION_CACHE_KEYS.services, {
+      storage: mockStorage,
+      now: t0,
+    }),
+    false
+  );
+
+  // Write and read fresh hit within TTL
+  const wrote = writeSessionCache(
+    ADVISORY_SESSION_CACHE_KEYS.services,
+    sampleServices,
+    { storage: mockStorage, now: t0, ttlMs: 60_000 }
+  );
+  assert.equal(wrote, true);
+  assert.equal(
+    isSessionCacheFresh(ADVISORY_SESSION_CACHE_KEYS.services, {
+      storage: mockStorage,
+      now: t0 + 30_000,
+    }),
+    true
+  );
+  assert.deepEqual(
+    readSessionCache(ADVISORY_SESSION_CACHE_KEYS.services, {
+      storage: mockStorage,
+      now: t0 + 30_000,
+    }),
+    sampleServices
+  );
+
+  // Stricter maxAgeMs triggers expiry & eviction even before envelope expiresAt
+  assert.equal(
+    readSessionCache(ADVISORY_SESSION_CACHE_KEYS.services, {
+      storage: mockStorage,
+      now: t0 + 25_000,
+      maxAgeMs: 20_000,
+    }),
+    null
+  );
+  assert.equal(
+    backing.has(buildSessionCacheStorageKey(ADVISORY_SESSION_CACHE_KEYS.services)),
+    false
+  );
+
+  // Envelope TTL expiration automatically evicts stale entry
+  writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.services, sampleServices, {
+    storage: mockStorage,
+    now: t0,
+    ttlMs: 10_000,
+  });
+  assert.equal(
+    readSessionCache(ADVISORY_SESSION_CACHE_KEYS.services, {
+      storage: mockStorage,
+      now: t0 + 10_000,
+    }),
+    null
+  );
+  assert.equal(
+    backing.has(buildSessionCacheStorageKey(ADVISORY_SESSION_CACHE_KEYS.services)),
+    false
+  );
+
+  // Corrupted JSON and version-mismatched envelopes are safely evicted
+  const faqKey = buildSessionCacheStorageKey(ADVISORY_SESSION_CACHE_KEYS.faqs);
+  mockStorage.setItem(faqKey, '{broken-json');
+  assert.equal(
+    readSessionCache(ADVISORY_SESSION_CACHE_KEYS.faqs, { storage: mockStorage, now: t0 }),
+    null
+  );
+  assert.equal(backing.has(faqKey), false);
+
+  mockStorage.setItem(
+    faqKey,
+    JSON.stringify({ version: 999, cachedAt: t0, expiresAt: t0 + 60_000, data: [] })
+  );
+  assert.equal(
+    readSessionCache(ADVISORY_SESSION_CACHE_KEYS.faqs, { storage: mockStorage, now: t0 }),
+    null
+  );
+  assert.equal(backing.has(faqKey), false);
+
+  // Targeted invalidation & prefix-scoped clear leave unrelated session keys intact
+  mockStorage.setItem('unrelated_app_key', 'keep-me');
+  writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.services, sampleServices, {
+    storage: mockStorage,
+    now: t0,
+  });
+  writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.testimonials, [{ id: 't1' }], {
+    storage: mockStorage,
+    now: t0,
+  });
+  invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.services, mockStorage);
+  assert.equal(
+    readSessionCache(ADVISORY_SESSION_CACHE_KEYS.services, {
+      storage: mockStorage,
+      now: t0,
+    }),
+    null
+  );
+  assert.deepEqual(
+    readSessionCache(ADVISORY_SESSION_CACHE_KEYS.testimonials, {
+      storage: mockStorage,
+      now: t0,
+    }),
+    [{ id: 't1' }]
+  );
+
+  clearAdvisorySessionCache(mockStorage);
+  assert.equal(mockStorage.getItem('unrelated_app_key'), 'keep-me');
+  assert.ok(
+    Array.from(backing.keys()).every((k) => !k.startsWith(SESSION_CACHE_PREFIX))
+  );
+
+  // Quota-exceeded / throwing storage degrades gracefully without throwing
+  const throwingStorage = {
+    length: 0,
+    getItem() {
+      throw new Error('SecurityError');
+    },
+    setItem() {
+      throw new Error('QuotaExceededError');
+    },
+    removeItem() {
+      throw new Error('SecurityError');
+    },
+    key() {
+      return null;
+    },
+  };
+  assert.equal(
+    writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.siteConfig, { a: 1 }, {
+      storage: throwingStorage,
+    }),
+    false
+  );
+  assert.equal(
+    readSessionCache(ADVISORY_SESSION_CACHE_KEYS.siteConfig, {
+      storage: throwingStorage,
+    }),
+    null
+  );
+  assert.equal(
+    readSessionCache(ADVISORY_SESSION_CACHE_KEYS.siteConfig, { storage: null }),
+    null
+  );
+});
 
 

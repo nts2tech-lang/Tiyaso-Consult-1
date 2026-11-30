@@ -16,6 +16,7 @@ import { DEFAULT_LOGO_PATH, VERTICAL_LIST } from '../data/catalog';
 import type { RoutePath, VerticalSlug } from '../types/advisory';
 import type { LocalizedVerticalCopy, TranslationKey } from '../utils/i18n';
 import { preloadAdminDashboard } from '../utils/lazyChunks';
+import { Image } from './Image';
 
 function getMobileRouteContext(
   route: RoutePath,
@@ -40,6 +41,9 @@ function getMobileRouteContext(
   if (route === '/blog') return { title: t('nav.blog'), backTo: '/' };
   if (route.startsWith('/blog/')) return { title: t('nav.insights'), backTo: '/blog' };
   if (route === '/contact') return { title: t('nav.contact'), backTo: '/' };
+  if (route === '/privacy-policy') return { title: 'Privacy Policy', backTo: '/' };
+  if (route === '/terms-and-conditions')
+    return { title: 'Terms & Conditions', backTo: '/' };
   if (route === '/admin') return { title: t('nav.admin'), backTo: '/' };
   return { title: '', backTo: '/' };
 }
@@ -132,13 +136,12 @@ export function Navbar() {
                   className="hidden sm:flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8921F] rounded-md"
                 >
                   <span className="inline-flex items-center bg-white rounded-lg px-2 py-0.5 dark:border dark:border-slate-700/80">
-                    <img
+                    <Image
+                      isHero
                       src={siteConfig.logoDataUrl || DEFAULT_LOGO_PATH}
                       alt={`${siteConfig.brandName} logo`}
                       width={210}
                       height={44}
-                      decoding="sync"
-                      referrerPolicy="no-referrer"
                       className="h-9 lg:h-11 w-auto object-contain max-w-[180px] lg:max-w-[210px]"
                     />
                   </span>
@@ -155,13 +158,12 @@ export function Navbar() {
                 className="flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8921F] rounded-md"
               >
                 <span className="inline-flex items-center bg-white rounded-lg px-1.5 sm:px-2 py-0.5 dark:border dark:border-slate-700/80">
-                  <img
+                  <Image
+                    isHero
                     src={siteConfig.logoDataUrl || DEFAULT_LOGO_PATH}
                     alt={`${siteConfig.brandName} logo`}
                     width={210}
                     height={44}
-                    decoding="sync"
-                    referrerPolicy="no-referrer"
                     className="h-8 sm:h-9 lg:h-11 w-auto object-contain max-w-[165px] sm:max-w-[190px] lg:max-w-[210px]"
                   />
                 </span>
@@ -333,19 +335,26 @@ export function Navbar() {
               aria-pressed={darkMode}
               aria-label={darkMode ? t('nav.switchToLight') : t('nav.switchToDark')}
               title={darkMode ? t('nav.switchToLight') : t('nav.switchToDark')}
-              className="h-10 min-w-[40px] px-2.5 xl:px-3 inline-flex items-center justify-center gap-1.5 rounded-xl lg:rounded-lg border border-slate-200 dark:border-slate-700/90 bg-slate-50/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 hover:border-[#C8921F] dark:hover:border-[#E0A82E] hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8921F]"
+              className="group h-10 min-w-[40px] px-2.5 xl:px-3 inline-flex items-center justify-center gap-1.5 rounded-xl lg:rounded-lg border border-slate-200 dark:border-slate-700/90 bg-slate-50/90 dark:bg-[#0F1B33] text-slate-700 dark:text-slate-200 hover:border-[#C8921F] dark:hover:border-[#E0A82E] hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8921F]"
             >
-              {darkMode ? (
+              <span className="relative w-[18px] h-[18px] lg:w-4 lg:h-4 inline-flex items-center justify-center">
                 <Sun
-                  className="w-[18px] h-[18px] lg:w-4 lg:h-4 text-[#E0A82E] transition-transform duration-200"
+                  className={`w-[18px] h-[18px] lg:w-4 lg:h-4 text-[#E0A82E] transition-all duration-300 ${
+                    darkMode
+                      ? 'opacity-100 rotate-0 scale-100'
+                      : 'opacity-0 -rotate-90 scale-50 absolute'
+                  }`}
                   aria-hidden="true"
                 />
-              ) : (
                 <Moon
-                  className="w-[18px] h-[18px] lg:w-4 lg:h-4 text-[#0B2559] transition-transform duration-200"
+                  className={`w-[18px] h-[18px] lg:w-4 lg:h-4 text-[#0B2559] transition-all duration-300 ${
+                    darkMode
+                      ? 'opacity-0 rotate-90 scale-50 absolute'
+                      : 'opacity-100 rotate-0 scale-100'
+                  }`}
                   aria-hidden="true"
                 />
-              )}
+              </span>
               <span className="hidden xl:inline text-xs font-medium">
                 {darkMode ? t('nav.light') : t('nav.dark')}
               </span>

@@ -7,16 +7,22 @@ import {
   Search,
 } from 'lucide-react';
 import { HomeFeaturedPackages } from '../components/HomeFeaturedPackages';
-import { FadeInUp, getStaggerDelay } from '../components/MotionPrimitives';
+import {
+  FadeInUp,
+  FeatureCardMotion,
+  SectionHeaderReveal,
+  StaggerCardGrid,
+  getStaggerDelay,
+} from '../components/MotionPrimitives';
 import { ResponsiveImage } from '../components/ResponsiveImage';
 import { StatsCounter } from '../components/StatsCounter';
 import { useAdvisory } from '../context/AdvisoryContext';
 import { useLanguage } from '../context/LanguageContext';
 import { HERO_SLIDES, VERTICAL_LIST } from '../data/catalog';
 import type { RoutePath, VerticalSlug } from '../types/advisory';
-import { ClientTestimonialLazy } from '../utils/lazyChunks';
+import { TestimonialCarouselLazy } from '../utils/lazyChunks';
 
-const ClientTestimonial = ClientTestimonialLazy.Component;
+const TestimonialCarousel = TestimonialCarouselLazy.Component;
 
 export function HomePage() {
   const {
@@ -188,32 +194,55 @@ export function HomePage() {
       {/* Full-width Key Figures & Quick Search Bar */}
       <section className="bg-white dark:bg-[#0F1B33] border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
-          <div className="grid grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-6 items-stretch lg:items-center">
-            <div className="p-2.5 sm:p-0 rounded-xl sm:rounded-none bg-slate-50 dark:bg-slate-900/70 sm:bg-transparent sm:dark:bg-transparent border sm:border-0 border-slate-200/70 dark:border-slate-800">
+          <StaggerCardGrid
+            stagger={0.06}
+            className="grid grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-6 items-stretch lg:items-center"
+          >
+            <FeatureCardMotion
+              as="div"
+              inStaggerGroup
+              hoverLift={false}
+              className="p-2.5 sm:p-0 rounded-xl sm:rounded-none bg-slate-50 dark:bg-slate-900/70 sm:bg-transparent sm:dark:bg-transparent border sm:border-0 border-slate-200/70 dark:border-slate-800"
+            >
               <div className="text-lg sm:text-2xl font-semibold text-[#0B2559] dark:text-[#E0A82E] font-mono tabular-nums">
                 {activeServices.length}+
               </div>
               <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">
                 {t('home.advisoryServices')}
               </div>
-            </div>
-            <div className="p-2.5 sm:p-0 rounded-xl sm:rounded-none bg-slate-50 dark:bg-slate-900/70 sm:bg-transparent sm:dark:bg-transparent border sm:border-0 border-slate-200/70 dark:border-slate-800">
+            </FeatureCardMotion>
+            <FeatureCardMotion
+              as="div"
+              inStaggerGroup
+              hoverLift={false}
+              className="p-2.5 sm:p-0 rounded-xl sm:rounded-none bg-slate-50 dark:bg-slate-900/70 sm:bg-transparent sm:dark:bg-transparent border sm:border-0 border-slate-200/70 dark:border-slate-800"
+            >
               <div className="text-lg sm:text-2xl font-semibold text-[#0B2559] dark:text-[#E0A82E] font-mono tabular-nums">
                 {t('home.fourUnits')}
               </div>
               <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">
                 {t('home.coreVerticals')}
               </div>
-            </div>
-            <div className="p-2.5 sm:p-0 rounded-xl sm:rounded-none bg-slate-50 dark:bg-slate-900/70 sm:bg-transparent sm:dark:bg-transparent border sm:border-0 border-slate-200/70 dark:border-slate-800">
+            </FeatureCardMotion>
+            <FeatureCardMotion
+              as="div"
+              inStaggerGroup
+              hoverLift={false}
+              className="p-2.5 sm:p-0 rounded-xl sm:rounded-none bg-slate-50 dark:bg-slate-900/70 sm:bg-transparent sm:dark:bg-transparent border sm:border-0 border-slate-200/70 dark:border-slate-800"
+            >
               <div className="text-lg sm:text-2xl font-semibold text-[#0B2559] dark:text-[#E0A82E] font-mono tabular-nums">
                 {t('home.twentyFourHrs')}
               </div>
               <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">
                 {t('home.responseSla')}
               </div>
-            </div>
-            <div className="col-span-3 lg:col-span-1">
+            </FeatureCardMotion>
+            <FeatureCardMotion
+              as="div"
+              inStaggerGroup
+              hoverLift={false}
+              className="col-span-3 lg:col-span-1"
+            >
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
@@ -227,14 +256,14 @@ export function HomePage() {
                   Ctrl K
                 </span>
               </button>
-            </div>
-          </div>
+            </FeatureCardMotion>
+          </StaggerCardGrid>
         </div>
       </section>
 
       {/* 2. Four Core Business Verticals */}
       <section className="cv-auto max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 lg:py-20">
-        <FadeInUp className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-6 sm:mb-10">
+        <SectionHeaderReveal className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-6 sm:mb-10">
           <div className="max-w-2xl space-y-1.5 sm:space-y-2">
             <p className="text-xs font-semibold text-[#A37010] dark:text-[#E0A82E]">
               {t('home.verticalsEyebrow')}
@@ -254,18 +283,22 @@ export function HomePage() {
             <span>{t('home.viewFullDirectory')}</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </a>
-        </FadeInUp>
+        </SectionHeaderReveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8">
-          {VERTICAL_LIST.map((vertical, idx) => {
+        <StaggerCardGrid
+          stagger={0.09}
+          className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8"
+        >
+          {VERTICAL_LIST.map((vertical) => {
             const count = countByVertical(vertical.slug);
             const localizedVertical = getVerticalCopy(vertical.slug);
             return (
-              <FadeInUp
+              <FeatureCardMotion
                 as="article"
                 key={vertical.slug}
-                delay={getStaggerDelay(idx, 0.08)}
-                className="bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden flex flex-col shadow-xs sm:shadow-none"
+                inStaggerGroup
+                hoverLift
+                className="group bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-2xl overflow-hidden flex flex-col shadow-xs sm:shadow-none transition-colors"
               >
                 <div className="aspect-[16/9] overflow-hidden bg-slate-900 relative">
                   <ResponsiveImage
@@ -275,7 +308,7 @@ export function HomePage() {
                     preset="card-half"
                     width={880}
                     height={491}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                   />
                 </div>
                 <div className="p-4 sm:p-8 flex-1 flex flex-col justify-between space-y-4 sm:space-y-6">
@@ -359,10 +392,10 @@ export function HomePage() {
                     </button>
                   </div>
                 </div>
-              </FadeInUp>
+              </FeatureCardMotion>
             );
           })}
-        </div>
+        </StaggerCardGrid>
       </section>
 
       {/* 2.5 Featured 3-Tier Service Packages Showcase -> Redirects to /packages */}
@@ -381,13 +414,17 @@ export function HomePage() {
             />
           }
         >
-          <ClientTestimonial showVerticalFilter />
+          <TestimonialCarousel
+            showVerticalFilter
+            interleaveVerticals
+            autoPlayMs={6000}
+          />
         </Suspense>
       </div>
 
       {/* 4. Latest Advisory Insights */}
       <section className="cv-auto max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 lg:py-20">
-        <FadeInUp className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-6 sm:mb-10">
+        <SectionHeaderReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-6 sm:mb-10">
           <div className="space-y-1.5 sm:space-y-2">
             <p className="text-xs font-semibold text-[#A37010] dark:text-[#E0A82E]">
               {t('home.insightsEyebrow')}
@@ -407,15 +444,16 @@ export function HomePage() {
             <span>{t('home.allArticles')}</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </a>
-        </FadeInUp>
+        </SectionHeaderReveal>
 
         <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3.5 -mx-4 px-4 pb-1 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:mx-0 md:px-0 md:pb-0">
           {latestPosts.map((post, idx) => (
-            <FadeInUp
+            <FeatureCardMotion
               as="article"
               key={post.id}
-              delay={getStaggerDelay(idx, 0.08)}
-              className="w-[82vw] max-w-[320px] shrink-0 snap-start md:w-auto md:max-w-none bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-xl overflow-hidden flex flex-col"
+              delay={getStaggerDelay(idx, 0.085)}
+              hoverLift
+              className="group w-[82vw] max-w-[320px] shrink-0 snap-start md:w-auto md:max-w-none bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-2xl sm:rounded-xl overflow-hidden flex flex-col transition-colors"
             >
               <div className="aspect-[16/10] bg-slate-900 overflow-hidden">
                 <ResponsiveImage
@@ -425,7 +463,7 @@ export function HomePage() {
                   preset="card-third"
                   width={880}
                   height={491}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                 />
               </div>
               <div className="p-4 sm:p-6 flex-1 flex flex-col justify-between space-y-3.5 sm:space-y-4">
@@ -475,14 +513,19 @@ export function HomePage() {
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </a>
               </div>
-            </FadeInUp>
+            </FeatureCardMotion>
           ))}
         </div>
       </section>
 
       {/* 5. Consultation CTA Banner */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 sm:pb-20">
-        <FadeInUp className="rounded-2xl bg-[#0B2559] dark:bg-[#0F1B33] border border-slate-800 p-5 sm:p-12 text-white flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 sm:gap-8">
+        <FadeInUp
+          distance={22}
+          initialScale={0.988}
+          duration={0.55}
+          className="rounded-2xl bg-[#0B2559] dark:bg-[#0F1B33] border border-slate-800 p-5 sm:p-12 text-white flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 sm:gap-8"
+        >
           <div className="max-w-2xl space-y-2 sm:space-y-3">
             <p className="text-xs font-semibold text-[#E0A82E]">
               {siteConfig.poweredBy}

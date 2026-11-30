@@ -24,12 +24,19 @@ export function isValidGtmContainerId(id: string | undefined): boolean {
   return Boolean(trimmed && GTM_ID_PATTERN.test(trimmed));
 }
 
+export function normalizeVerificationToken(raw: string | undefined): string {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) return '';
+  const contentMatch = trimmed.match(/content=["']([^"']+)["']/i);
+  return (contentMatch ? contentMatch[1] : trimmed).trim();
+}
+
 export function getExternalSeoEnvConfig(): ExternalSeoEnvConfig {
   const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
   return {
     siteUrl: (env.VITE_SITE_URL ?? '').trim(),
-    googleVerification: (env.VITE_GOOGLE_SITE_VERIFICATION ?? '').trim(),
-    bingVerification: (env.VITE_BING_SITE_VERIFICATION ?? '').trim(),
+    googleVerification: normalizeVerificationToken(env.VITE_GOOGLE_SITE_VERIFICATION),
+    bingVerification: normalizeVerificationToken(env.VITE_BING_SITE_VERIFICATION),
     gtmContainerId: (env.VITE_GTM_ID ?? '').trim(),
     ga4MeasurementId: (env.VITE_GA4_MEASUREMENT_ID ?? '').trim(),
     clarityProjectId: (env.VITE_CLARITY_PROJECT_ID ?? '').trim(),

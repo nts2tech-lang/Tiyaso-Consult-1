@@ -328,11 +328,19 @@ export function AdminAuthGate() {
     try {
       await signInWithGoogleAdmin();
     } catch (err) {
-      setAuthError(
+      const rawMessage =
         err instanceof Error
           ? err.message
-          : 'Google sign-in popup was closed or blocked.'
-      );
+          : 'Google sign-in popup was closed or blocked.';
+      if (rawMessage.includes('auth/unauthorized-domain')) {
+        const currentHost =
+          typeof window !== 'undefined' ? window.location.hostname : 'your domain';
+        setAuthError(
+          `Domain "${currentHost}" is not yet allowlisted in Firebase Authentication. Open Firebase Console -> Authentication -> Settings -> Authorized domains and add "${currentHost}" (and "www.${currentHost.replace(/^www\./, '')}"), then try again.`
+        );
+      } else {
+        setAuthError(rawMessage);
+      }
     } finally {
       setLoadingGoogle(false);
     }

@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig, loadEnv, type Plugin} from 'vite';
 import {generateRobotsTxt, ROBOTS_CONFIG} from './robots.config';
+import {generateSitemapXml} from './sitemap.config';
 
 function robotsTxtPlugin(configuredSiteUrl?: string): Plugin {
   const resolveOriginFromRequest = (req: {headers?: Record<string, string | string[] | undefined>}): string | undefined => {
@@ -67,6 +68,74 @@ function robotsTxtPlugin(configuredSiteUrl?: string): Plugin {
   };
 }
 
+function sitemapXmlPlugin(configuredSiteUrl?: string): Plugin {
+  const resolveOriginFromRequest = (req: {headers?: Record<string, string | string[] | undefined>}): string | undefined => {
+    if (configuredSiteUrl) return configuredSiteUrl;
+    const rawHost = req.headers?.['x-forwarded-host'] || req.headers?.host;
+    const host = Array.isArray(rawHost) ? rawHost[0] : rawHost;
+    if (!host) return undefined;
+    const rawProto = req.headers?.['x-forwarded-proto'];
+    const proto =
+      (Array.isArray(rawProto) ? rawProto[0] : rawProto) ||
+      (host.includes('localhost') || host.startsWith('127.0.0.1') ? 'http' : 'https');
+    return `${proto}://${host}`;
+  };
+
+  const attachSitemapMiddleware = (middlewares: {
+    use: (
+      handler: (
+        req: {url?: string; method?: string; headers?: Record<string, string | string[] | undefined>},
+        res: {
+          statusCode: number;
+          setHeader: (name: string, value: string) => void;
+          end: (body?: string) => void;
+        },
+        next: () => void
+      ) => void
+    ) => void;
+  }) => {
+    middlewares.use((req, res, next) => {
+      const reqPath = (req.url || '').split('?')[0];
+      if (reqPath !== '/sitemap.xml' || (req.method !== 'GET' && req.method !== 'HEAD')) {
+        next();
+        return;
+      }
+      const siteUrl = resolveOriginFromRequest(req);
+      const body = generateSitemapXml({
+        siteUrl,
+        rootDir: __dirname,
+      });
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.end(req.method === 'HEAD' ? undefined : body);
+    });
+  };
+
+  return {
+    name: 'sitemap-xml-generator',
+    configureServer(server) {
+      attachSitemapMiddleware(server.middlewares);
+    },
+    configurePreviewServer(server) {
+      attachSitemapMiddleware(server.middlewares);
+    },
+    closeBundle(error?: Error): void {
+      if (error) {
+        return;
+      }
+      const distDir = path.resolve(__dirname, 'dist');
+      if (fs.existsSync(distDir)) {
+        const xml = generateSitemapXml({
+          siteUrl: configuredSiteUrl,
+          rootDir: __dirname,
+        });
+        fs.writeFileSync(path.join(distDir, 'sitemap.xml'), xml, 'utf-8');
+      }
+    },
+  };
+}
+
 function criticalCssPreloadPlugin(): Plugin {
   return {
     name: 'critical-css-preload',
@@ -110,6 +179,7 @@ export default defineConfig(({mode}) => {
       react(),
       tailwindcss(),
       robotsTxtPlugin(configuredSiteUrl),
+      sitemapXmlPlugin(configuredSiteUrl),
       criticalCssPreloadPlugin(),
       gtmNoScriptPlugin(configuredGtmId),
       // Copies src/assets into dist/ so root-relative URLs like

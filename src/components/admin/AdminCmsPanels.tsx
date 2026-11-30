@@ -18,6 +18,7 @@ import {
   sendLeadToGoogleSheets,
 } from '../../utils/googleSheets';
 import { hasPermission } from '../../utils/rbac';
+import { Image } from '../Image';
 import { validateFaqInput } from '../../utils/seo';
 import { validateSafeUrl } from '../../utils/validators';
 
@@ -863,9 +864,11 @@ export function BrandHeaderFooterPanel() {
         <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="bg-white p-2.5 rounded-lg border border-slate-200">
-              <img
+              <Image
                 src={logoPreview}
                 alt="Current brand logo preview"
+                width={180}
+                height={48}
                 className="h-12 w-auto object-contain max-w-[180px]"
               />
             </div>

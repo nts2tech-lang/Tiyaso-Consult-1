@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { FadeInUp, getStaggerDelay } from './MotionPrimitives';
+import {
+  FadeInUp,
+  FeatureCardMotion,
+  SectionHeaderReveal,
+  getStaggerDelay,
+} from './MotionPrimitives';
 import { useAdvisory } from '../context/AdvisoryContext';
 import { useLanguage } from '../context/LanguageContext';
 import type { VerticalSlug } from '../types/advisory';
@@ -45,7 +50,7 @@ export function HomeFeaturedPackages() {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
         {/* Section Header */}
-        <FadeInUp className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6 sm:mb-8">
+        <SectionHeaderReveal className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6 sm:mb-8">
           <div className="max-w-2xl space-y-2">
             <p className="text-xs font-semibold text-[#A37010] dark:text-[#E0A82E]">
               {t('featuredPkg.eyebrow')}
@@ -72,13 +77,18 @@ export function HomeFeaturedPackages() {
             <span>{t('featuredPkg.viewAll')}</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </a>
-        </FadeInUp>
+        </SectionHeaderReveal>
 
         {/* Interactive Vertical Switcher (Functional Segmented Controls) */}
+        <FadeInUp
+          delay={0.06}
+          distance={14}
+          className="mb-6 sm:mb-8 w-full sm:w-fit"
+        >
         <div
           role="tablist"
           aria-label="Filter featured packages by service vertical"
-          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1.5 rounded-xl bg-slate-100 dark:bg-[#081021] border border-slate-200 dark:border-slate-800 mb-6 sm:mb-8 w-full sm:w-fit"
+          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1.5 rounded-xl bg-slate-100 dark:bg-[#081021] border border-slate-200 dark:border-slate-800 w-full sm:w-fit"
         >
           {publicCategories.map((cat) => {
             const isSelected = cat.id === activeCategory.id;
@@ -101,6 +111,7 @@ export function HomeFeaturedPackages() {
             );
           })}
         </div>
+        </FadeInUp>
 
         {/* Selected Category Summary Line */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-5 mb-6 border-b border-slate-200 dark:border-slate-800">
@@ -143,14 +154,15 @@ export function HomeFeaturedPackages() {
             const tierIndex = String(idx + 1).padStart(2, '0');
 
             return (
-              <FadeInUp
+              <FeatureCardMotion
                 as="article"
-                key={pkg.id}
-                delay={getStaggerDelay(idx, 0.06)}
+                key={`${activeCategory.id}-${pkg.id}`}
+                delay={getStaggerDelay(idx, 0.08)}
+                hoverLift
                 className={`rounded-2xl p-6 sm:p-7 flex flex-col justify-between transition-colors border ${
                   isHighlighted
                     ? 'bg-[#0B2559] text-white border-[#C8921F]/70 dark:bg-[#102347] dark:border-[#E0A82E]/60'
-                    : 'bg-slate-50 dark:bg-[#0F1B33] text-slate-900 dark:text-white border-slate-200 dark:border-slate-800'
+                    : 'bg-slate-50 dark:bg-[#0F1B33] text-slate-900 dark:text-white border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
               >
                 <div className="space-y-4">
@@ -300,7 +312,7 @@ export function HomeFeaturedPackages() {
                     <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                   </a>
                 </div>
-              </FadeInUp>
+              </FeatureCardMotion>
             );
           })}
         </div>

@@ -26,6 +26,7 @@ import {
   validateTestimonialWithZod,
 } from '../../utils/enquirySchemas';
 import { hasPermission } from '../../utils/rbac';
+import { Image } from '../Image';
 
 interface TestimonialDraft {
   id?: string;
@@ -102,7 +103,7 @@ async function compressLogoFileToDataUrl(file: File): Promise<string> {
 
   // Resize/compress raster logos onto an offscreen canvas (max 320x320)
   return new Promise((resolve, reject) => {
-    const img = new Image();
+    const img = new window.Image();
     img.onload = () => {
       const maxDim = 320;
       const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
@@ -595,9 +596,11 @@ export function TestimonialsManagerPanel() {
               <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                 <div className="w-16 h-16 rounded-xl bg-white border border-slate-200 dark:border-slate-700 p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
                   {previewLogoValid ? (
-                    <img
+                    <Image
                       src={draft.logoUrl}
                       alt="Client organization logo preview"
+                      width={64}
+                      height={64}
                       className="max-w-full max-h-full object-contain"
                     />
                   ) : (
@@ -1010,9 +1013,11 @@ export function TestimonialsManagerPanel() {
                   <div className="flex items-start gap-3.5 min-w-0 flex-1">
                     {hasLogo && item.logoUrl ? (
                       <div className="w-12 h-12 rounded-xl bg-white border border-slate-200 dark:border-slate-700 p-1 flex items-center justify-center shrink-0 overflow-hidden">
-                        <img
+                        <Image
                           src={item.logoUrl}
                           alt={`${item.organization} logo`}
+                          width={48}
+                          height={48}
                           className="max-w-full max-h-full object-contain"
                         />
                       </div>

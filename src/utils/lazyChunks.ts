@@ -95,17 +95,27 @@ export const BlogPageLazy = createLazyComponent(() =>
 export const ContactPageLazy = createLazyComponent(() =>
   import('../pages/ContactPage').then((mod) => ({ default: mod.ContactPage }))
 );
+export const PrivacyPolicyPageLazy = createLazyComponent(() =>
+  import('../pages/PrivacyPolicyPage').then((mod) => ({
+    default: mod.PrivacyPolicyPage,
+  }))
+);
+export const TermsConditionsPageLazy = createLazyComponent(() =>
+  import('../pages/TermsConditionsPage').then((mod) => ({
+    default: mod.TermsConditionsPage,
+  }))
+);
 export const NotFoundPageLazy = createLazyComponent(() =>
   import('../pages/NotFoundPage').then((mod) => ({ default: mod.NotFoundPage }))
 );
 
 // Below-the-fold & interactive overlays — defers motion/modal JS off critical LCP path
-export const ClientTestimonialLazy = createLazyComponent(() =>
-  import('../components/ClientTestimonial').then((mod) => ({
-    default: mod.ClientTestimonial,
+export const TestimonialCarouselLazy = createLazyComponent(() =>
+  import('../components/TestimonialCarousel').then((mod) => ({
+    default: mod.TestimonialCarousel,
   }))
 );
-export const TestimonialCarouselLazy = ClientTestimonialLazy;
+export const ClientTestimonialLazy = TestimonialCarouselLazy;
 export const BookingModalLazy = createLazyComponent(() =>
   import('../components/BookingModal').then((mod) => ({
     default: mod.BookingModal,

@@ -3,6 +3,13 @@ import type { Testimonial, VerticalSlug } from '../types/advisory';
 export const DEFAULT_SWIPE_DISTANCE_PX = 48;
 export const DEFAULT_SWIPE_CONFIDENCE_THRESHOLD = 8000;
 
+export const CANONICAL_VERTICAL_ORDER: readonly VerticalSlug[] = [
+  'business-growth',
+  'play-school',
+  'election-campaign',
+  'ngo-growth',
+];
+
 /**
  * Wraps any slide index safely into [0, length - 1].
  * Returns 0 when length <= 0.
@@ -51,6 +58,94 @@ export function filterTestimonialsByVertical(
 ): Testimonial[] {
   if (vertical === 'all') return testimonials;
   return testimonials.filter((item) => item.vertical === vertical);
+}
+
+/**
+ * Round-robin interleaves testimonials across the four service verticals so
+ * landing-page auto-play cycles through all four verticals immediately
+ * (Business Growth -> Play School -> Election Campaign -> NGO Growth -> ...).
+ */
+export function interleaveTestimonialsByVertical(
+  testimonials: Testimonial[],
+  verticalOrder: readonly VerticalSlug[] = CANONICAL_VERTICAL_ORDER
+): Testimonial[] {
+  if (testimonials.length <= 1) return [...testimonials];
+
+  const buckets = new Map<VerticalSlug, Testimonial[]>();
+  for (const slug of verticalOrder) {
+    buckets.set(slug, []);
+  }
+  const extra: Testimonial[] = [];
+
+  for (const item of testimonials) {
+    const bucket = buckets.get(item.vertical);
+    if (bucket) {
+      bucket.push(item);
+    } else {
+      extra.push(item);
+    }
+  }
+
+  const result: Testimonial[] = [];
+  let maxDepth = 0;
+  for (const list of buckets.values()) {
+    if (list.length > maxDepth) maxDepth = list.length;
+  }
+
+  for (let round = 0; round < maxDepth; round++) {
+    for (const slug of verticalOrder) {
+      const list = buckets.get(slug);
+      if (list && round < list.length) {
+        result.push(list[round]);
+      }
+    }
+  }
+
+  return result.concat(extra);
+}
+
+/**
+ * Returns a stable paged window of up to `windowSize` slides containing `activeIndex`.
+ * When paired with 4-vertical interleaving and windowSize = 4, each page displays
+ * one client quote from every service vertical side-by-side.
+ */
+export function getVisibleSlideWindow<T>(
+  items: readonly T[],
+  activeIndex: number,
+  windowSize: number = 4
+): Array<{ item: T; index: number }> {
+  const total = items.length;
+  if (total === 0 || windowSize <= 0) return [];
+
+  const safeActive = wrapIndex(activeIndex, total);
+  if (total <= windowSize) {
+    return items.map((item, index) => ({ item, index }));
+  }
+
+  const pageStart = Math.floor(safeActive / windowSize) * windowSize;
+  const clampedStart = Math.min(pageStart, total - windowSize);
+
+  const windowItems: Array<{ item: T; index: number }> = [];
+  for (let offset = 0; offset < windowSize; offset++) {
+    const idx = clampedStart + offset;
+    windowItems.push({ item: items[idx], index: idx });
+  }
+  return windowItems;
+}
+
+/**
+ * Computes a clamped [0, 1] auto-play progress fraction for GPU scaleX bars.
+ */
+export function computeAutoPlayProgress(
+  elapsedMs: number,
+  durationMs: number
+): number {
+  if (!Number.isFinite(elapsedMs) || !Number.isFinite(durationMs) || durationMs <= 0) {
+    return 0;
+  }
+  if (elapsedMs <= 0) return 0;
+  if (elapsedMs >= durationMs) return 1;
+  return elapsedMs / durationMs;
 }
 
 /**

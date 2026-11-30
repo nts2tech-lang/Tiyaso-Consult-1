@@ -68,6 +68,8 @@ export const STATIC_ROUTES: StaticRoutePath[] = [
   '/services/ngo-growth',
   '/blog',
   '/contact',
+  '/privacy-policy',
+  '/terms-and-conditions',
   '/admin',
 ];
 
@@ -694,6 +696,42 @@ export function buildPageSeoMeta(
         ],
       };
 
+    case '/privacy-policy':
+      return {
+        title: `Privacy Policy | ${brand}`,
+        description:
+          'Read how TiyaSo Advisory Consultation (Tiyaso Pvt Ltd) collects, protects, uses, and retains consultation enquiries and personal information on tiyaso.com.',
+        canonicalUrl: toAbsoluteUrl(baseUrl, '/privacy-policy'),
+        robots: 'index, follow',
+        ogType: 'website',
+        ogImage: defaultOgImage,
+        ogLocale: 'en_IN',
+        keywords:
+          'TiyaSo Privacy Policy, Tiyaso Pvt Ltd Data Protection, Consultation Confidentiality Policy India',
+        breadcrumbs: [
+          { label: 'Home', href: '/' },
+          { label: 'Privacy Policy', href: '/privacy-policy' },
+        ],
+      };
+
+    case '/terms-and-conditions':
+      return {
+        title: `Terms & Conditions | ${brand}`,
+        description:
+          'Review the Terms and Conditions governing use of tiyaso.com, advisory consultations, engagement proposals, and consulting services by Tiyaso Pvt Ltd.',
+        canonicalUrl: toAbsoluteUrl(baseUrl, '/terms-and-conditions'),
+        robots: 'index, follow',
+        ogType: 'website',
+        ogImage: defaultOgImage,
+        ogLocale: 'en_IN',
+        keywords:
+          'TiyaSo Terms and Conditions, Tiyaso Pvt Ltd Consulting Terms, Advisory Engagement Policy India',
+        breadcrumbs: [
+          { label: 'Home', href: '/' },
+          { label: 'Terms & Conditions', href: '/terms-and-conditions' },
+        ],
+      };
+
     case '/':
     default:
       return {
@@ -1096,6 +1134,8 @@ export function buildSitemapXml(
     { path: '/services/ngo-growth', priority: '0.9', changefreq: 'weekly' },
     { path: '/blog', priority: '0.8', changefreq: 'weekly' },
     { path: '/contact', priority: '0.8', changefreq: 'monthly' },
+    { path: '/privacy-policy', priority: '0.5', changefreq: 'yearly' },
+    { path: '/terms-and-conditions', priority: '0.5', changefreq: 'yearly' },
   ];
 
   const published = blogPosts.filter((p) => p.published && p.slug.trim());

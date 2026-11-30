@@ -58,6 +58,20 @@ export function applyThemeToDocument(theme: ThemeMode): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.classList.toggle('dark', theme === 'dark');
+  root.classList.toggle('light', theme === 'light');
   root.setAttribute('data-theme', theme);
   root.style.colorScheme = theme;
+
+  let themeColorMeta = document.head.querySelector<HTMLMetaElement>(
+    'meta[name="theme-color"]'
+  );
+  if (!themeColorMeta) {
+    themeColorMeta = document.createElement('meta');
+    themeColorMeta.setAttribute('name', 'theme-color');
+    document.head.appendChild(themeColorMeta);
+  }
+  themeColorMeta.setAttribute(
+    'content',
+    theme === 'dark' ? '#081021' : '#FFFFFF'
+  );
 }

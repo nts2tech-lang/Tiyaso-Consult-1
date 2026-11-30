@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useAdvisory } from '../context/AdvisoryContext';
 import { useGtm } from '../context/GtmProvider';
+import { useDevSeoMetaAudit } from '../hooks/useDevSeoMetaAudit';
 import {
   getExternalSeoEnvConfig,
   initializeExternalSeoIntegrations,
@@ -173,6 +174,11 @@ export function SeoHeadManager() {
     trackSpaPageView(pathname, meta.title);
     trackPageView(pathname, meta.title);
   }, [pathname, siteConfig, services, faqs, blogPosts, packages, packageCategories, trackPageView]);
+
+  useDevSeoMetaAudit(
+    pathname,
+    `${siteConfig.logoDataUrl}|${blogPosts.length}|${services.length}`
+  );
 
   return null;
 }

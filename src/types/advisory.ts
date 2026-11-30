@@ -21,6 +21,8 @@ export type StaticRoutePath =
   | '/services/ngo-growth'
   | '/blog'
   | '/contact'
+  | '/privacy-policy'
+  | '/terms-and-conditions'
   | '/admin';
 
 export type RoutePath = StaticRoutePath | `/blog/${string}`;

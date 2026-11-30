@@ -7,6 +7,7 @@ import { preloadAdminDashboard } from '../utils/lazyChunks';
 import { buildWhatsAppUrl } from '../utils/seo';
 import { validateSafeUrl } from '../utils/validators';
 import { NewsletterSignup } from './NewsletterSignup';
+import { Image } from './Image';
 
 export function Footer() {
   const { navigate, siteConfig } = useAdvisory();
@@ -27,10 +28,11 @@ export function Footer() {
           {/* Brand & Mission */}
           <div className="lg:col-span-4 space-y-3 sm:space-y-4">
             <div className="inline-flex items-center bg-white rounded-lg px-2.5 py-1.5">
-              <img
+              <Image
                 src={siteConfig.logoDataUrl || DEFAULT_LOGO_PATH}
                 alt={siteConfig.brandName}
-                referrerPolicy="no-referrer"
+                width={190}
+                height={40}
                 className="h-8 sm:h-10 w-auto object-contain max-w-[175px] sm:max-w-[190px]"
               />
             </div>
@@ -101,15 +103,11 @@ export function Footer() {
                     { label: t('footer.csrLink'), to: '/contact', hash: 'csr-donor' },
                     { label: t('nav.blog'), to: '/blog' },
                     { label: t('nav.contact'), to: '/contact' },
-                    { label: t('footer.adminPortal'), to: '/admin', noFollow: true },
-                  ] as { label: string; to: RoutePath; hash?: string; noFollow?: boolean }[]
+                  ] as { label: string; to: RoutePath; hash?: string }[]
                 ).map((link) => (
                   <li key={`${link.to}-${link.hash || 'base'}`}>
                     <a
                       href={link.hash ? `${link.to}#${link.hash}` : link.to}
-                      rel={link.noFollow ? 'nofollow' : undefined}
-                      onMouseEnter={link.to === '/admin' ? preloadAdminDashboard : undefined}
-                      onFocus={link.to === '/admin' ? preloadAdminDashboard : undefined}
                       onClick={(e) => {
                         e.preventDefault();
                         navigate(link.to, link.hash);
@@ -179,9 +177,50 @@ export function Footer() {
 
         <div className="pt-5 sm:pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 text-[11px] sm:text-xs text-slate-400">
           <p>{siteConfig.copyrightText}</p>
-          <p className="leading-relaxed">
-            {t('footer.complianceLine', { offices: siteConfig.regionalOffices })}
-          </p>
+          <nav
+            aria-label="Legal policies and portal"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1"
+          >
+            <a
+              href="/privacy-policy"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/privacy-policy');
+              }}
+              className="text-slate-300 hover:text-[#E0A82E] transition-colors"
+            >
+              Privacy Policy
+            </a>
+            <span aria-hidden="true" className="text-slate-600">
+              ·
+            </span>
+            <a
+              href="/terms-and-conditions"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/terms-and-conditions');
+              }}
+              className="text-slate-300 hover:text-[#E0A82E] transition-colors"
+            >
+              Terms &amp; Conditions
+            </a>
+            <span aria-hidden="true" className="text-slate-600">
+              ·
+            </span>
+            <a
+              href="/admin"
+              rel="nofollow"
+              onMouseEnter={preloadAdminDashboard}
+              onFocus={preloadAdminDashboard}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/admin');
+              }}
+              className="text-slate-300 hover:text-[#E0A82E] transition-colors"
+            >
+              {t('footer.adminPortal')}
+            </a>
+          </nav>
         </div>
       </div>
     </footer>

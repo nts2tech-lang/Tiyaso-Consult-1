@@ -2,10 +2,12 @@ import { Suspense } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { AdminConsoleSkeleton } from './components/AdminConsoleSkeleton';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { FloatingWhatsAppButton } from './components/FloatingWhatsAppButton';
 import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { Navbar } from './components/Navbar';
 import { PackagesPageSkeleton } from './components/PackagesPageSkeleton';
+import { ReadingProgressBar } from './components/ReadingProgressBar';
 import { SeoHeadManager } from './components/SeoHeadManager';
 import { ServicesHubSkeleton } from './components/ServicesHubSkeleton';
 import { AdvisoryProvider, useAdvisory } from './context/AdvisoryContext';
@@ -21,8 +23,10 @@ import {
   ContactPageLazy,
   NotFoundPageLazy,
   PackagesPageLazy,
+  PrivacyPolicyPageLazy,
   SearchModalLazy,
   ServicesHubPageLazy,
+  TermsConditionsPageLazy,
 } from './utils/lazyChunks';
 
 const AdminDashboardPage = AdminDashboardLazy.Component;
@@ -31,6 +35,8 @@ const ServicesHubPage = ServicesHubPageLazy.Component;
 const PackagesPage = PackagesPageLazy.Component;
 const BlogPage = BlogPageLazy.Component;
 const ContactPage = ContactPageLazy.Component;
+const PrivacyPolicyPage = PrivacyPolicyPageLazy.Component;
+const TermsConditionsPage = TermsConditionsPageLazy.Component;
 const NotFoundPage = NotFoundPageLazy.Component;
 const SearchModal = SearchModalLazy.Component;
 const BookingModal = BookingModalLazy.Component;
@@ -111,6 +117,18 @@ function AppShell() {
             <ContactPage />
           </Suspense>
         );
+      case '/privacy-policy':
+        return (
+          <Suspense fallback={<PageRouteSkeleton />}>
+            <PrivacyPolicyPage />
+          </Suspense>
+        );
+      case '/terms-and-conditions':
+        return (
+          <Suspense fallback={<PageRouteSkeleton />}>
+            <TermsConditionsPage />
+          </Suspense>
+        );
       case '/admin':
         return (
           <ErrorBoundary>
@@ -128,9 +146,11 @@ function AppShell() {
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#081021] text-slate-900 dark:text-slate-100">
       <SeoHeadManager />
+      <ReadingProgressBar />
       <Navbar />
       <main className="flex-1">{renderPage()}</main>
       <Footer />
+      <FloatingWhatsAppButton />
       <MobileBottomNav />
       {searchOpen && (
         <Suspense fallback={null}>
