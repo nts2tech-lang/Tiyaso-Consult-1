@@ -648,6 +648,15 @@ async function startServer() {
       return;
     }
 
+    const expectedOwnerEmail = getActiveAdminEmail();
+    if (!constantTimeCompareStrings(parsed.data.email, expectedOwnerEmail)) {
+      res.status(403).json({
+        error: `Initial Super Admin setup is restricted strictly to the authorized owner email (${expectedOwnerEmail}).`,
+        field: 'email',
+      });
+      return;
+    }
+
     const salt = crypto.randomBytes(16).toString('hex');
     const passwordHash = hashPasswordScrypt(parsed.data.password, salt);
     claimedCredential = {

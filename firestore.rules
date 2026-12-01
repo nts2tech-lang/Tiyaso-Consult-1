@@ -13,7 +13,7 @@ service cloud.firestore {
     }
 
     function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn() && request.auth.token.email_verified == true && request.auth.token.email is string;
     }
 
     function isValidId(id) {
@@ -28,11 +28,32 @@ service cloud.firestore {
       return resource.data;
     }
 
-    function isAdmin() {
-      return isVerifiedUser() && (
-        request.auth.token.email == 'nts2tech@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+    function emailToAccessId(email) {
+      return email.lower().replace('[^a-z0-9]', '_');
+    }
+
+    function isOwnerAdmin() {
+      return isVerifiedUser() && request.auth.token.email.lower() == 'nts2tech@gmail.com';
+    }
+
+    function hasActiveAllowlistAccess() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/adminAccess/$(emailToAccessId(request.auth.token.email))) &&
+        get(/databases/$(database)/documents/adminAccess/$(emailToAccessId(request.auth.token.email))).data.email == request.auth.token.email.lower() &&
+        get(/databases/$(database)/documents/adminAccess/$(emailToAccessId(request.auth.token.email))).data.status == 'active';
+    }
+
+    function isSuperAdmin() {
+      return isOwnerAdmin() || (
+        hasActiveAllowlistAccess() &&
+        get(/databases/$(database)/documents/adminAccess/$(emailToAccessId(request.auth.token.email))).data.role == 'super_admin'
       );
+    }
+
+    function isAdmin() {
+      return isOwnerAdmin() ||
+        (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))) ||
+        hasActiveAllowlistAccess();
     }
 
     function isValidVertical(v) {
@@ -40,6 +61,22 @@ service cloud.firestore {
     }
 
     // Validation Blueprints (Pillar 2)
+    function isValidAdminAccess(data) {
+      return data.keys().hasAll(['id', 'email', 'name', 'role', 'status', 'grantedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'email', 'name', 'role', 'status', 'grantedBy', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 128 &&
+        data.email == data.email.lower() &&
+        data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+        data.id == emailToAccessId(data.email) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.role in ['super_admin', 'content_editor', 'operations_manager', 'compliance_auditor'] &&
+        data.status in ['active', 'suspended'] &&
+        data.grantedBy is string && data.grantedBy.size() >= 5 && data.grantedBy.size() <= 160 &&
+        data.createdAt is string && data.createdAt.size() <= 64 &&
+        data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
     function isValidService(data) {
       return data.keys().hasAll(['id', 'vertical', 'title', 'summary', 'active', 'createdAt', 'updatedAt']) &&
         data.keys().hasOnly(['id', 'vertical', 'subCategory', 'number', 'title', 'summary', 'deliverables', 'featured', 'active', 'createdAt', 'updatedAt']) &&
@@ -362,6 +399,29 @@ service cloud.firestore {
         data.updatedAt is string && data.updatedAt.size() <= 64;
     }
 
+    // 0. Strict Admin Email Allowlist (Only nts2tech@gmail.com or Super Admin can manage)
+    match /adminAccess/{accessId} {
+      allow get: if isValidId(accessId) && (
+        isSuperAdmin() ||
+        (isVerifiedUser() && accessId == emailToAccessId(request.auth.token.email))
+      );
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(accessId) &&
+        isValidAdminAccess(incoming()) &&
+        isSuperAdmin() &&
+        incoming().id == accessId &&
+        incoming().email != 'nts2tech@gmail.com';
+      allow update: if isValidId(accessId) &&
+        isValidAdminAccess(incoming()) &&
+        isSuperAdmin() &&
+        incoming().id == existing().id &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        existing().email != 'nts2tech@gmail.com' &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'status', 'grantedBy', 'updatedAt']);
+      allow delete: if isValidId(accessId) && isSuperAdmin() && existing().email != 'nts2tech@gmail.com';
+    }
+
     // 1. Public Services Catalog
     match /services/{serviceId} {
       allow get: if isValidId(serviceId) && (existing().active == true || isAdmin());
@@ -445,15 +505,15 @@ service cloud.firestore {
       allow delete: if isValidId(configId) && isAdmin();
     }
 
-    // 7. Team Members & RBAC Directory
+    // 7. Team Members & RBAC Directory (Mutations restricted strictly to Super Admins)
     match /teamMembers/{memberId} {
       allow get: if isValidId(memberId) && isAdmin();
       allow list: if isAdmin();
-      allow create: if isValidId(memberId) && isValidTeamMember(incoming()) && isAdmin() && incoming().id == memberId;
-      allow update: if isValidId(memberId) && isValidTeamMember(incoming()) && isAdmin() &&
+      allow create: if isValidId(memberId) && isValidTeamMember(incoming()) && isSuperAdmin() && incoming().id == memberId;
+      allow update: if isValidId(memberId) && isValidTeamMember(incoming()) && isSuperAdmin() &&
         incoming().id == existing().id && incoming().createdAt == existing().createdAt &&
         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'department', 'mfaEnabled', 'status']);
-      allow delete: if isValidId(memberId) && isAdmin();
+      allow delete: if isValidId(memberId) && isSuperAdmin();
     }
 
     // 8. Immutable Activity Audit Logs
@@ -487,11 +547,11 @@ service cloud.firestore {
       allow delete: if isValidId(backupId) && isAdmin();
     }
 
-    // 11. Admin Role Registry
+    // 11. Admin Role Registry (Mutations restricted strictly to Super Admins)
     match /admins/{adminId} {
-      allow get: if isValidId(adminId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == adminId));
-      allow list: if isAdmin();
-      allow create, update, delete: if isValidId(adminId) && isAdmin();
+      allow get: if isValidId(adminId) && (isSuperAdmin() || (isVerifiedUser() && request.auth.uid == adminId));
+      allow list: if isSuperAdmin();
+      allow create, update, delete: if isValidId(adminId) && isSuperAdmin();
     }
 
     // 12. Consulting Package Categories

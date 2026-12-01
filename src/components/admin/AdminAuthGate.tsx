@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { AlertTriangle, KeyRound, Lock } from 'lucide-react';
+import { AlertTriangle, KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import { useAdvisory } from '../../context/AdvisoryContext';
+import { OWNER_SUPER_ADMIN_EMAIL } from '../../utils/adminAccess';
 import { verifyTotpCode } from '../../utils/mfa';
 
 function GoogleLogoIcon() {
@@ -33,6 +34,9 @@ function GoogleLogoIcon() {
 export function AdminAuthGate() {
   const {
     adminSessionMode,
+    authChecking,
+    adminAccessError,
+    clearAdminAccessError,
     mfaEnabled,
     mfaSecret,
     signInWithGoogleAdmin,
@@ -47,8 +51,11 @@ export function AdminAuthGate() {
   const [totpInput, setTotpInput] = useState('');
   const [mfaError, setMfaError] = useState<string | null>(null);
 
+  const visibleError = authError || adminAccessError;
+
   const handleGoogleLogin = async () => {
     setAuthError(null);
+    clearAdminAccessError();
     setLoadingGoogle(true);
     try {
       await signInWithGoogleAdmin();
@@ -89,7 +96,19 @@ export function AdminAuthGate() {
       <div className="w-full max-w-sm bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-4 shadow-sm">
         {adminSessionMode === 'none' ? (
           <>
-            {authError && (
+            <div className="space-y-1.5 text-center">
+              <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#0B2559]/10 dark:bg-[#C8921F]/15 text-[#0B2559] dark:text-[#E0A82E] mx-auto">
+                <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <h1 className="text-lg font-semibold text-[#0B2559] dark:text-white">
+                TiyaSo Admin Console
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Restricted to authorized administrators only.
+              </p>
+            </div>
+
+            {visibleError && (
               <div
                 role="alert"
                 className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2"
@@ -98,19 +117,31 @@ export function AdminAuthGate() {
                   className="w-4 h-4 shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
-                <span>{authError}</span>
+                <span>{visibleError}</span>
               </div>
             )}
 
             <button
               type="button"
               onClick={handleGoogleLogin}
-              disabled={loadingGoogle}
+              disabled={loadingGoogle || authChecking}
               className="w-full py-3.5 px-5 rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-[#0B2559] dark:hover:border-[#E0A82E] text-slate-900 dark:text-white text-sm font-semibold shadow-xs transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-3 cursor-pointer"
             >
               <GoogleLogoIcon />
-              <span>{loadingGoogle ? 'Signing in...' : 'Sign in with Google'}</span>
+              <span>
+                {loadingGoogle || authChecking
+                  ? 'Verifying authorization...'
+                  : 'Sign in with Google'}
+              </span>
             </button>
+
+            <p className="text-[11px] leading-relaxed text-center text-slate-500 dark:text-slate-400">
+              Only the Super Admin (
+              <span className="font-mono text-slate-700 dark:text-slate-300">
+                {OWNER_SUPER_ADMIN_EMAIL}
+              </span>
+              ) and emails explicitly approved in Admin Access can sign in.
+            </p>
           </>
         ) : mfaEnabled ? (
           <>

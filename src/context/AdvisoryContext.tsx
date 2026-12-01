@@ -25,6 +25,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   query,
   setDoc,
@@ -78,7 +79,17 @@ import type {
   Testimonial,
   VerticalSlug,
 } from '../types/advisory';
+import {
+  OWNER_SUPER_ADMIN_EMAIL,
+  emailToAccessDocId,
+  evaluateAdminLoginAccess,
+  isOwnerSuperAdminEmail,
+  mergeAuthorizedTeamRoster,
+  normalizeAdminEmail,
+  type AdminAccessRecord,
+} from '../utils/adminAccess';
 import { pushDataLayerEvent } from '../utils/analytics';
+import { hasPermission } from '../utils/rbac';
 import {
   formatCsrDonorInquiryRecord,
   validateCsrDonorInquiryWithZod,
@@ -242,6 +253,9 @@ interface AdvisoryContextValue {
   // Auth, MFA & RBAC
   firebaseUser: User | null;
   authReady: boolean;
+  authChecking: boolean;
+  adminAccessError: string | null;
+  clearAdminAccessError: () => void;
   adminSessionMode: 'none' | 'credentials' | 'firebase';
   adminAuthStatus: {
     loading: boolean;
@@ -383,6 +397,8 @@ interface AdvisoryContextValue {
   }) => Promise<TeamMember>;
   updateTeamMemberRole: (id: string, role: RoleKey) => Promise<void>;
   toggleTeamMemberMfa: (id: string) => Promise<void>;
+  toggleTeamMemberStatus: (id: string) => Promise<void>;
+  removeTeamMember: (id: string) => Promise<void>;
   createEncryptedBackup: (label: string, passphrase: string) => Promise<CloudBackup>;
 
   // Package & Category Management + Package Enquiries
@@ -540,6 +556,9 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
 
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [adminAccessError, setAdminAccessError] = useState<string | null>(null);
+  const [verifiedAdminRole, setVerifiedAdminRole] = useState<RoleKey | null>(null);
   const [adminSessionMode, setAdminSessionMode] = useState<
     'none' | 'credentials' | 'firebase'
   >('none');
@@ -1040,23 +1059,133 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
 
   const suppressFirebaseAutoLoginRef = useRef(false);
 
-  // Track Firebase Auth session
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (suppressFirebaseAutoLoginRef.current) return;
-      setFirebaseUser(user);
-      setAuthReady(true);
-      if (user) {
-        setAdminSessionMode('firebase');
-        setMfaVerified(!loadLocal<boolean>(STORAGE_KEYS.mfaEnabled, false));
-      }
-    });
-    return () => unsubscribe();
+  const clearAdminAccessError = useCallback(() => {
+    setAdminAccessError(null);
   }, []);
 
-  // Hydrate admin collections from Firestore once authenticated as Firebase admin
+  /**
+   * Zero-trust verification against OWNER_SUPER_ADMIN_EMAIL (`nts2tech@gmail.com`)
+   * and Firestore `adminAccess/{emailDocId}`. Immediately signs out any unauthorized
+   * Google account so it can never enter the Admin Console.
+   */
+  const verifyFirebaseAdminAccess = useCallback(
+    async (user: User): Promise<{ allowed: boolean; role: RoleKey | null; reason?: string }> => {
+      const normalized = normalizeAdminEmail(user.email);
+
+      // Fast path for the permanent Owner Super Admin (still requires verified email)
+      if (isOwnerSuperAdminEmail(normalized)) {
+        const ownerVerdict = evaluateAdminLoginAccess({
+          email: normalized,
+          emailVerified: user.emailVerified,
+        });
+        if (!ownerVerdict.allowed || !ownerVerdict.role) {
+          await signOut(auth).catch(() => undefined);
+          return {
+            allowed: false,
+            role: null,
+            reason: ownerVerdict.reason || 'Access Denied.',
+          };
+        }
+        return { allowed: true, role: ownerVerdict.role };
+      }
+
+      if (!normalized || !user.emailVerified) {
+        await signOut(auth).catch(() => undefined);
+        const verdict = evaluateAdminLoginAccess({
+          email: normalized,
+          emailVerified: user.emailVerified,
+        });
+        return { allowed: false, role: null, reason: verdict.reason };
+      }
+
+      // Fetch live allowlist record from Firestore `adminAccess/{emailDocId}`
+      let accessRecord: Partial<AdminAccessRecord> | null = null;
+      const accessDocRef = doc(db, 'adminAccess', emailToAccessDocId(normalized));
+      try {
+        const snap = await getDocFromServer(accessDocRef);
+        if (snap.exists()) {
+          accessRecord = snap.data() as Partial<AdminAccessRecord>;
+        }
+      } catch {
+        try {
+          const fallbackSnap = await getDoc(accessDocRef);
+          if (fallbackSnap.exists()) {
+            accessRecord = fallbackSnap.data() as Partial<AdminAccessRecord>;
+          }
+        } catch {
+          accessRecord = null;
+        }
+      }
+
+      const verdict = evaluateAdminLoginAccess({
+        email: normalized,
+        emailVerified: user.emailVerified,
+        accessRecord,
+      });
+
+      if (!verdict.allowed || !verdict.role) {
+        await signOut(auth).catch(() => undefined);
+        return {
+          allowed: false,
+          role: null,
+          reason:
+            verdict.reason ||
+            `Access Denied: "${normalized}" is not authorized for the Admin Console.`,
+        };
+      }
+
+      return { allowed: true, role: verdict.role };
+    },
+    []
+  );
+
+  // Track Firebase Auth session with mandatory allowlist verification
   useEffect(() => {
-    if (!firebaseUser || !firebaseUser.emailVerified) return;
+    let active = true;
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (suppressFirebaseAutoLoginRef.current) return;
+      if (!user) {
+        if (!active) return;
+        setFirebaseUser(null);
+        setVerifiedAdminRole(null);
+        setAdminSessionMode((prev) => (prev === 'firebase' ? 'none' : prev));
+        setAuthChecking(false);
+        setAuthReady(true);
+        return;
+      }
+
+      setAuthChecking(true);
+      void (async () => {
+        const verdict = await verifyFirebaseAdminAccess(user);
+        if (!active) return;
+        if (verdict.allowed && verdict.role) {
+          setFirebaseUser(user);
+          setVerifiedAdminRole(verdict.role);
+          setAdminSessionMode('firebase');
+          setAdminAccessError(null);
+          setMfaVerified(!loadLocal<boolean>(STORAGE_KEYS.mfaEnabled, false));
+        } else {
+          setFirebaseUser(null);
+          setVerifiedAdminRole(null);
+          setAdminSessionMode((prev) => (prev === 'firebase' ? 'none' : prev));
+          setAdminAccessError(
+            verdict.reason ||
+              'Access Denied: Your email is not authorized for the TiyaSo Admin Console.'
+          );
+        }
+        setAuthChecking(false);
+        setAuthReady(true);
+      })();
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [verifyFirebaseAdminAccess]);
+
+  // Hydrate admin collections from Firestore once authenticated as an authorized Firebase admin
+  useEffect(() => {
+    if (!firebaseUser || !firebaseUser.emailVerified || adminSessionMode !== 'firebase') return;
     let active = true;
     async function hydrateAdminCollections() {
       const fetchList = async <T,>(colName: string, setter: (items: T[]) => void) => {
@@ -1228,13 +1357,39 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
             handleFirestoreError(err, OperationType.LIST, 'testimonials', false);
           }
         })(),
+        (async () => {
+          try {
+            const [accessSnap, teamSnap] = await Promise.all([
+              getDocs(collection(db, 'adminAccess')).catch(() => null),
+              getDocs(collection(db, 'teamMembers')).catch(() => null),
+            ]);
+            if (!active) return;
+            const accessRecords = accessSnap
+              ? accessSnap.docs.map((d) => d.data() as AdminAccessRecord)
+              : [];
+            const teamMeta = teamSnap
+              ? teamSnap.docs.map((d) => d.data() as TeamMember)
+              : [];
+            if (accessSnap || teamSnap) {
+              setTeamMembers(
+                mergeAuthorizedTeamRoster({
+                  accessRecords,
+                  teamMetadata: teamMeta,
+                  fallbackDate: DEFAULT_SITE_CONFIG.updatedAt,
+                })
+              );
+            }
+          } catch (err) {
+            handleFirestoreError(err, OperationType.LIST, 'adminAccess', false);
+          }
+        })(),
       ]);
     }
     void hydrateAdminCollections();
     return () => {
       active = false;
     };
-  }, [firebaseUser]);
+  }, [firebaseUser, adminSessionMode]);
 
   const activeActorEmail = useMemo(() => {
     if (adminSessionMode === 'firebase' && firebaseUser?.email) {
@@ -1248,19 +1403,24 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
 
   const activeRole: RoleKey = useMemo(() => {
     if (adminSessionMode === 'firebase' && firebaseUser?.email) {
-      if (firebaseUser.email.toLowerCase() === adminAuthStatus.defaultEmail.toLowerCase() || firebaseUser.email === 'nts2tech@gmail.com') {
+      if (isOwnerSuperAdminEmail(firebaseUser.email)) {
         return 'super_admin';
       }
+      if (verifiedAdminRole) {
+        return verifiedAdminRole;
+      }
       const member = teamMembers.find(
-        (m) => m.email.toLowerCase() === firebaseUser.email?.toLowerCase()
+        (m) =>
+          normalizeAdminEmail(m.email) === normalizeAdminEmail(firebaseUser.email) &&
+          m.status === 'active'
       );
-      return member?.role ?? 'super_admin';
+      return member?.role ?? 'compliance_auditor';
     }
     if (adminSessionMode === 'credentials') {
       return 'super_admin';
     }
     return 'compliance_auditor';
-  }, [adminSessionMode, firebaseUser, adminAuthStatus.defaultEmail, teamMembers]);
+  }, [adminSessionMode, firebaseUser, verifiedAdminRole, teamMembers]);
 
   const appendAuditLog = useCallback(
     async (
@@ -1435,12 +1595,37 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     );
 
   const signInWithGoogleAdmin = useCallback(async () => {
-    const result = await signInWithPopup(auth, googleProvider);
-    if (result.user) {
+    setAdminAccessError(null);
+    suppressFirebaseAutoLoginRef.current = true;
+    setAuthChecking(true);
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      if (!result.user) {
+        throw new Error('Google sign-in did not return an account.');
+      }
+
+      const verdict = await verifyFirebaseAdminAccess(result.user);
+      if (!verdict.allowed || !verdict.role) {
+        setFirebaseUser(null);
+        setVerifiedAdminRole(null);
+        setAdminSessionMode('none');
+        const message =
+          verdict.reason ||
+          `Access Denied: This Google account is not authorized. Ask ${OWNER_SUPER_ADMIN_EMAIL} to add your email in Admin Access.`;
+        setAdminAccessError(message);
+        throw new Error(message);
+      }
+
+      setFirebaseUser(result.user);
+      setVerifiedAdminRole(verdict.role);
       setAdminSessionMode('firebase');
+      setAdminAccessError(null);
       setMfaVerified(!mfaEnabled);
+    } finally {
+      setAuthChecking(false);
+      suppressFirebaseAutoLoginRef.current = false;
     }
-  }, [mfaEnabled]);
+  }, [mfaEnabled, verifyFirebaseAdminAccess]);
 
   const updateAdminCredentials: AdvisoryContextValue['updateAdminCredentials'] =
     useCallback(
@@ -1730,6 +1915,9 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
       if (firebaseUser) {
         await signOut(auth);
       }
+      setFirebaseUser(null);
+      setVerifiedAdminRole(null);
+      setAdminAccessError(null);
       setAdminBearerToken(null);
       setAdminCredentialEmail('');
       setAdminSessionExpiresAt(null);
@@ -2435,60 +2623,180 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
 
   const addTeamMember: AdvisoryContextValue['addTeamMember'] = useCallback(
     async (input) => {
+      if (!hasPermission(activeRole, 'manage_rbac')) {
+        throw new Error('Only Super Admins can grant admin login access.');
+      }
+
+      const normalizedEmail = normalizeAdminEmail(input.email);
+      if (!normalizedEmail || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(normalizedEmail) || normalizedEmail.length > 128) {
+        throw new Error('Please enter a valid Google email address.');
+      }
+      if (isOwnerSuperAdminEmail(normalizedEmail)) {
+        throw new Error(`${OWNER_SUPER_ADMIN_EMAIL} is already the permanent Super Admin.`);
+      }
+      if (teamMembers.some((m) => normalizeAdminEmail(m.email) === normalizedEmail)) {
+        throw new Error(`"${normalizedEmail}" is already in the authorized access list.`);
+      }
+
       const now = new Date().toISOString();
+      const accessId = emailToAccessDocId(normalizedEmail);
+      const memberName = input.name.trim().slice(0, 120);
       const member: TeamMember = {
-        id: `tm-${Date.now()}`,
-        name: input.name.trim(),
-        email: input.email.trim().toLowerCase(),
+        id: accessId,
+        name: memberName,
+        email: normalizedEmail,
         role: input.role,
-        department: input.department.trim() || 'Advisory Operations',
+        department: input.department.trim().slice(0, 100) || 'Authorized Admin',
         mfaEnabled: true,
         status: 'active',
         createdAt: now,
       };
-      setTeamMembers((prev) => [member, ...prev]);
-      await appendAuditLog(
-        'TEAM_MEMBER_ADDED',
-        `teamMembers/${member.id}`,
-        `Provisioned ${member.email} with RBAC role ${member.role}`,
-        'security'
-      );
+      const accessDoc: AdminAccessRecord = {
+        id: accessId,
+        email: normalizedEmail,
+        name: memberName,
+        role: input.role,
+        status: 'active',
+        grantedBy: normalizeAdminEmail(activeActorEmail) || OWNER_SUPER_ADMIN_EMAIL,
+        createdAt: now,
+        updatedAt: now,
+      };
+
       if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
         try {
+          await setDoc(doc(db, 'adminAccess', accessId), accessDoc);
           await setDoc(doc(db, 'teamMembers', member.id), member);
         } catch (err) {
-          handleFirestoreError(err, OperationType.CREATE, `teamMembers/${member.id}`, false);
+          handleFirestoreError(err, OperationType.CREATE, `adminAccess/${accessId}`, false);
+          throw new Error(
+            'Could not save authorized email to cloud security rules. Ensure you are signed in as Super Admin and try again.'
+          );
         }
       }
+
+      setTeamMembers((prev) => [
+        prev[0],
+        member,
+        ...prev.slice(1).filter((m) => normalizeAdminEmail(m.email) !== normalizedEmail),
+      ].filter(Boolean));
+      await appendAuditLog(
+        'ADMIN_ACCESS_GRANTED',
+        `adminAccess/${accessId}`,
+        `Granted ${member.role} login access to ${member.email}`,
+        'security'
+      );
       return member;
     },
-    [appendAuditLog, adminSessionMode, firebaseUser]
+    [activeRole, activeActorEmail, teamMembers, appendAuditLog, adminSessionMode, firebaseUser]
   );
 
   const updateTeamMemberRole = useCallback(
     async (id: string, role: RoleKey) => {
+      if (!hasPermission(activeRole, 'manage_rbac')) return;
+      const target = teamMembers.find((m) => m.id === id);
+      if (!target || isOwnerSuperAdminEmail(target.email)) return;
+
+      const accessId = emailToAccessDocId(target.email);
+      const now = new Date().toISOString();
+
+      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
+        try {
+          await updateDoc(doc(db, 'adminAccess', accessId), {
+            role,
+            grantedBy: normalizeAdminEmail(activeActorEmail) || OWNER_SUPER_ADMIN_EMAIL,
+            updatedAt: now,
+          });
+          await updateDoc(doc(db, 'teamMembers', id), { role }).catch(() => undefined);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, `adminAccess/${accessId}`, false);
+          return;
+        }
+      }
+
       setTeamMembers((prev) =>
         prev.map((m) => (m.id === id ? { ...m, role } : m))
       );
       await appendAuditLog(
         'RBAC_ROLE_UPDATED',
-        `teamMembers/${id}`,
-        `Changed role for ${id} to ${role}`,
+        `adminAccess/${accessId}`,
+        `Changed role for ${target.email} to ${role}`,
         'security'
       );
+    },
+    [activeRole, activeActorEmail, teamMembers, appendAuditLog, adminSessionMode, firebaseUser]
+  );
+
+  const toggleTeamMemberStatus = useCallback(
+    async (id: string) => {
+      if (!hasPermission(activeRole, 'manage_rbac')) return;
+      const target = teamMembers.find((m) => m.id === id);
+      if (!target || isOwnerSuperAdminEmail(target.email)) return;
+
+      const nextStatus: TeamMember['status'] =
+        target.status === 'active' ? 'suspended' : 'active';
+      const accessId = emailToAccessDocId(target.email);
+      const now = new Date().toISOString();
+
       if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
         try {
-          await updateDoc(doc(db, 'teamMembers', id), { role });
+          await updateDoc(doc(db, 'adminAccess', accessId), {
+            status: nextStatus,
+            grantedBy: normalizeAdminEmail(activeActorEmail) || OWNER_SUPER_ADMIN_EMAIL,
+            updatedAt: now,
+          });
+          await updateDoc(doc(db, 'teamMembers', id), { status: nextStatus }).catch(
+            () => undefined
+          );
         } catch (err) {
-          handleFirestoreError(err, OperationType.UPDATE, `teamMembers/${id}`, false);
+          handleFirestoreError(err, OperationType.UPDATE, `adminAccess/${accessId}`, false);
+          return;
         }
       }
+
+      setTeamMembers((prev) =>
+        prev.map((m) => (m.id === id ? { ...m, status: nextStatus } : m))
+      );
+      await appendAuditLog(
+        nextStatus === 'suspended' ? 'ADMIN_ACCESS_SUSPENDED' : 'ADMIN_ACCESS_ACTIVATED',
+        `adminAccess/${accessId}`,
+        `Admin login access for ${target.email} set to ${nextStatus}`,
+        'security'
+      );
     },
-    [appendAuditLog, adminSessionMode, firebaseUser]
+    [activeRole, activeActorEmail, teamMembers, appendAuditLog, adminSessionMode, firebaseUser]
+  );
+
+  const removeTeamMember = useCallback(
+    async (id: string) => {
+      if (!hasPermission(activeRole, 'manage_rbac')) return;
+      const target = teamMembers.find((m) => m.id === id);
+      if (!target || isOwnerSuperAdminEmail(target.email)) return;
+
+      const accessId = emailToAccessDocId(target.email);
+      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
+        try {
+          await deleteDoc(doc(db, 'adminAccess', accessId));
+          await deleteDoc(doc(db, 'teamMembers', id)).catch(() => undefined);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `adminAccess/${accessId}`, false);
+          return;
+        }
+      }
+
+      setTeamMembers((prev) => prev.filter((m) => m.id !== id));
+      await appendAuditLog(
+        'ADMIN_ACCESS_REVOKED',
+        `adminAccess/${accessId}`,
+        `Revoked admin login access for ${target.email}`,
+        'security'
+      );
+    },
+    [activeRole, teamMembers, appendAuditLog, adminSessionMode, firebaseUser]
   );
 
   const toggleTeamMemberMfa = useCallback(
     async (id: string) => {
+      if (!hasPermission(activeRole, 'manage_rbac')) return;
       const target = teamMembers.find((m) => m.id === id);
       if (!target) return;
       const next = !target.mfaEnabled;
@@ -2509,7 +2817,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [teamMembers, appendAuditLog, adminSessionMode, firebaseUser]
+    [activeRole, teamMembers, appendAuditLog, adminSessionMode, firebaseUser]
   );
 
   const createEncryptedBackup = useCallback(
@@ -3255,6 +3563,9 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     pageViews,
     firebaseUser,
     authReady,
+    authChecking,
+    adminAccessError,
+    clearAdminAccessError,
     adminSessionMode,
     adminAuthStatus,
     adminSessionExpiresAt,
@@ -3295,6 +3606,8 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     addTeamMember,
     updateTeamMemberRole,
     toggleTeamMemberMfa,
+    toggleTeamMemberStatus,
+    removeTeamMember,
     createEncryptedBackup,
     savePackage,
     deletePackage,

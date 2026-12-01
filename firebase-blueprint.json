@@ -359,6 +359,25 @@
         "id", "name", "role", "organization", "city", "vertical",
         "quote", "outcome", "active", "order", "createdAt", "updatedAt"
       ]
+    },
+    "AdminAccess": {
+      "title": "Authorized Admin Email Allowlist",
+      "description": "Strict email-based admin login allowlist keyed by normalized email doc ID; enforced by Firestore security rules and managed exclusively by the Super Admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "role": {
+          "type": "string",
+          "enum": ["super_admin", "content_editor", "operations_manager", "compliance_auditor"]
+        },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "grantedBy": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "email", "name", "role", "status", "grantedBy", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -392,7 +411,11 @@
     },
     "/teamMembers/{memberId}": {
       "schema": { "$ref": "#/entities/TeamMember" },
-      "description": "RBAC team roster and MFA compliance status; restricted to verified admins."
+      "description": "RBAC team roster and MFA compliance status; restricted to verified admins and writable only by Super Admins."
+    },
+    "/adminAccess/{accessId}": {
+      "schema": { "$ref": "#/entities/AdminAccess" },
+      "description": "Strict email allowlist controlling which verified Google accounts can log into the Admin Console; self-read allowed for own email doc ID, full management restricted strictly to Super Admins."
     },
     "/activityLogs/{logId}": {
       "schema": { "$ref": "#/entities/ActivityLog" },

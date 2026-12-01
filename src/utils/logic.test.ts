@@ -15,6 +15,13 @@ import {
   validateSafeUrl,
 } from './validators';
 import type { ActivityLog, BlogPost, ServiceItem } from '../types/advisory';
+import {
+  OWNER_SUPER_ADMIN_EMAIL,
+  emailToAccessDocId,
+  evaluateAdminLoginAccess,
+  isOwnerSuperAdminEmail,
+  mergeAuthorizedTeamRoster,
+} from './adminAccess';
 
 test('RBAC permission engine enforces role boundaries', () => {
   assert.equal(hasPermission('super_admin', 'manage_rbac'), true);
@@ -2800,14 +2807,138 @@ test('Automated Web Vitals performance logger rates LCP/FID timings, sanitizes U
   );
 });
 
+test('Zero-trust admin access allows only nts2tech@gmail.com and active allowlisted emails', () => {
+  assert.equal(OWNER_SUPER_ADMIN_EMAIL, 'nts2tech@gmail.com');
+  assert.equal(isOwnerSuperAdminEmail('NTS2TECH@GMAIL.COM '), true);
+  assert.equal(isOwnerSuperAdminEmail('stranger@gmail.com'), false);
 
+  // Deterministic Firestore document ID matches firestore.rules email.lower().replace('[^a-z0-9]', '_')
+  const docId = emailToAccessDocId(' Manager.One+ops@Tiyaso.COM ');
+  assert.equal(docId, 'manager_one_ops_tiyaso_com');
+  assert.match(docId, /^[a-z0-9_]+$/);
 
+  // Permanent Owner Super Admin passes when email is verified
+  const ownerOk = evaluateAdminLoginAccess({
+    email: 'NTS2TECH@gmail.com',
+    emailVerified: true,
+    accessRecord: null,
+  });
+  assert.equal(ownerOk.allowed, true);
+  assert.equal(ownerOk.role, 'super_admin');
+  assert.equal(ownerOk.isOwner, true);
 
+  // Even Owner is blocked if Google email is unverified
+  const ownerUnverified = evaluateAdminLoginAccess({
+    email: 'nts2tech@gmail.com',
+    emailVerified: false,
+    accessRecord: null,
+  });
+  assert.equal(ownerUnverified.allowed, false);
+  assert.equal(ownerUnverified.role, null);
 
+  // Random unauthorized Google account is strictly rejected
+  const randomUser = evaluateAdminLoginAccess({
+    email: 'random.person@gmail.com',
+    emailVerified: true,
+    accessRecord: null,
+  });
+  assert.equal(randomUser.allowed, false);
+  assert.equal(randomUser.role, null);
+  assert.match(randomUser.reason ?? '', /Access Denied/i);
 
+  // Allowlisted active email is permitted with its exact role (never escalated)
+  const allowlistedActive = evaluateAdminLoginAccess({
+    email: 'ops.lead@tiyaso.com',
+    emailVerified: true,
+    accessRecord: {
+      id: emailToAccessDocId('ops.lead@tiyaso.com'),
+      email: 'ops.lead@tiyaso.com',
+      name: 'Ops Lead',
+      role: 'operations_manager',
+      status: 'active',
+    },
+  });
+  assert.equal(allowlistedActive.allowed, true);
+  assert.equal(allowlistedActive.role, 'operations_manager');
+  assert.equal(allowlistedActive.isOwner, false);
 
+  // Allowlisted email with invalid role falls back to least privilege (compliance_auditor), NEVER super_admin
+  const invalidRoleRecord = evaluateAdminLoginAccess({
+    email: 'auditor@tiyaso.com',
+    emailVerified: true,
+    accessRecord: {
+      id: emailToAccessDocId('auditor@tiyaso.com'),
+      email: 'auditor@tiyaso.com',
+      name: 'Auditor',
+      role: 'invalid_role' as never,
+      status: 'active',
+    },
+  });
+  assert.equal(invalidRoleRecord.allowed, true);
+  assert.equal(invalidRoleRecord.role, 'compliance_auditor');
 
+  // Suspended email is blocked
+  const suspendedUser = evaluateAdminLoginAccess({
+    email: 'ops.lead@tiyaso.com',
+    emailVerified: true,
+    accessRecord: {
+      id: emailToAccessDocId('ops.lead@tiyaso.com'),
+      email: 'ops.lead@tiyaso.com',
+      name: 'Ops Lead',
+      role: 'operations_manager',
+      status: 'suspended',
+    },
+  });
+  assert.equal(suspendedUser.allowed, false);
+  assert.match(suspendedUser.reason ?? '', /Access Suspended/i);
 
+  // Mismatched email in access record cannot spoof another account
+  const spoofAttempt = evaluateAdminLoginAccess({
+    email: 'attacker@gmail.com',
+    emailVerified: true,
+    accessRecord: {
+      id: emailToAccessDocId('ops.lead@tiyaso.com'),
+      email: 'ops.lead@tiyaso.com',
+      name: 'Ops Lead',
+      role: 'super_admin',
+      status: 'active',
+    },
+  });
+  assert.equal(spoofAttempt.allowed, false);
 
-
-
+  // Roster merge pins nts2tech@gmail.com first as active super_admin and merges allowlist records
+  const merged = mergeAuthorizedTeamRoster({
+    accessRecords: [
+      {
+        id: emailToAccessDocId('editor@tiyaso.com'),
+        email: 'editor@tiyaso.com',
+        name: 'Editorial Lead',
+        role: 'content_editor',
+        status: 'active',
+        grantedBy: OWNER_SUPER_ADMIN_EMAIL,
+        createdAt: '2026-06-01T00:00:00.000Z',
+        updatedAt: '2026-06-01T00:00:00.000Z',
+      },
+      {
+        // Even if someone tried to override owner in accessRecords, owner stays super_admin & active
+        id: emailToAccessDocId(OWNER_SUPER_ADMIN_EMAIL),
+        email: OWNER_SUPER_ADMIN_EMAIL,
+        name: 'Tampered',
+        role: 'compliance_auditor',
+        status: 'suspended',
+        grantedBy: 'someone@else.com',
+        createdAt: '2026-06-01T00:00:00.000Z',
+        updatedAt: '2026-06-01T00:00:00.000Z',
+      },
+    ],
+    teamMetadata: [],
+    fallbackDate: '2026-01-01T00:00:00.000Z',
+  });
+  assert.equal(merged.length, 2);
+  assert.equal(merged[0].email, OWNER_SUPER_ADMIN_EMAIL);
+  assert.equal(merged[0].role, 'super_admin');
+  assert.equal(merged[0].status, 'active');
+  assert.equal(merged[1].email, 'editor@tiyaso.com');
+  assert.equal(merged[1].role, 'content_editor');
+  assert.equal(merged[1].status, 'active');
+});

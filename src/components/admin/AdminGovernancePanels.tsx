@@ -7,8 +7,15 @@ import {
   Mail,
   Plus,
   ShieldCheck,
+  Trash2,
+  UserCheck,
+  UserX,
 } from 'lucide-react';
 import { useAdvisory } from '../../context/AdvisoryContext';
+import {
+  OWNER_SUPER_ADMIN_EMAIL,
+  isOwnerSuperAdminEmail,
+} from '../../utils/adminAccess';
 import type {
   Appointment,
   ContactInquiry,
@@ -399,7 +406,8 @@ export function TeamRbacPanel() {
     teamMembers,
     addTeamMember,
     updateTeamMemberRole,
-    toggleTeamMemberMfa,
+    toggleTeamMemberStatus,
+    removeTeamMember,
     activeRole,
   } = useAdvisory();
   const canManage = hasPermission(activeRole, 'manage_rbac');
@@ -408,19 +416,45 @@ export function TeamRbacPanel() {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<RoleKey>('content_editor');
   const [department, setDepartment] = useState('Advisory Operations');
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+  const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
 
   const handleAddMember = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canManage) return;
+    if (!canManage || submitting) return;
+    setFeedback(null);
     if (name.trim().length < 2 || !validateEmail(email)) {
-      setFeedback('Enter a valid team member name and email address.');
+      setFeedback({
+        type: 'error',
+        text: 'Enter a valid full name and Google email address.',
+      });
       return;
     }
-    const created = await addTeamMember({ name, email, role, department });
-    setName('');
-    setEmail('');
-    setFeedback(`Added ${created.name} as ${getRoleLabel(created.role)}.`);
+
+    setSubmitting(true);
+    try {
+      const created = await addTeamMember({ name, email, role, department });
+      setName('');
+      setEmail('');
+      setFeedback({
+        type: 'success',
+        text: `Access granted: ${created.email} can now sign in with Google as ${getRoleLabel(created.role)}.`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text:
+          err instanceof Error
+            ? err.message
+            : 'Unable to authorize this email address right now.',
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -428,11 +462,31 @@ export function TeamRbacPanel() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold text-[#0B2559] dark:text-white font-sans">
-            Role-Based Access Control (RBAC) &amp; Team Permissions
+            Authorized Admin Emails &amp; Access Control
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Assign least-privilege roles and enforce MFA across administrative team accounts.
+            Only{' '}
+            <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
+              {OWNER_SUPER_ADMIN_EMAIL}
+            </span>{' '}
+            (Super Admin) and emails listed below with <strong className="font-semibold">Active</strong>{' '}
+            status can log into the Admin Dashboard. All other Google accounts are automatically blocked.
           </p>
+        </div>
+      </div>
+
+      <div className="p-4 rounded-xl bg-[#0B2559]/5 dark:bg-[#C8921F]/10 border border-[#0B2559]/15 dark:border-[#C8921F]/30 flex items-start gap-3">
+        <ShieldCheck
+          className="w-5 h-5 text-[#0B2559] dark:text-[#E0A82E] shrink-0 mt-0.5"
+          aria-hidden="true"
+        />
+        <div className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+          <span className="font-semibold text-[#0B2559] dark:text-[#F0C466]">
+            Strict Allowlist Enforced (Cloud + Auth):
+          </span>{' '}
+          Anyone signing in with an unapproved Google account is immediately signed out and blocked by
+          Firestore security rules. Add a user&apos;s exact Google email below to grant access, or suspend/revoke
+          it anytime for instant lockout.
         </div>
       </div>
 
@@ -441,24 +495,31 @@ export function TeamRbacPanel() {
           onSubmit={handleAddMember}
           className="p-5 rounded-xl bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 space-y-4"
         >
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-            Provision Team Member
-          </h3>
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              Add Authorized Admin Email
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Enter the Google email address you want to allow into the Admin Console and choose their role.
+            </p>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <input
-              type="text"
-              aria-label="Member full name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Full Name"
+              type="email"
+              aria-label="Authorized Google email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="person@gmail.com"
               className="px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
             />
             <input
-              type="email"
-              aria-label="Member email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="email@tiyaso.com"
+              type="text"
+              aria-label="Member full name"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Full Name"
               className="px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
             />
             <select
@@ -482,89 +543,164 @@ export function TeamRbacPanel() {
               className="px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
             />
           </div>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             {feedback ? (
-              <span className="text-xs text-emerald-700 dark:text-emerald-400">
-                {feedback}
+              <span
+                role="status"
+                className={`text-xs font-medium ${
+                  feedback.type === 'error'
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-emerald-700 dark:text-emerald-400'
+                }`}
+              >
+                {feedback.text}
               </span>
             ) : (
               <span />
             )}
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] text-xs font-semibold"
+              disabled={submitting}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#0B2559] hover:bg-[#123375] dark:bg-[#C8921F] dark:hover:bg-[#E0A82E] text-white dark:text-[#061229] text-xs font-semibold disabled:opacity-60 transition-colors cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Team Member</span>
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{submitting ? 'Saving Access...' : 'Grant Admin Access'}</span>
             </button>
           </div>
         </form>
       )}
 
-      {/* Team Roster */}
-      <div className="bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-        <table className="w-full text-left text-xs">
+      {/* Authorized Admin Allowlist Table */}
+      <div className="bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+        <table className="w-full text-left text-xs min-w-[640px]">
           <thead className="bg-slate-50 dark:bg-slate-900/70 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
             <tr>
-              <th className="py-2.5 px-4 font-semibold">Team Member</th>
-              <th className="py-2.5 px-4 font-semibold">Department</th>
+              <th className="py-2.5 px-4 font-semibold">Authorized Email &amp; Name</th>
               <th className="py-2.5 px-4 font-semibold">RBAC Role</th>
-              <th className="py-2.5 px-4 font-semibold">MFA Status</th>
+              <th className="py-2.5 px-4 font-semibold">Login Access</th>
+              <th className="py-2.5 px-4 font-semibold text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {teamMembers.map((member) => (
-              <tr key={member.id}>
-                <td className="py-3 px-4">
-                  <div className="font-medium text-slate-900 dark:text-white">
-                    {member.name}
-                  </div>
-                  <div className="text-slate-500 dark:text-slate-400 font-mono">
-                    {member.email}
-                  </div>
-                </td>
-                <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
-                  {member.department}
-                </td>
-                <td className="py-3 px-4">
-                  {canManage ? (
-                    <select
-                      aria-label={`Role for ${member.name}`}
-                      value={member.role}
-                      onChange={(e) =>
-                        void updateTeamMemberRole(
-                          member.id,
-                          e.target.value as RoleKey
-                        )
-                      }
-                      className="px-2 py-1 text-xs rounded bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+            {teamMembers.map((member) => {
+              const isOwner = isOwnerSuperAdminEmail(member.email);
+              const isActive = member.status === 'active';
+              return (
+                <tr key={member.id}>
+                  <td className="py-3 px-4">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-slate-900 dark:text-white">
+                        {member.name}
+                      </span>
+                      {isOwner && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#0B2559]/10 dark:bg-[#C8921F]/20 text-[#0B2559] dark:text-[#F0C466] text-[10px] font-semibold">
+                          <Lock className="w-2.5 h-2.5" aria-hidden="true" />
+                          Owner · Permanent
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-slate-500 dark:text-slate-400 font-mono mt-0.5">
+                      {member.email}
+                    </div>
+                  </td>
+                  <td className="py-3 px-4">
+                    {canManage && !isOwner ? (
+                      <select
+                        aria-label={`Role for ${member.name}`}
+                        value={member.role}
+                        onChange={(e) =>
+                          void updateTeamMemberRole(
+                            member.id,
+                            e.target.value as RoleKey
+                          )
+                        }
+                        className="px-2 py-1 text-xs rounded bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                      >
+                        {(Object.keys(ROLE_DEFINITIONS) as RoleKey[]).map((rk) => (
+                          <option key={rk} value={rk}>
+                            {ROLE_DEFINITIONS[rk].label}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">
+                        {getRoleLabel(member.role)}
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-3 px-4">
+                    <span
+                      className={`inline-flex items-center gap-1 font-semibold ${
+                        isActive
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }`}
                     >
-                      {(Object.keys(ROLE_DEFINITIONS) as RoleKey[]).map((rk) => (
-                        <option key={rk} value={rk}>
-                          {ROLE_DEFINITIONS[rk].label}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <span>{getRoleLabel(member.role)}</span>
-                  )}
-                </td>
-                <td className="py-3 px-4">
-                  <button
-                    type="button"
-                    disabled={!canManage}
-                    onClick={() => void toggleTeamMemberMfa(member.id)}
-                    className={`font-medium ${
-                      member.mfaEnabled
-                        ? 'text-emerald-700 dark:text-emerald-400'
-                        : 'text-amber-700 dark:text-amber-400'
-                    }`}
-                  >
-                    {member.mfaEnabled ? 'MFA Enforced' : 'MFA Optional'}
-                  </button>
-                </td>
-              </tr>
-            ))}
+                      {isActive ? (
+                        <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                      ) : (
+                        <UserX className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                      {isActive ? 'Allowed (Active)' : 'Blocked (Suspended)'}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4 text-right">
+                    {isOwner ? (
+                      <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                        Protected Super Admin
+                      </span>
+                    ) : canManage ? (
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void toggleTeamMemberStatus(member.id)}
+                          className={`px-2.5 py-1 rounded-md border text-[11px] font-medium transition-colors cursor-pointer ${
+                            isActive
+                              ? 'border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30'
+                              : 'border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
+                          }`}
+                        >
+                          {isActive ? 'Suspend' : 'Activate'}
+                        </button>
+                        {confirmRevokeId === member.id ? (
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConfirmRevokeId(null);
+                                void removeTeamMember(member.id);
+                              }}
+                              className="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer"
+                            >
+                              Confirm Revoke
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmRevokeId(null)}
+                              className="px-2 py-1 rounded-md border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[11px] cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmRevokeId(member.id)}
+                            aria-label={`Revoke access for ${member.email}`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-[11px] font-medium transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3" aria-hidden="true" />
+                            <span>Revoke</span>
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-[11px] text-slate-400">View Only</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

@@ -188,7 +188,7 @@ export function AdminDashboardPage() {
     { id: 'appointments', label: 'Appointments & Enquiries', icon: CalendarCheck2 },
     { id: 'contact', label: 'Contact Page Editor', icon: PhoneCall },
     { id: 'branding', label: 'Logo, Header & Footer', icon: Palette },
-    { id: 'rbac', label: 'Team & RBAC Roles', icon: Users },
+    { id: 'rbac', label: 'Admin Access & Roles', icon: Users },
     { id: 'account', label: 'Account & Credentials', icon: KeyRound },
     { id: 'security', label: 'Audit Logs & Cloud Backup', icon: ShieldCheck },
   ];
