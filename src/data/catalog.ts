@@ -176,9 +176,23 @@ export const VERTICAL_LIST: VerticalMeta[] = [
 
 export const HERO_SLIDES: HeroSlide[] = [
   {
+    id: 'slide-ngo',
+    vertical: 'ngo-growth',
+    kicker: '01 · NGO Growth & Development',
+    headline: 'Unlock CSR Funding, Grants & NGO Compliance',
+    description:
+      'Complete lifecycle consulting for Trusts, Societies, and Section 8 organizations covering 12A/80G/CSR-1/FCRA documentation, DPRs, E-Anudaan grants, and governance frameworks.',
+    image: IMG_NGO,
+    imageAlt: 'NGO community impact and grant planning workshop',
+    primaryCta: 'Book Consultation',
+    secondaryCta: 'Explore NGO Services',
+    statValue: '73 Services',
+    statLabel: 'Six Dedicated Practice Pillars',
+  },
+  {
     id: 'slide-business',
     vertical: 'business-growth',
-    kicker: '01 · Business Growth & Development',
+    kicker: '02 · Business Growth & Development',
     headline: 'Advisory to Launch, Fund & Scale Your Business',
     description:
       'From company incorporation, MSME & Startup India registrations, and investor pitch decks to franchise expansion and digital growth systems — engineered by Tiyaso Pvt Ltd.',
@@ -192,7 +206,7 @@ export const HERO_SLIDES: HeroSlide[] = [
   {
     id: 'slide-playschool',
     vertical: 'play-school',
-    kicker: '02 · Play School Setup & Development',
+    kicker: '03 · Play School Setup & Development',
     headline: 'Turnkey Play School & Montessori Setup',
     description:
       'Build an enrollment-ready preschool with site feasibility, child-safe interiors, Montessori curriculum, teacher certification, school ERP, and high-conversion admission campaigns.',
@@ -206,7 +220,7 @@ export const HERO_SLIDES: HeroSlide[] = [
   {
     id: 'slide-election',
     vertical: 'election-campaign',
-    kicker: '03 · Election Campaign & Political Consulting',
+    kicker: '04 · Election Campaign & Political Consulting',
     headline: 'Constituency Strategy & War Room Execution',
     description:
       'Booth-level analytics, voter feedback surveys, manifesto preparation, disciplined public outreach, and multi-channel digital campaign management aligned with statutory compliance.',
@@ -216,20 +230,6 @@ export const HERO_SLIDES: HeroSlide[] = [
     secondaryCta: 'Explore Election Services',
     statValue: '42 Services',
     statLabel: 'Survey to Election Day',
-  },
-  {
-    id: 'slide-ngo',
-    vertical: 'ngo-growth',
-    kicker: '04 · NGO Growth & Development',
-    headline: 'Unlock CSR Funding, Grants & NGO Compliance',
-    description:
-      'Complete lifecycle consulting for Trusts, Societies, and Section 8 organizations covering 12A/80G/CSR-1/FCRA documentation, DPRs, E-Anudaan grants, and governance frameworks.',
-    image: IMG_NGO,
-    imageAlt: 'NGO community impact and grant planning workshop',
-    primaryCta: 'Book Consultation',
-    secondaryCta: 'Explore NGO Services',
-    statValue: '73 Services',
-    statLabel: 'Six Dedicated Practice Pillars',
   },
 ];
 

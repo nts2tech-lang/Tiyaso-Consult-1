@@ -2695,6 +2695,112 @@ test('HeroImageLoader selects high-resolution desktop preloads, scales mobile he
   assert.equal(removed, true);
 });
 
+test('Automated Web Vitals performance logger rates LCP/FID timings, sanitizes URLs, and pushes events to GTM dataLayer', async () => {
+  const {
+    classifyWebVitalRating,
+    computeFidFromEntry,
+    computeLcpFromEntry,
+    createWebVitalId,
+    pushWebVitalToDataLayer,
+    sanitizeResourcePath,
+  } = await import('./webVitals');
+
+  // Official Google Core Web Vitals thresholds
+  assert.equal(classifyWebVitalRating('LCP', 1850), 'good');
+  assert.equal(classifyWebVitalRating('LCP', 3200), 'needs-improvement');
+  assert.equal(classifyWebVitalRating('LCP', 4500), 'poor');
+  assert.equal(classifyWebVitalRating('FID', 45), 'good');
+  assert.equal(classifyWebVitalRating('FID', 180), 'needs-improvement');
+  assert.equal(classifyWebVitalRating('FID', 420), 'poor');
+
+  // Metric extraction helpers
+  assert.equal(computeLcpFromEntry({ startTime: 1624.7 }), 1625);
+  assert.equal(computeLcpFromEntry({ renderTime: 2100.2, startTime: 0 }), 2100);
+  assert.equal(computeLcpFromEntry({ startTime: -10 }), null);
+
+  assert.equal(
+    computeFidFromEntry({ startTime: 500.25, processingStart: 518.6 }),
+    18.35
+  );
+  assert.equal(
+    computeFidFromEntry({ startTime: 600, processingStart: 590 }),
+    null
+  );
+
+  // Privacy-safe resource path sanitization
+  assert.equal(
+    sanitizeResourcePath(
+      'https://tiyaso.com/src/assets/images/hero-1376w.webp?token=secret#hash'
+    ),
+    '/src/assets/images/hero-1376w.webp'
+  );
+  assert.equal(sanitizeResourcePath('data:image/png;base64,abc'), undefined);
+
+  // GTM dataLayer dispatch for LCP and FID
+  const mockLayer: Record<string, unknown>[] = [];
+  const lcpPushed = pushWebVitalToDataLayer(
+    {
+      name: 'LCP',
+      value: 1740,
+      rating: 'good',
+      id: createWebVitalId('LCP'),
+      pagePath: '/services/business-growth',
+      viewportTier: 'desktop',
+      navigationType: 'navigate',
+      target: 'img',
+      resourceUrl: '/src/assets/images/hero-1376w.webp',
+    },
+    { gtm_container_id: 'GTM-TEST123' },
+    mockLayer
+  );
+  assert.equal(lcpPushed, true);
+
+  const fidPushed = pushWebVitalToDataLayer(
+    {
+      name: 'FID',
+      value: 24.5,
+      rating: 'good',
+      id: createWebVitalId('FID'),
+      pagePath: '/services/business-growth',
+      viewportTier: 'desktop',
+      target: 'pointerdown',
+    },
+    {},
+    mockLayer
+  );
+  assert.equal(fidPushed, true);
+  assert.equal(mockLayer.length, 2);
+
+  assert.equal(mockLayer[0].event, 'web_vital');
+  assert.equal(mockLayer[0].metric_name, 'LCP');
+  assert.equal(mockLayer[0].metric_value, 1740);
+  assert.equal(mockLayer[0].metric_rating, 'good');
+  assert.equal(mockLayer[0].metric_unit, 'ms');
+  assert.equal(mockLayer[0].gtm_container_id, 'GTM-TEST123');
+
+  assert.equal(mockLayer[1].event, 'web_vital');
+  assert.equal(mockLayer[1].metric_name, 'FID');
+  assert.equal(mockLayer[1].metric_value, 24.5);
+  assert.equal(mockLayer[1].metric_target, 'pointerdown');
+
+  // Negative/NaN timings are safely rejected
+  assert.equal(
+    pushWebVitalToDataLayer(
+      {
+        name: 'FID',
+        value: Number.NaN,
+        rating: 'poor',
+        id: 'invalid',
+        pagePath: '/',
+      },
+      {},
+      mockLayer
+    ),
+    false
+  );
+});
+
+
 
 
 

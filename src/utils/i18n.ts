@@ -129,8 +129,16 @@ export const HERO_SLIDE_COPY: Record<
   Record<string, LocalizedHeroSlideCopy>
 > = {
   en: {
+    'slide-ngo': {
+      kicker: '01 · NGO Growth & Development',
+      headline: 'Unlock CSR Funding, Grants & NGO Compliance',
+      description:
+        'Complete lifecycle consulting for Trusts, Societies, and Section 8 organizations covering 12A/80G/CSR-1/FCRA documentation, DPRs, E-Anudaan grants, and governance frameworks.',
+      primaryCta: 'Book Consultation',
+      secondaryCta: 'Explore NGO Services',
+    },
     'slide-business': {
-      kicker: '01 · Business Growth & Development',
+      kicker: '02 · Business Growth & Development',
       headline: 'Advisory to Launch, Fund & Scale Your Business',
       description:
         'From company incorporation, MSME & Startup India registrations, and investor pitch decks to franchise expansion and digital growth systems — engineered by Tiyaso Pvt Ltd.',
@@ -138,7 +146,7 @@ export const HERO_SLIDE_COPY: Record<
       secondaryCta: 'Explore Business Services',
     },
     'slide-playschool': {
-      kicker: '02 · Play School Setup & Development',
+      kicker: '03 · Play School Setup & Development',
       headline: 'Turnkey Play School & Montessori Setup',
       description:
         'Build an enrollment-ready preschool with site feasibility, child-safe interiors, Montessori curriculum, teacher certification, school ERP, and high-conversion admission campaigns.',
@@ -146,25 +154,25 @@ export const HERO_SLIDE_COPY: Record<
       secondaryCta: 'Explore Play School Services',
     },
     'slide-election': {
-      kicker: '03 · Election Campaign & Political Consulting',
+      kicker: '04 · Election Campaign & Political Consulting',
       headline: 'Constituency Strategy & War Room Execution',
       description:
         'Booth-level analytics, voter feedback surveys, manifesto preparation, disciplined public outreach, and multi-channel digital campaign management aligned with statutory compliance.',
       primaryCta: 'Book Consultation',
       secondaryCta: 'Explore Election Services',
     },
-    'slide-ngo': {
-      kicker: '04 · NGO Growth & Development',
-      headline: 'Unlock CSR Funding, Grants & NGO Compliance',
-      description:
-        'Complete lifecycle consulting for Trusts, Societies, and Section 8 organizations covering 12A/80G/CSR-1/FCRA documentation, DPRs, E-Anudaan grants, and governance frameworks.',
-      primaryCta: 'Book Consultation',
-      secondaryCta: 'Explore NGO Services',
-    },
   },
   hi: {
+    'slide-ngo': {
+      kicker: '01 · एनजीओ विकास एवं सीएसआर परामर्श',
+      headline: 'सीएसआर फंडिंग, सरकारी अनुदान और एनजीओ अनुपालन',
+      description:
+        'ट्रस्ट, सोसाइटी और सेक्शन 8 संस्थानों के लिए 12A/80G/CSR-1/FCRA पंजीकरण, प्रोजेक्ट रिपोर्ट (DPR), ई-अनुदान और सुशासन ढाँचे का संपूर्ण परामर्श।',
+      primaryCta: 'परामर्श बुक करें',
+      secondaryCta: 'एनजीओ सेवाएँ देखें',
+    },
     'slide-business': {
-      kicker: '01 · व्यवसाय वृद्धि एवं विकास',
+      kicker: '02 · व्यवसाय वृद्धि एवं विकास',
       headline: 'अपना व्यवसाय शुरू करने, फंडिंग और विस्तार हेतु विशेषज्ञ सलाह',
       description:
         'कंपनी पंजीकरण, MSME व स्टार्टअप इंडिया रजिस्ट्रेशन, इन्वेस्टर पिच डेक से लेकर फ्रैंचाइज़ी विस्तार और डिजिटल ग्रोथ सिस्टम तक — Tiyaso Pvt Ltd द्वारा संचालित।',
@@ -172,7 +180,7 @@ export const HERO_SLIDE_COPY: Record<
       secondaryCta: 'व्यापार सेवाएँ देखें',
     },
     'slide-playschool': {
-      kicker: '02 · प्ले स्कूल सेटअप एवं विकास',
+      kicker: '03 · प्ले स्कूल सेटअप एवं विकास',
       headline: 'संपूर्ण प्ले स्कूल और मोंटेसरी सेटअप समाधान',
       description:
         'लोकेशन अध्ययन, बच्चों के लिए सुरक्षित इंटीरियर, मोंटेसरी पाठ्यक्रम, शिक्षक प्रशिक्षण, स्कूल ERP और प्रभावी एडमिशन अभियानों के साथ अपना प्री-स्कूल शुरू करें।',
@@ -180,20 +188,12 @@ export const HERO_SLIDE_COPY: Record<
       secondaryCta: 'प्ले स्कूल सेवाएँ देखें',
     },
     'slide-election': {
-      kicker: '03 · चुनाव प्रचार एवं राजनीतिक परामर्श',
+      kicker: '04 · चुनाव प्रचार एवं राजनीतिक परामर्श',
       headline: 'निर्वाचन क्षेत्र रणनीति और वॉर रूम संचालन',
       description:
         'बूथ-स्तरीय विश्लेषण, मतदाता सर्वेक्षण, घोषणापत्र निर्माण, अनुशासित जनसंपर्क और आचार संहिता के अनुरूप बहु-स्तरीय डिजिटल अभियान प्रबंधन।',
       primaryCta: 'परामर्श बुक करें',
       secondaryCta: 'चुनाव सेवाएँ देखें',
-    },
-    'slide-ngo': {
-      kicker: '04 · एनजीओ विकास एवं सीएसआर परामर्श',
-      headline: 'सीएसआर फंडिंग, सरकारी अनुदान और एनजीओ अनुपालन',
-      description:
-        'ट्रस्ट, सोसाइटी और सेक्शन 8 संस्थानों के लिए 12A/80G/CSR-1/FCRA पंजीकरण, प्रोजेक्ट रिपोर्ट (DPR), ई-अनुदान और सुशासन ढाँचे का संपूर्ण परामर्श।',
-      primaryCta: 'परामर्श बुक करें',
-      secondaryCta: 'एनजीओ सेवाएँ देखें',
     },
   },
 };

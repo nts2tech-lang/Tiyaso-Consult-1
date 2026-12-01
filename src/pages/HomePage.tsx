@@ -160,7 +160,7 @@ export function HomePage() {
                     >
                       <div className="text-xs font-semibold whitespace-nowrap truncate">
                         {meta
-                          ? `${meta.indexLabel} · ${localizedMeta?.shortTitle ?? meta.shortTitle}`
+                          ? `${String(idx + 1).padStart(2, '0')} · ${localizedMeta?.shortTitle ?? meta.shortTitle}`
                           : slide.kicker}
                       </div>
                       <div className="text-[11px] text-slate-300 mt-0.5 tabular-nums whitespace-nowrap">

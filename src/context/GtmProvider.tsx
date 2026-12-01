@@ -9,6 +9,10 @@ import {
   pushSearchResultSelectEvent,
   pushSearchTermEvent,
 } from '../utils/analytics';
+import {
+  type WebVitalMeasurement,
+  pushWebVitalToDataLayer,
+} from '../utils/webVitals';
 
 export type GtmLeadEventType =
   | 'package_enquiry'
@@ -40,6 +44,8 @@ export interface GtmContextValue {
   trackSearch: (params: SearchAnalyticsParams) => boolean;
   /** Pushes a search result selection / booking click event to GTM dataLayer. */
   trackSearchResultSelect: (params: SearchResultSelectParams) => boolean;
+  /** Pushes a Core Web Vitals (LCP / FID) timing event to GTM dataLayer. */
+  trackWebVital: (measurement: WebVitalMeasurement) => boolean;
 }
 
 const GtmContext = createContext<GtmContextValue | null>(null);
@@ -151,6 +157,15 @@ export function GtmProvider({ gtmId: explicitGtmId, children }: GtmProviderProps
     [resolvedGtmId]
   );
 
+  const trackWebVital = useCallback(
+    (measurement: WebVitalMeasurement): boolean => {
+      return pushWebVitalToDataLayer(measurement, {
+        ...(resolvedGtmId ? { gtm_container_id: resolvedGtmId } : {}),
+      });
+    },
+    [resolvedGtmId]
+  );
+
   const value = useMemo<GtmContextValue>(
     () => ({
       gtmId: resolvedGtmId,
@@ -161,6 +176,7 @@ export function GtmProvider({ gtmId: explicitGtmId, children }: GtmProviderProps
       trackCtaClick,
       trackSearch,
       trackSearchResultSelect,
+      trackWebVital,
     }),
     [
       resolvedGtmId,
@@ -171,6 +187,7 @@ export function GtmProvider({ gtmId: explicitGtmId, children }: GtmProviderProps
       trackCtaClick,
       trackSearch,
       trackSearchResultSelect,
+      trackWebVital,
     ]
   );
 

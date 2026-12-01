@@ -9,6 +9,7 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import { Navbar } from './components/Navbar';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PackagesPageSkeleton } from './components/PackagesPageSkeleton';
+import { PerformanceLogger } from './components/PerformanceLogger';
 import { ReadingProgressBar } from './components/ReadingProgressBar';
 import { ScrollToTop } from './components/ScrollToTop';
 import { SeoHeadManager } from './components/SeoHeadManager';
@@ -149,6 +150,7 @@ function AppShell() {
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#081021] text-slate-900 dark:text-slate-100">
       <SeoHeadManager />
+      <PerformanceLogger />
       <ReadingProgressBar />
       <Navbar />
       <BreadcrumbNavigation />
