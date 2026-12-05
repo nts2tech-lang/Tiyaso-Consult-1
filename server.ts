@@ -15,6 +15,14 @@ import {
   adminSetupSchema,
   adminUpdateCredentialsSchema,
 } from './src/utils/adminAuthPolicy.ts';
+import { generateRobotsTxt, ROBOTS_CONFIG } from './robots.config.ts';
+import { generateSitemapXml } from './sitemap.config.ts';
+import {
+  buildLlmsFullTxt,
+  buildLlmsTxt,
+  renderSeoHtmlDocument,
+  resolveServerCanonicalUrl,
+} from './src/utils/serverSeo.ts';
 
 dotenv.config();
 
@@ -607,11 +615,60 @@ async function startServer() {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '64kb' }));
 
+  const canonicalSiteUrl = resolveServerCanonicalUrl(
+    process.env.SITE_URL || process.env.VITE_SITE_URL
+  );
+  const gbpProfileUrl = (process.env.VITE_GBP_PROFILE_URL || '').trim() || undefined;
+
+  // Canonical www -> apex 301 redirect for tiyaso.com so Google consolidates link equity
+  app.use((req, res, next) => {
+    const rawHost = (req.headers['x-forwarded-host'] || req.headers.host || '').toString();
+    const host = rawHost.split(',')[0].trim().toLowerCase().replace(/:\d+$/, '');
+    if (host === 'www.tiyaso.com') {
+      res.redirect(301, `https://tiyaso.com${req.originalUrl}`);
+      return;
+    }
+    next();
+  });
+
+  // Search Engine & AI Crawler Discovery Endpoints (always fresh in both dev & production)
+  app.get('/robots.txt', (_req, res) => {
+    const body = generateRobotsTxt(ROBOTS_CONFIG, { siteUrl: canonicalSiteUrl });
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(body);
+  });
+
+  app.get('/sitemap.xml', (_req, res) => {
+    const xml = generateSitemapXml({
+      siteUrl: canonicalSiteUrl,
+      rootDir: __dirname,
+    });
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(xml);
+  });
+
+  app.get('/llms.txt', (_req, res) => {
+    res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('X-Robots-Tag', 'index, follow');
+    res.send(buildLlmsTxt(canonicalSiteUrl));
+  });
+
+  app.get('/llms-full.txt', (_req, res) => {
+    res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('X-Robots-Tag', 'index, follow');
+    res.send(buildLlmsFullTxt(canonicalSiteUrl));
+  });
+
   // Harden all admin auth API responses
   app.use('/api/admin', (_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     next();
   });
 
@@ -1339,19 +1396,74 @@ async function startServer() {
         ws: disableHmr ? false : { server: httpServer },
         ...(disableHmr ? { watch: null } : {}),
       },
-      appType: 'spa',
+      appType: 'custom',
     });
     app.use(vite.middlewares);
+
+    // Per-route server-side SEO head + zero-JS crawlable HTML injection in dev
+    app.get('*', async (req, res, next) => {
+      if (
+        req.path.startsWith('/api/') ||
+        req.path.startsWith('/@') ||
+        req.path.startsWith('/src/') ||
+        req.path.startsWith('/node_modules/') ||
+        /\.[a-z0-9]{2,6}$/i.test(req.path)
+      ) {
+        next();
+        return;
+      }
+      try {
+        const indexPath = path.resolve(__dirname, 'index.html');
+        const rawTemplate = fs.readFileSync(indexPath, 'utf-8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
+        const seo = renderSeoHtmlDocument(transformed, req.path, {
+          siteUrl: canonicalSiteUrl,
+          gbpProfileUrl,
+        });
+        res.status(seo.statusCode);
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('X-Robots-Tag', seo.xRobotsTag);
+        res.send(seo.html);
+      } catch (err) {
+        next(err);
+      }
+    });
   } else {
     const distDir = path.resolve(__dirname, 'dist');
+    const distIndexFile = path.join(distDir, 'index.html');
+    const cachedDistTemplate = fs.existsSync(distIndexFile)
+      ? fs.readFileSync(distIndexFile, 'utf-8')
+      : null;
+
     app.use(express.static(distDir, { index: false }));
-    app.get('*', (_req, res) => {
-      const indexFile = path.join(distDir, 'index.html');
-      if (fs.existsSync(indexFile)) {
-        res.sendFile(indexFile);
-      } else {
-        res.status(404).send('Build output not found. Run npm run build first.');
+
+    // Per-route server-side SEO head + zero-JS crawlable HTML injection in production
+    app.get('*', (req, res) => {
+      if (req.path.startsWith('/api/')) {
+        res.status(404).json({ error: 'Not found.' });
+        return;
       }
+      const template =
+        cachedDistTemplate ??
+        (fs.existsSync(distIndexFile) ? fs.readFileSync(distIndexFile, 'utf-8') : null);
+      if (!template) {
+        res.status(404).send('Build output not found. Run npm run build first.');
+        return;
+      }
+      const seo = renderSeoHtmlDocument(template, req.path, {
+        siteUrl: canonicalSiteUrl,
+        gbpProfileUrl,
+      });
+      res.status(seo.statusCode);
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('X-Robots-Tag', seo.xRobotsTag);
+      res.setHeader(
+        'Cache-Control',
+        req.path === '/admin' || req.path.startsWith('/admin/')
+          ? 'no-store'
+          : 'public, max-age=300, stale-while-revalidate=3600'
+      );
+      res.send(seo.html);
     });
   }
 

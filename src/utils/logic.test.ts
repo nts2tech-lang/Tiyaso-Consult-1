@@ -2942,3 +2942,174 @@ test('Zero-trust admin access allows only nts2tech@gmail.com and active allowlis
   assert.equal(merged[1].role, 'content_editor');
   assert.equal(merged[1].status, 'active');
 });
+
+test('Server-side SEO HTML injection, canonical normalization, true 404s, and /llms.txt AI indexing work end-to-end', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const {
+    buildLlmsFullTxt,
+    buildLlmsTxt,
+    renderSeoHtmlDocument,
+    resolveServerCanonicalUrl,
+  } = await import('./serverSeo');
+  const { resolveCanonicalBaseUrl } = await import('./seo');
+  const { generateRobotsTxt, ROBOTS_CONFIG } = await import('../../robots.config');
+
+  // 1. Canonical www / http normalization prevents duplicate indexing
+  assert.equal(resolveCanonicalBaseUrl('https://www.tiyaso.com/'), 'https://tiyaso.com');
+  assert.equal(resolveCanonicalBaseUrl('http://tiyaso.com'), 'https://tiyaso.com');
+  assert.equal(resolveServerCanonicalUrl('https://www.tiyaso.com'), 'https://tiyaso.com');
+
+  const templateHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf-8');
+
+  // 2. Homepage SSR SEO head + zero-JS crawlable content
+  const home = renderSeoHtmlDocument(templateHtml, '/');
+  assert.equal(home.statusCode, 200);
+  assert.equal(home.canonicalUrl, 'https://tiyaso.com/');
+  assert.ok(home.title.length >= 30 && home.title.length <= 60, `Homepage title length ${home.title.length}`);
+  assert.ok(home.html.includes('<link rel="canonical" href="https://tiyaso.com/" />'));
+  assert.ok(home.html.includes('hreflang="en-IN"'));
+  assert.ok(home.html.includes('href="https://tiyaso.com/llms.txt"'));
+  assert.ok(home.html.includes('property="og:image" content="https://tiyaso.com/'));
+  assert.ok(home.html.includes('max-image-preview:large'));
+  assert.ok(home.html.includes('hasOfferCatalog'));
+  assert.ok(home.html.includes('data-ssr-fallback="tiyaso-seo"'));
+  assert.ok(home.html.includes('NGO Growth'));
+
+  // 3. Inner vertical route gets its own canonical, FAQPage JSON-LD, and zero-JS services HTML
+  const ngo = renderSeoHtmlDocument(templateHtml, '/services/ngo-growth');
+  assert.equal(ngo.statusCode, 200);
+  assert.equal(ngo.canonicalUrl, 'https://tiyaso.com/services/ngo-growth');
+  assert.notEqual(ngo.title, home.title);
+  assert.ok(ngo.html.includes('<link rel="canonical" href="https://tiyaso.com/services/ngo-growth" />'));
+  assert.ok(ngo.html.includes('"@type":"FAQPage"'));
+  assert.ok(ngo.html.includes('"@type":"Service"'));
+  assert.ok(ngo.html.includes('74 Core NGO Growth Services'));
+
+  // 4. Blog post gets og:type="article", BlogPosting JSON-LD, and full article copy
+  const blog = renderSeoHtmlDocument(templateHtml, '/blog/csr-1-12a-80g-readiness-checklist');
+  assert.equal(blog.statusCode, 200);
+  assert.ok(blog.html.includes('property="og:type" content="article"'));
+  assert.ok(blog.html.includes('"@type":"BlogPosting"'));
+  assert.ok(blog.html.includes('<article>'));
+
+  // 5. Admin route enforces noindex, nofollow in both HTML and X-Robots-Tag
+  const admin = renderSeoHtmlDocument(templateHtml, '/admin');
+  assert.equal(admin.statusCode, 200);
+  assert.equal(admin.xRobotsTag, 'noindex, nofollow');
+  assert.ok(admin.html.includes('name="robots" content="noindex, nofollow"'));
+
+  // 6. Unknown route returns true HTTP 404 (prevents Google Soft 404 penalties)
+  const notFound = renderSeoHtmlDocument(templateHtml, '/non-existent-route-xyz');
+  assert.equal(notFound.statusCode, 404);
+  assert.equal(notFound.xRobotsTag, 'noindex, follow');
+
+  // 7. /llms.txt and /llms-full.txt expose all 4 verticals, services, FAQs & blog links
+  const llms = buildLlmsTxt('https://tiyaso.com');
+  assert.ok(llms.includes('# TiyaSo Advisory Consultation'));
+  assert.ok(llms.includes('https://tiyaso.com/services/ngo-growth'));
+  assert.ok(llms.includes('https://tiyaso.com/services/business-growth'));
+  assert.ok(llms.includes('https://tiyaso.com/services/play-school'));
+  assert.ok(llms.includes('https://tiyaso.com/services/election-campaign'));
+  assert.ok(llms.includes('https://tiyaso.com/llms-full.txt'));
+
+  const llmsFull = buildLlmsFullTxt('https://tiyaso.com');
+  assert.ok(llmsFull.length > llms.length * 4);
+  assert.ok(llmsFull.includes('Frequently Asked Questions'));
+  assert.ok(llmsFull.includes('Published Advisory Articles'));
+
+  // 8. robots.txt explicitly permits Googlebot, Bingbot & all major AI answer engines
+  const robotsTxt = generateRobotsTxt(ROBOTS_CONFIG);
+  for (const bot of ['Googlebot', 'Bingbot', 'OAI-SearchBot', 'GPTBot', 'PerplexityBot', 'ClaudeBot', 'Google-Extended']) {
+    assert.ok(robotsTxt.includes(`User-agent: ${bot}`), `Missing ${bot} in robots.txt`);
+  }
+  assert.ok(robotsTxt.includes('https://tiyaso.com/llms.txt'));
+});
+
+test('Expanded service catalog has zero duplicate titles, zero prices/fees, and includes all new tax/MCA/ISO/license verticals', async () => {
+  const { INITIAL_SERVICES } = await import('../data/catalog');
+
+  const businessServices = INITIAL_SERVICES.filter((s) => s.vertical === 'business-growth');
+  const ngoServices = INITIAL_SERVICES.filter((s) => s.vertical === 'ngo-growth');
+  assert.equal(businessServices.length, 115);
+  assert.equal(ngoServices.length, 74);
+  assert.equal(INITIAL_SERVICES.length, 271);
+
+  // Zero duplicate IDs and zero duplicate titles within the same vertical
+  const seenIds = new Set<string>();
+  const seenVerticalTitles = new Set<string>();
+  const forbiddenPricePattern = /(?:₹|\bRs\.?\b|\bINR\b|without commission|with commission|excluding govt|gov\.?\s*fee)/i;
+
+  for (const svc of INITIAL_SERVICES) {
+    assert.ok(!seenIds.has(svc.id), `Duplicate service ID: ${svc.id}`);
+    seenIds.add(svc.id);
+
+    const key = `${svc.vertical}::${svc.title.trim().toLowerCase().replace(/\s+/g, ' ')}`;
+    assert.ok(!seenVerticalTitles.has(key), `Duplicate service title in ${svc.vertical}: ${svc.title}`);
+    seenVerticalTitles.add(key);
+
+    assert.equal(
+      forbiddenPricePattern.test(svc.title),
+      false,
+      `Price or commission artifact leaked into service title: ${svc.title}`
+    );
+    assert.equal(
+      forbiddenPricePattern.test(svc.summary),
+      false,
+      `Price or commission artifact leaked into service summary: ${svc.summary}`
+    );
+  }
+
+  // Verify key newly added compliance, tax, MCA, ISO & license services exist
+  const titles = new Set(INITIAL_SERVICES.map((s) => s.title));
+  for (const expected of [
+    'GSTR-1 Monthly & IFF Return Filing',
+    'GST Appeal Application (APL-01)',
+    'ITR-1 Filing (Salaried & Other Income)',
+    'ITR-7 Filing (Trust, Society & Section 8 NGO)',
+    'One Person Company (OPC) Registration (Pan-India)',
+    'Trademark Registration & Objection Reply',
+    'FSSAI Registration, License, Modification & Annual Return',
+    'GeM (Government e-Marketplace) Registration',
+    'ONDC Seller Network Registration',
+    'ISO 9001:2015 (QMS) Quality Management Certification',
+    'ISO 27001 (ISMS) Information Security Certification',
+    'CMA Report & DSCR Financial Analysis',
+  ]) {
+    assert.ok(titles.has(expected), `Expected newly added service missing: ${expected}`);
+  }
+});
+
+test('Brand logo resolves transparent Navy/Gold on light surfaces, White/Yellow on dark surfaces, and preserves custom uploads', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const {
+    DEFAULT_LOGO_DARK_PATH,
+    DEFAULT_LOGO_LIGHT_PATH,
+    DEFAULT_LOGO_PATH,
+  } = await import('../data/catalog');
+  const { isDefaultBrandLogo, resolveBrandLogoSrc } = await import('./brandLogo');
+
+  // Legacy and default logo paths all map cleanly to light/dark transparent variants
+  for (const candidate of ['', undefined, DEFAULT_LOGO_PATH, DEFAULT_LOGO_LIGHT_PATH, DEFAULT_LOGO_DARK_PATH]) {
+    assert.equal(isDefaultBrandLogo(candidate), true);
+    assert.equal(resolveBrandLogoSrc(candidate, 'light'), DEFAULT_LOGO_LIGHT_PATH);
+    assert.equal(resolveBrandLogoSrc(candidate, 'dark'), DEFAULT_LOGO_DARK_PATH);
+  }
+
+  // Custom uploaded admin logos are preserved untouched on both surfaces
+  const customLogo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUA';
+  assert.equal(isDefaultBrandLogo(customLogo), false);
+  assert.equal(resolveBrandLogoSrc(customLogo, 'light'), customLogo);
+  assert.equal(resolveBrandLogoSrc(customLogo, 'dark'), customLogo);
+
+  // Both transparent RGBA PNG assets exist in public/assets
+  for (const assetPath of [DEFAULT_LOGO_LIGHT_PATH, DEFAULT_LOGO_DARK_PATH]) {
+    const absPath = path.resolve(process.cwd(), 'public', assetPath.replace(/^\//, ''));
+    const buf = fs.readFileSync(absPath);
+    assert.equal(buf[25], 6, `${assetPath} must be RGBA transparent PNG (colorType 6)`);
+  }
+});
+
+
+

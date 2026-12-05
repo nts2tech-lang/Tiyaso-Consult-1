@@ -13,11 +13,11 @@ import {
 } from 'lucide-react';
 import { useAdvisory } from '../context/AdvisoryContext';
 import { useLanguage } from '../context/LanguageContext';
-import { DEFAULT_LOGO_PATH, VERTICAL_LIST } from '../data/catalog';
+import { VERTICAL_LIST } from '../data/catalog';
 import type { RoutePath, VerticalSlug } from '../types/advisory';
 import type { LocalizedVerticalCopy, TranslationKey } from '../utils/i18n';
 import { preloadAdminDashboard } from '../utils/lazyChunks';
-import { Image } from './Image';
+import { BrandLogo } from './BrandLogo';
 import { PWAInstallButton } from './PWAInstallButton';
 
 function getMobileRouteContext(
@@ -137,16 +137,15 @@ export function Navbar() {
                   aria-label={siteConfig.brandName}
                   className="hidden sm:flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8921F] rounded-md"
                 >
-                  <span className="inline-flex items-center bg-white rounded-lg px-2 py-0.5 dark:border dark:border-slate-700/80">
-                    <Image
-                      isHero
-                      src={siteConfig.logoDataUrl || DEFAULT_LOGO_PATH}
-                      alt={`${siteConfig.brandName} logo`}
-                      width={210}
-                      height={44}
-                      className="h-9 lg:h-11 w-auto object-contain max-w-[180px] lg:max-w-[210px]"
-                    />
-                  </span>
+                  <BrandLogo
+                    isHero
+                    surface="auto"
+                    logoDataUrl={siteConfig.logoDataUrl}
+                    alt={`${siteConfig.brandName} logo`}
+                    width={210}
+                    height={101}
+                    className="h-9 lg:h-11 w-auto object-contain max-w-[180px] lg:max-w-[215px]"
+                  />
                 </a>
               </>
             ) : (
@@ -159,16 +158,15 @@ export function Navbar() {
                 aria-label={siteConfig.brandName}
                 className="flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8921F] rounded-md"
               >
-                <span className="inline-flex items-center bg-white rounded-lg px-1.5 sm:px-2 py-0.5 dark:border dark:border-slate-700/80">
-                  <Image
-                    isHero
-                    src={siteConfig.logoDataUrl || DEFAULT_LOGO_PATH}
-                    alt={`${siteConfig.brandName} logo`}
-                    width={210}
-                    height={44}
-                    className="h-8 sm:h-9 lg:h-11 w-auto object-contain max-w-[165px] sm:max-w-[190px] lg:max-w-[210px]"
-                  />
-                </span>
+                <BrandLogo
+                  isHero
+                  surface="auto"
+                  logoDataUrl={siteConfig.logoDataUrl}
+                  alt={`${siteConfig.brandName} logo`}
+                  width={210}
+                  height={101}
+                  className="h-8 sm:h-9 lg:h-11 w-auto object-contain max-w-[165px] sm:max-w-[190px] lg:max-w-[215px]"
+                />
               </a>
             )}
           </div>

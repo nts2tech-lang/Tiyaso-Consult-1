@@ -1,13 +1,13 @@
 import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { useAdvisory } from '../context/AdvisoryContext';
 import { useLanguage } from '../context/LanguageContext';
-import { DEFAULT_LOGO_PATH, VERTICAL_LIST } from '../data/catalog';
+import { VERTICAL_LIST } from '../data/catalog';
 import type { RoutePath } from '../types/advisory';
 import { preloadAdminDashboard } from '../utils/lazyChunks';
 import { buildWhatsAppUrl } from '../utils/seo';
 import { validateSafeUrl } from '../utils/validators';
+import { BrandLogo } from './BrandLogo';
 import { NewsletterSignup } from './NewsletterSignup';
-import { Image } from './Image';
 
 export function Footer() {
   const { navigate, siteConfig } = useAdvisory();
@@ -27,13 +27,14 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 pb-8 lg:pb-12 border-b border-slate-800">
           {/* Brand & Mission */}
           <div className="lg:col-span-4 space-y-3 sm:space-y-4">
-            <div className="inline-flex items-center bg-white rounded-lg px-2.5 py-1.5">
-              <Image
-                src={siteConfig.logoDataUrl || DEFAULT_LOGO_PATH}
+            <div className="inline-flex items-center">
+              <BrandLogo
+                surface="dark"
+                logoDataUrl={siteConfig.logoDataUrl}
                 alt={siteConfig.brandName}
-                width={190}
-                height={40}
-                className="h-8 sm:h-10 w-auto object-contain max-w-[175px] sm:max-w-[190px]"
+                width={208}
+                height={100}
+                className="h-10 sm:h-12 w-auto object-contain max-w-[195px] sm:max-w-[220px]"
               />
             </div>
             <p className="text-[13px] sm:text-sm text-slate-300 leading-relaxed max-w-sm">

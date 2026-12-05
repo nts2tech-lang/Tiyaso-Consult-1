@@ -144,18 +144,31 @@ export function parseAppRoute(
   };
 }
 
+export const PUBLIC_ROBOTS_DIRECTIVE =
+  'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+
 /**
  * Resolves the canonical site base URL without a trailing slash.
+ * Normalizes `www.tiyaso.com` and insecure `http://tiyaso.com` to `https://tiyaso.com`
+ * so search engines consolidate all ranking signals onto one canonical origin.
  */
 export function resolveCanonicalBaseUrl(
   configuredSiteUrl?: string,
   runtimeOrigin?: string
 ): string {
-  const envClean = (configuredSiteUrl ?? '').trim().replace(/\/+$/, '');
+  const normalizeCanonicalOrigin = (raw: string): string => {
+    const trimmed = raw.trim().replace(/\/+$/, '');
+    if (/^https?:\/\/(?:www\.)?tiyaso\.com$/i.test(trimmed)) {
+      return 'https://tiyaso.com';
+    }
+    return trimmed;
+  };
+
+  const envClean = normalizeCanonicalOrigin(configuredSiteUrl ?? '');
   if (envClean && /^https?:\/\//i.test(envClean)) {
     return envClean;
   }
-  const runtimeClean = (runtimeOrigin ?? '').trim().replace(/\/+$/, '');
+  const runtimeClean = normalizeCanonicalOrigin(runtimeOrigin ?? '');
   if (runtimeClean && /^https?:\/\//i.test(runtimeClean)) {
     return runtimeClean;
   }
@@ -548,7 +561,7 @@ export function buildPageSeoMeta(
         title: seoTitle,
         description: seoDescription,
         canonicalUrl: toAbsoluteUrl(baseUrl, `/blog/${post.slug}`),
-        robots: 'index, follow',
+        robots: PUBLIC_ROBOTS_DIRECTIVE,
         ogType: 'article',
         ogImage: toAbsoluteUrl(baseUrl, post.coverImage),
         ogLocale: 'en_IN',
@@ -587,7 +600,7 @@ export function buildPageSeoMeta(
         title: generated.title,
         description: generated.description,
         canonicalUrl: toAbsoluteUrl(baseUrl, `/services/${slug}`),
-        robots: 'index, follow',
+        robots: PUBLIC_ROBOTS_DIRECTIVE,
         ogType: 'website',
         ogImage: toAbsoluteUrl(baseUrl, meta.heroImage),
         ogLocale: 'en_IN',
@@ -605,11 +618,11 @@ export function buildPageSeoMeta(
   switch (parsed.staticRoute) {
     case '/about':
       return {
-        title: `About TiyaSo Advisory Consultation | Powered by Tiyaso Pvt Ltd`,
+        title: `About TiyaSo Advisory Consultation | Tiyaso Pvt Ltd`,
         description:
           'Learn how TiyaSo Advisory Consultation (Tiyaso Pvt Ltd) delivers business growth, play school setup, election strategy, and NGO CSR advisory across India.',
         canonicalUrl: toAbsoluteUrl(baseUrl, '/about'),
-        robots: 'index, follow',
+        robots: PUBLIC_ROBOTS_DIRECTIVE,
         ogType: 'website',
         ogImage: defaultOgImage,
         ogLocale: 'en_IN',
@@ -623,16 +636,16 @@ export function buildPageSeoMeta(
 
     case '/services':
       return {
-        title: `Our Consulting Services in India — 4 Verticals | ${brand}`,
+        title: `Consulting Services in India — 4 Verticals | TiyaSo`,
         description:
-          'Explore 189+ consulting services across Business Growth, Play School Setup, Election Campaign Management, and NGO CSR & Grants by TiyaSo Advisory.',
+          'Explore 270+ consulting services across NGO Growth & CSR, Business Growth, GST/ITR/MCA, Play School Setup, and Election Campaign Management by TiyaSo.',
         canonicalUrl: toAbsoluteUrl(baseUrl, '/services'),
-        robots: 'index, follow',
+        robots: PUBLIC_ROBOTS_DIRECTIVE,
         ogType: 'website',
         ogImage: defaultOgImage,
         ogLocale: 'en_IN',
         keywords:
-          'Consulting Services India, Business Growth Services, Play School Setup Services, Election Campaign Consulting, NGO Growth Services',
+          'Consulting Services India, NGO Growth Services, Business Growth Services, Play School Setup Services, Election Campaign Consulting',
         breadcrumbs: [
           { label: 'Home', href: '/' },
           { label: 'Our Services', href: '/services' },
@@ -643,12 +656,12 @@ export function buildPageSeoMeta(
       return {
         title:
           siteConfig.packagesPageSeoTitle?.trim() ||
-          'Premium Business, NGO, Preschool & Election Campaign Packages | TiyaSo',
+          'Consulting Packages — NGO, Business & School | TiyaSo',
         description:
           siteConfig.packagesPageSeoDescription?.trim() ||
-          'Explore professional business growth, NGO development, play school setup and election campaign consulting packages by TiyaSo Advisory Consultation.',
+          'Explore professional NGO development, business growth, play school setup and election campaign consulting packages by TiyaSo Advisory Consultation.',
         canonicalUrl: toAbsoluteUrl(baseUrl, '/packages'),
-        robots: 'index, follow',
+        robots: PUBLIC_ROBOTS_DIRECTIVE,
         ogType: 'website',
         ogImage: defaultOgImage,
         ogLocale: 'en_IN',
@@ -662,16 +675,16 @@ export function buildPageSeoMeta(
 
     case '/blog':
       return {
-        title: `Advisory Insights, Compliance Guides & Blog | ${brand}`,
+        title: `Advisory Insights, CSR & Compliance Guides | TiyaSo`,
         description:
-          'Read practical playbooks on MSME franchising, Montessori play school setup, MCC-compliant election surveys, and 12A/80G/CSR-1 NGO funding in India.',
+          'Read practical playbooks on 12A/80G/CSR-1 NGO funding, MSME franchising, Montessori play school setup, and MCC-compliant election surveys in India.',
         canonicalUrl: toAbsoluteUrl(baseUrl, '/blog'),
-        robots: 'index, follow',
+        robots: PUBLIC_ROBOTS_DIRECTIVE,
         ogType: 'website',
         ogImage: defaultOgImage,
         ogLocale: 'en_IN',
         keywords:
-          'Business Consulting Blog India, Preschool Setup Guide, NGO CSR-1 12A 80G Guide, Election Campaign Strategy Insights',
+          'Business Consulting Blog India, NGO CSR-1 12A 80G Guide, Preschool Setup Guide, Election Campaign Strategy Insights',
         breadcrumbs: [
           { label: 'Home', href: '/' },
           { label: 'News & Blog', href: '/blog' },
@@ -680,11 +693,11 @@ export function buildPageSeoMeta(
 
     case '/contact':
       return {
-        title: `Contact TiyaSo Advisory Consultation | Book an Advisory Call`,
+        title: `Contact TiyaSo Advisory | Book Consultation in India`,
         description:
-          'Contact TiyaSo Advisory Consultation in Noida & across India for Business Growth, Play School Setup, Election Campaigns, or NGO CSR & Grant advisory.',
+          'Contact TiyaSo Advisory Consultation in Noida & across India for NGO CSR & Grants, Business Growth, Play School Setup, or Election Campaign advisory.',
         canonicalUrl: toAbsoluteUrl(baseUrl, '/contact'),
-        robots: 'index, follow',
+        robots: PUBLIC_ROBOTS_DIRECTIVE,
         ogType: 'website',
         ogImage: defaultOgImage,
         ogLocale: 'en_IN',
@@ -702,7 +715,7 @@ export function buildPageSeoMeta(
         description:
           'Read how TiyaSo Advisory Consultation (Tiyaso Pvt Ltd) collects, protects, uses, and retains consultation enquiries and personal information on tiyaso.com.',
         canonicalUrl: toAbsoluteUrl(baseUrl, '/privacy-policy'),
-        robots: 'index, follow',
+        robots: PUBLIC_ROBOTS_DIRECTIVE,
         ogType: 'website',
         ogImage: defaultOgImage,
         ogLocale: 'en_IN',
@@ -720,7 +733,7 @@ export function buildPageSeoMeta(
         description:
           'Review the Terms and Conditions governing use of tiyaso.com, advisory consultations, engagement proposals, and consulting services by Tiyaso Pvt Ltd.',
         canonicalUrl: toAbsoluteUrl(baseUrl, '/terms-and-conditions'),
-        robots: 'index, follow',
+        robots: PUBLIC_ROBOTS_DIRECTIVE,
         ogType: 'website',
         ogImage: defaultOgImage,
         ogLocale: 'en_IN',
@@ -735,16 +748,16 @@ export function buildPageSeoMeta(
     case '/':
     default:
       return {
-        title: `TiyaSo Advisory Consultation — Business, Preschool, Campaign & NGO Consultants`,
+        title: `TiyaSo Advisory — NGO, Business, Preschool & Campaign`,
         description:
-          'TiyaSo Advisory Consultation (Tiyaso Pvt Ltd) offers Business Growth, Play School Setup, Election Campaign, and NGO CSR & Grant consulting across India.',
+          'TiyaSo Advisory Consultation (Tiyaso Pvt Ltd) delivers NGO CSR & Grants, Business Growth, Play School Setup & Election Campaign consulting in India.',
         canonicalUrl: toAbsoluteUrl(baseUrl, '/'),
-        robots: 'index, follow',
+        robots: PUBLIC_ROBOTS_DIRECTIVE,
         ogType: 'website',
         ogImage: defaultOgImage,
         ogLocale: 'en_IN',
         keywords:
-          'TiyaSo Advisory Consultation, Tiyaso Pvt Ltd, Business Consultant in India, Play School Setup Consultant, Election Campaign Management Services, NGO Consultancy Services India',
+          'TiyaSo, TiyaSo Advisory Consultation, Tiyaso Pvt Ltd, NGO Consultancy Services India, CSR Funding Consultant, Business Consultant in India, Play School Setup Consultant, Election Campaign Management Services',
         breadcrumbs: [{ label: 'Home', href: '/' }],
       };
   }
@@ -819,9 +832,13 @@ export function buildStructuredDataGraph(
     '@type': ['Organization', 'ProfessionalService'],
     '@id': orgId,
     name: siteConfig.brandName,
+    alternateName: ['TiyaSo', 'Tiyaso Pvt Ltd', 'TiyaSo Advisory'],
     legalName: 'Tiyaso Pvt Ltd',
     url: baseUrl,
-    logo: toAbsoluteUrl(baseUrl, siteConfig.logoDataUrl),
+    logo: {
+      '@type': 'ImageObject',
+      url: toAbsoluteUrl(baseUrl, siteConfig.logoDataUrl),
+    },
     image: toAbsoluteUrl(baseUrl, siteConfig.logoDataUrl),
     description: siteConfig.footerTagline,
     email: siteConfig.contactEmail,
@@ -831,6 +848,14 @@ export function buildStructuredDataGraph(
       '@type': 'Country',
       name: 'India',
     },
+    openingHoursSpecification: [
+      {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+        opens: '10:00',
+        closes: '18:30',
+      },
+    ],
     contactPoint: [
       {
         '@type': 'ContactPoint',
@@ -842,12 +867,31 @@ export function buildStructuredDataGraph(
       },
     ],
     knowsAbout: [
+      'NGO Registration, 12A/80G, CSR-1, FCRA & Government Grants',
       'Business Growth & Development Consulting',
       'MSME, Startup India & Franchise Advisory',
       'Play School & Montessori Preschool Setup',
       'Election Campaign Research & Political Consulting',
-      'NGO Registration, 12A/80G, CSR-1, FCRA & Government Grants',
     ],
+    hasOfferCatalog: {
+      '@type': 'OfferCatalog',
+      name: 'TiyaSo Advisory Consultation — Core Practice Verticals',
+      itemListElement: [
+        VERTICALS['ngo-growth'],
+        VERTICALS['business-growth'],
+        VERTICALS['play-school'],
+        VERTICALS['election-campaign'],
+      ].map((v, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        item: {
+          '@type': 'Service',
+          name: v.title,
+          description: v.description,
+          url: toAbsoluteUrl(baseUrl, `/services/${v.slug}`),
+        },
+      })),
+    },
   };
 
   if (sameAs.length > 0) {

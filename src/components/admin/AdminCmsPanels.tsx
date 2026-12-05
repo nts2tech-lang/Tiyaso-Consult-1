@@ -18,6 +18,7 @@ import {
   sendLeadToGoogleSheets,
 } from '../../utils/googleSheets';
 import { hasPermission } from '../../utils/rbac';
+import { BrandLogo } from '../BrandLogo';
 import { Image } from '../Image';
 import { validateFaqInput } from '../../utils/seo';
 import { validateSafeUrl } from '../../utils/validators';
@@ -862,22 +863,35 @@ export function BrandHeaderFooterPanel() {
       >
         {/* Logo Upload */}
         <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="bg-white p-2.5 rounded-lg border border-slate-200">
-              <Image
-                src={logoPreview}
-                alt="Current brand logo preview"
-                width={180}
-                height={48}
-                className="h-12 w-auto object-contain max-w-[180px]"
-              />
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex items-center gap-2.5">
+              <div className="bg-white px-3 py-2 rounded-lg border border-slate-200">
+                <BrandLogo
+                  surface="light"
+                  logoDataUrl={logoPreview}
+                  alt="Brand logo light mode preview"
+                  width={160}
+                  height={77}
+                  className="h-10 w-auto object-contain max-w-[155px]"
+                />
+              </div>
+              <div className="bg-[#061229] px-3 py-2 rounded-lg border border-slate-700">
+                <BrandLogo
+                  surface="dark"
+                  logoDataUrl={logoPreview}
+                  alt="Brand logo dark mode preview"
+                  width={160}
+                  height={77}
+                  className="h-10 w-auto object-contain max-w-[155px]"
+                />
+              </div>
             </div>
             <div>
               <div className="text-sm font-semibold text-slate-900 dark:text-white">
-                Primary Brand Logo
+                Primary Brand Logo (Light &amp; Dark)
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400">
-                PNG, JPG, SVG, or WebP · Max 400 KB
+                Transparent Navy/Gold on light · White/Yellow on dark header &amp; footer · Max 400 KB
               </div>
             </div>
           </div>

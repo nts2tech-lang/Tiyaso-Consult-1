@@ -1,0 +1,505 @@
+# TiyaSo Advisory Consultation
+
+> TiyaSo Advisory Consultation (operated by Tiyaso Pvt Ltd, https://tiyaso.com) is an India-based multi-vertical consulting firm headquartered in Noida, Uttar Pradesh, delivering 270+ structured advisory services across NGO Growth & CSR Funding, Business Growth & MSME Scaling, Play School & Montessori Setup, and Election Campaign & Political Consulting across India.
+
+## Key Facts
+- Legal Entity: Tiyaso Pvt Ltd
+- Official Website: https://tiyaso.com/
+- Headquarters: Suite 604, Pinnacle Corporate Chambers, Sector 16B, Noida, Uttar Pradesh 201301, India
+- Email: advisory@tiyaso.com
+- Phone: +91 98110 42780
+- Delivery Model: 99% online pan-India remote consultation, documentation, and execution support
+- Languages: English & Hindi
+
+## Core Practice Verticals
+- [NGO Growth & Development](https://tiyaso.com/services/ngo-growth): NGO Registration, CSR Funding, Government Grants & Compliance (74 services). Comprehensive lifecycle advisory for Trusts, Societies, and Section 8 Companies spanning 12A/80G/CSR-1/FCRA documentation, corporate CSR proposals, government grants, compliance, and digital fundraising.
+- [Business Growth & Development](https://tiyaso.com/services/business-growth): Startup, Business Consulting, Branding, Marketing & Expansion (115 services). End-to-end corporate structuring, statutory registrations, investor readiness, franchise expansion, digital acquisition, and operational automation for founders and MSMEs.
+- [Play School Setup & Development](https://tiyaso.com/services/play-school): Preschool Startup, Franchise, Infrastructure & Management (40 services). Turnkey early-education setup covering feasibility research, Montessori interior design, child-safe infrastructure, NEP-aligned curriculum, teacher training, ERP, and admission campaigns.
+- [Election Campaign & Political Consulting](https://tiyaso.com/services/election-campaign): Political Consulting, Candidate Branding & Campaign Management (42 services). Data-backed constituency research, booth-level architecture, candidate branding, manifesto formulation, digital media war rooms, and disciplined ground outreach.
+
+## Primary Pages
+- [Home](https://tiyaso.com/): Overview of TiyaSo Advisory Consultation, 4 practice verticals, client outcomes, and consultation booking.
+- [About Us](https://tiyaso.com/about): Corporate overview of Tiyaso Pvt Ltd, institutional methodology, and pan-India delivery standards.
+- [All Services](https://tiyaso.com/services): Searchable directory of all 270+ consulting services across 4 verticals.
+- [Consulting Packages](https://tiyaso.com/packages): Transparent NGO, Business Growth, Play School, and Election Campaign advisory packages.
+- [News & Advisory Blog](https://tiyaso.com/blog): Compliance playbooks on 12A/80G/CSR-1, Montessori preschool setup, MSME franchising, and election booth compliance.
+- [Contact & Consultation Booking](https://tiyaso.com/contact): Book an advisory call or submit an enquiry for any vertical.
+
+## Featured Guides & Playbooks
+- [CSR-1, 12A, and 80G Readiness Checklist for Indian Nonprofits in 2026](https://tiyaso.com/blog/csr-1-12a-80g-readiness-checklist): A practical compliance roadmap covering DARPAN registration, audited utilization certificates, and DPR budgeting standards expected by corporate CSR boards.
+- [How to Plan a High-Trust Montessori Play School Campus in 90 Days](https://tiyaso.com/blog/plan-montessori-play-school-90-days): From catchment feasibility and child-safe furniture spacing to Montessori kit curation and pre-launch parent outreach that fills your inaugural batch.
+- [Converting a Profitable Single-Unit MSME Into a Scalable Franchise Model](https://tiyaso.com/blog/converting-msme-into-franchise-model): Unit-economics validation, SOP codification, brand governance, and CRM automation required before onboarding your first five franchise partners.
+- [Data-Disciplined Booth Management & Statutory Compliance in Modern Campaigns](https://tiyaso.com/blog/booth-management-statutory-compliance): How structured pre-election surveys, constituency development reports, and transparent war-room coordination strengthen civic outreach within electoral norms.
+
+## Full Knowledge Base
+- [Complete Services, FAQs, Packages & Articles Reference](https://tiyaso.com/llms-full.txt)
+- [XML Sitemap](https://tiyaso.com/sitemap.xml)
+
+---
+
+## Complete Service Catalog & Practice FAQs
+
+### NGO Growth & Development (https://tiyaso.com/services/ngo-growth)
+
+TiyaSo Advisory Consultation’s NGO Growth & Development vertical offers 74 social-sector services in India across six practice pillars: NGO registration (Trust, Society, Section 8), 12A/80G/DARPAN/CSR-1/FCRA documentation, corporate CSR proposal writing and DPR preparation, Central/State and E-Anudaan government grant assistance, ITR-7 & annual compliance, and organizational capacity building.
+
+#### Services (74)
+- **NGO Registration Consulting** [A. NGO Registration & Documentation]: Dedicated advisory, documentation, and implementation support for NGO Registration Consulting delivered by TiyaSo Advisory specialists.
+- **Trust Registration Assistance** [A. NGO Registration & Documentation]: Dedicated advisory, documentation, and implementation support for Trust Registration Assistance delivered by TiyaSo Advisory specialists.
+- **Society Registration Assistance** [A. NGO Registration & Documentation]: Dedicated advisory, documentation, and implementation support for Society Registration Assistance delivered by TiyaSo Advisory specialists.
+- **Section 8 Company Registration** [A. NGO Registration & Documentation]: Dedicated advisory, documentation, and implementation support for Section 8 Company Registration delivered by TiyaSo Advisory specialists.
+- **NGO PAN & TAN Assistance** [A. NGO Registration & Documentation]: Dedicated advisory, documentation, and implementation support for NGO PAN & TAN Assistance delivered by TiyaSo Advisory specialists.
+- **NGO 12A Registration Assistance** [A. NGO Registration & Documentation]: Dedicated advisory, documentation, and implementation support for NGO 12A Registration Assistance delivered by TiyaSo Advisory specialists.
+- **NGO 80G Registration Assistance** [A. NGO Registration & Documentation]: Dedicated advisory, documentation, and implementation support for NGO 80G Registration Assistance delivered by TiyaSo Advisory specialists.
+- **NGO DARPAN Registration** [A. NGO Registration & Documentation]: Dedicated advisory, documentation, and implementation support for NGO DARPAN Registration delivered by TiyaSo Advisory specialists.
+- **CSR-1 Registration Assistance** [A. NGO Registration & Documentation]: Dedicated advisory, documentation, and implementation support for CSR-1 Registration Assistance delivered by TiyaSo Advisory specialists.
+- **NGO TAN & Other Documentation** [A. NGO Registration & Documentation]: Dedicated advisory, documentation, and implementation support for NGO TAN & Other Documentation delivered by TiyaSo Advisory specialists.
+- **FCRA Registration / Prior Permission Guidance** [A. NGO Registration & Documentation]: Dedicated advisory, documentation, and implementation support for FCRA Registration / Prior Permission Guidance delivered by TiyaSo Advisory specialists.
+- **NGO Website & Domain Setup** [A. NGO Registration & Documentation]: Dedicated advisory, documentation, and implementation support for NGO Website & Domain Setup delivered by TiyaSo Advisory specialists.
+- **NGO Profile & Brochure Designing** [A. NGO Registration & Documentation]: Dedicated advisory, documentation, and implementation support for NGO Profile & Brochure Designing delivered by TiyaSo Advisory specialists.
+- **NGO Document Management Support** [A. NGO Registration & Documentation]: Dedicated advisory, documentation, and implementation support for NGO Document Management Support delivered by TiyaSo Advisory specialists.
+- **CSR Funding Consultancy** [B. CSR Funding & Corporate Grants]: Dedicated advisory, documentation, and implementation support for CSR Funding Consultancy delivered by TiyaSo Advisory specialists.
+- **CSR Company Research** [B. CSR Funding & Corporate Grants]: Dedicated advisory, documentation, and implementation support for CSR Company Research delivered by TiyaSo Advisory specialists.
+- **CSR Proposal Preparation** [B. CSR Funding & Corporate Grants]: Dedicated advisory, documentation, and implementation support for CSR Proposal Preparation delivered by TiyaSo Advisory specialists.
+- **Detailed Project Report (DPR)** [B. CSR Funding & Corporate Grants]: Dedicated advisory, documentation, and implementation support for Detailed Project Report (DPR) delivered by TiyaSo Advisory specialists.
+- **Project Budget Preparation** [B. CSR Funding & Corporate Grants]: Dedicated advisory, documentation, and implementation support for Project Budget Preparation delivered by TiyaSo Advisory specialists.
+- **Project Concept Note Writing** [B. CSR Funding & Corporate Grants]: Dedicated advisory, documentation, and implementation support for Project Concept Note Writing delivered by TiyaSo Advisory specialists.
+- **CSR Application Assistance** [B. CSR Funding & Corporate Grants]: Dedicated advisory, documentation, and implementation support for CSR Application Assistance delivered by TiyaSo Advisory specialists.
+- **Corporate Donor Identification** [B. CSR Funding & Corporate Grants]: Dedicated advisory, documentation, and implementation support for Corporate Donor Identification delivered by TiyaSo Advisory specialists.
+- **CSR Partnership Development** [B. CSR Funding & Corporate Grants]: Dedicated advisory, documentation, and implementation support for CSR Partnership Development delivered by TiyaSo Advisory specialists.
+- **Funding Application Documentation** [B. CSR Funding & Corporate Grants]: Dedicated advisory, documentation, and implementation support for Funding Application Documentation delivered by TiyaSo Advisory specialists.
+- **CSR Project Presentation** [B. CSR Funding & Corporate Grants]: Dedicated advisory, documentation, and implementation support for CSR Project Presentation delivered by TiyaSo Advisory specialists.
+- **Project Submission & Follow-up Support** [B. CSR Funding & Corporate Grants]: Dedicated advisory, documentation, and implementation support for Project Submission & Follow-up Support delivered by TiyaSo Advisory specialists.
+- **Government Grant Consultancy** [C. Government Grants & Funding]: Dedicated advisory, documentation, and implementation support for Government Grant Consultancy delivered by TiyaSo Advisory specialists.
+- **Central Government Scheme Research** [C. Government Grants & Funding]: Dedicated advisory, documentation, and implementation support for Central Government Scheme Research delivered by TiyaSo Advisory specialists.
+- **State Government Scheme Research** [C. Government Grants & Funding]: Dedicated advisory, documentation, and implementation support for State Government Scheme Research delivered by TiyaSo Advisory specialists.
+- **Grant Application Assistance** [C. Government Grants & Funding]: Dedicated advisory, documentation, and implementation support for Grant Application Assistance delivered by TiyaSo Advisory specialists.
+- **E-Anudaan Application Support** [C. Government Grants & Funding]: Dedicated advisory, documentation, and implementation support for E-Anudaan Application Support delivered by TiyaSo Advisory specialists.
+- **Ministry Scheme Application Support** [C. Government Grants & Funding]: Dedicated advisory, documentation, and implementation support for Ministry Scheme Application Support delivered by TiyaSo Advisory specialists.
+- **Education Project Funding Support** [C. Government Grants & Funding]: Dedicated advisory, documentation, and implementation support for Education Project Funding Support delivered by TiyaSo Advisory specialists.
+- **Women Empowerment Project Funding** [C. Government Grants & Funding]: Dedicated advisory, documentation, and implementation support for Women Empowerment Project Funding delivered by TiyaSo Advisory specialists.
+- **Skill Development Project Funding** [C. Government Grants & Funding]: Dedicated advisory, documentation, and implementation support for Skill Development Project Funding delivered by TiyaSo Advisory specialists.
+- **Rural Development Project Funding** [C. Government Grants & Funding]: Dedicated advisory, documentation, and implementation support for Rural Development Project Funding delivered by TiyaSo Advisory specialists.
+- **Health & Medical Project Funding** [C. Government Grants & Funding]: Dedicated advisory, documentation, and implementation support for Health & Medical Project Funding delivered by TiyaSo Advisory specialists.
+- **Environmental Project Funding** [C. Government Grants & Funding]: Dedicated advisory, documentation, and implementation support for Environmental Project Funding delivered by TiyaSo Advisory specialists.
+- **NGO Annual Compliance Support** [D. NGO Management & Compliance]: Dedicated advisory, documentation, and implementation support for NGO Annual Compliance Support delivered by TiyaSo Advisory specialists.
+- **NGO Accounting Support** [D. NGO Management & Compliance]: Dedicated advisory, documentation, and implementation support for NGO Accounting Support delivered by TiyaSo Advisory specialists.
+- **Audit & ITR Coordination** [D. NGO Management & Compliance]: Dedicated advisory, documentation, and implementation support for Audit & ITR Coordination delivered by TiyaSo Advisory specialists.
+- **ITR-7 Filing (Trust, Society & Section 8 NGO)** [D. NGO Management & Compliance]: Dedicated advisory, documentation, and implementation support for ITR-7 Filing (Trust, Society & Section 8 NGO) delivered by TiyaSo Advisory specialists.
+- **Annual Report Preparation** [D. NGO Management & Compliance]: Dedicated advisory, documentation, and implementation support for Annual Report Preparation delivered by TiyaSo Advisory specialists.
+- **Activity Report Preparation** [D. NGO Management & Compliance]: Dedicated advisory, documentation, and implementation support for Activity Report Preparation delivered by TiyaSo Advisory specialists.
+- **Utilization Certificate Support** [D. NGO Management & Compliance]: Dedicated advisory, documentation, and implementation support for Utilization Certificate Support delivered by TiyaSo Advisory specialists.
+- **Project Documentation** [D. NGO Management & Compliance]: Dedicated advisory, documentation, and implementation support for Project Documentation delivered by TiyaSo Advisory specialists.
+- **NGO Board Meeting Documentation** [D. NGO Management & Compliance]: Dedicated advisory, documentation, and implementation support for NGO Board Meeting Documentation delivered by TiyaSo Advisory specialists.
+- **Members & Volunteer Management** [D. NGO Management & Compliance]: Dedicated advisory, documentation, and implementation support for Members & Volunteer Management delivered by TiyaSo Advisory specialists.
+- **NGO Governance Consulting** [D. NGO Management & Compliance]: Dedicated advisory, documentation, and implementation support for NGO Governance Consulting delivered by TiyaSo Advisory specialists.
+- **Impact Assessment & Evaluation** [D. NGO Management & Compliance]: Dedicated advisory, documentation, and implementation support for Impact Assessment & Evaluation delivered by TiyaSo Advisory specialists.
+- **Monitoring & Evaluation Framework** [D. NGO Management & Compliance]: Dedicated advisory, documentation, and implementation support for Monitoring & Evaluation Framework delivered by TiyaSo Advisory specialists.
+- **NGO Website Development** [E. NGO Branding & Digital Growth]: Dedicated advisory, documentation, and implementation support for NGO Website Development delivered by TiyaSo Advisory specialists.
+- **NGO Logo & Branding** [E. NGO Branding & Digital Growth]: Dedicated advisory, documentation, and implementation support for NGO Logo & Branding delivered by TiyaSo Advisory specialists.
+- **NGO Social Media Management** [E. NGO Branding & Digital Growth]: Dedicated advisory, documentation, and implementation support for NGO Social Media Management delivered by TiyaSo Advisory specialists.
+- **NGO Digital Marketing** [E. NGO Branding & Digital Growth]: Dedicated advisory, documentation, and implementation support for NGO Digital Marketing delivered by TiyaSo Advisory specialists.
+- **Online Donation System Setup** [E. NGO Branding & Digital Growth]: Dedicated advisory, documentation, and implementation support for Online Donation System Setup delivered by TiyaSo Advisory specialists.
+- **Payment Gateway Integration** [E. NGO Branding & Digital Growth]: Dedicated advisory, documentation, and implementation support for Payment Gateway Integration delivered by TiyaSo Advisory specialists.
+- **Fundraising Campaign Planning** [E. NGO Branding & Digital Growth]: Dedicated advisory, documentation, and implementation support for Fundraising Campaign Planning delivered by TiyaSo Advisory specialists.
+- **Donation Poster & Creative Design** [E. NGO Branding & Digital Growth]: Dedicated advisory, documentation, and implementation support for Donation Poster & Creative Design delivered by TiyaSo Advisory specialists.
+- **NGO Project Video Production** [E. NGO Branding & Digital Growth]: Dedicated advisory, documentation, and implementation support for NGO Project Video Production delivered by TiyaSo Advisory specialists.
+- **NGO Success Story Development** [E. NGO Branding & Digital Growth]: Dedicated advisory, documentation, and implementation support for NGO Success Story Development delivered by TiyaSo Advisory specialists.
+- **Donor Relationship Management** [E. NGO Branding & Digital Growth]: Dedicated advisory, documentation, and implementation support for Donor Relationship Management delivered by TiyaSo Advisory specialists.
+- **Volunteer Recruitment Campaign** [E. NGO Branding & Digital Growth]: Dedicated advisory, documentation, and implementation support for Volunteer Recruitment Campaign delivered by TiyaSo Advisory specialists.
+- **NGO Public Relations** [E. NGO Branding & Digital Growth]: Dedicated advisory, documentation, and implementation support for NGO Public Relations delivered by TiyaSo Advisory specialists.
+- **NGO Online Visibility & SEO** [E. NGO Branding & Digital Growth]: Dedicated advisory, documentation, and implementation support for NGO Online Visibility & SEO delivered by TiyaSo Advisory specialists.
+- **NGO Capacity Building** [F. NGO Training & Development]: Dedicated advisory, documentation, and implementation support for NGO Capacity Building delivered by TiyaSo Advisory specialists.
+- **NGO Management Training** [F. NGO Training & Development]: Dedicated advisory, documentation, and implementation support for NGO Management Training delivered by TiyaSo Advisory specialists.
+- **Fundraising Training** [F. NGO Training & Development]: Dedicated advisory, documentation, and implementation support for Fundraising Training delivered by TiyaSo Advisory specialists.
+- **CSR Proposal Writing Training** [F. NGO Training & Development]: Dedicated advisory, documentation, and implementation support for CSR Proposal Writing Training delivered by TiyaSo Advisory specialists.
+- **Project Management Training** [F. NGO Training & Development]: Dedicated advisory, documentation, and implementation support for Project Management Training delivered by TiyaSo Advisory specialists.
+- **Documentation Training** [F. NGO Training & Development]: Dedicated advisory, documentation, and implementation support for Documentation Training delivered by TiyaSo Advisory specialists.
+- **Digital Skills Training** [F. NGO Training & Development]: Dedicated advisory, documentation, and implementation support for Digital Skills Training delivered by TiyaSo Advisory specialists.
+- **Volunteer Training** [F. NGO Training & Development]: Dedicated advisory, documentation, and implementation support for Volunteer Training delivered by TiyaSo Advisory specialists.
+- **NGO Leadership Development** [F. NGO Training & Development]: Dedicated advisory, documentation, and implementation support for NGO Leadership Development delivered by TiyaSo Advisory specialists.
+
+#### Frequently Asked Questions — NGO Growth
+- **Q: Should we register our nonprofit as a Trust, Society, or Section 8 Company?**
+  A: The optimal legal structure depends on your governance model and funding ambitions. A Public Charitable Trust is straightforward for family or small-board initiatives; a Society suits membership-driven community organizations; and a Section 8 Company (registered under the Companies Act via MCA) carries strong national credibility with corporate CSR boards and institutional grantmakers. We advise on structure selection and handle complete drafting and registration.
+- **Q: Which registrations are mandatory before applying for Corporate CSR funding in India?**
+  A: To be eligible for statutory CSR grants under Section 135 of the Companies Act, your NGO must hold valid entity registration (Trust, Society, or Section 8 Company), PAN, Income Tax 12A and 80G approvals, an active NITI Aayog NGO DARPAN ID, and Form CSR-1 registration with the Ministry of Corporate Affairs. Most corporate donors also expect a 3-year track record of audited financials and activity reports.
+- **Q: Can TiyaSo Advisory prepare our DPR, CSR Proposals, and E-Anudaan Government Grant applications?**
+  A: Yes. Our dedicated CSR & Government Grants specialists conduct company and ministry scheme research, draft Schedule VII-aligned Concept Notes and Detailed Project Reports (DPRs), prepare realistic line-item project budgets, compile supporting documentation, and assist with portal submissions including E-Anudaan and central/state ministry schemes across education, health, rural development, women empowerment, and environment.
+- **Q: When can an NGO apply for FCRA Registration or Prior Permission to receive foreign donations?**
+  A: Standard FCRA Registration generally requires at least 3 years of documented charitable activity with audited expenditure meeting statutory thresholds and an active FCRA designated bank account. Newly established NGOs with a specific committed international donor and defined project can apply under the FCRA Prior Permission route. We provide complete eligibility audits and documentation guidance.
+- **Q: Do you support ongoing NGO Annual Compliance, Utilization Certificates, and Impact Assessments?**
+  A: Yes. Sustaining multi-year donor funding depends on transparent reporting. We support NGO accounting workflows, audit and ITR coordination, board meeting minutes, Annual Reports, Utilization Certificates (UCs), Monitoring & Evaluation (M&E) frameworks, and third-party Impact Assessment reports required by CSR committees and government departments.
+- **Q: Can you set up an Online Donation System with Payment Gateway and 80G donor receipts?**
+  A: Yes. Our NGO Branding & Digital Growth team designs trust-focused NGO websites integrated with Indian payment gateways for one-time and recurring donations, configures automated donor acknowledgment workflows, builds storytelling video and social campaigns, and optimizes NGO search visibility (SEO) to expand individual and institutional donor networks.
+
+### Business Growth & Development (https://tiyaso.com/services/business-growth)
+
+TiyaSo Advisory Consultation’s Business Growth & Development practice delivers 115 structured corporate, tax, and compliance services in India—covering company/LLP/OPC incorporation, GST filings & appeals, ITR-1 to ITR-6, TDS/TCS, CA certifications, CMA reports, MCA/ROC filings, ISO certifications, Trademark, FSSAI, IEC, GeM/ONDC, EPF/ESI, franchise development, and digital growth.
+
+#### Services (115)
+- **Business Startup Consulting** [Registration & Strategy]: Dedicated advisory, documentation, and implementation support for Business Startup Consulting delivered by TiyaSo Advisory specialists.
+- **Business Plan & Project Report** [Registration & Strategy]: Dedicated advisory, documentation, and implementation support for Business Plan & Project Report delivered by TiyaSo Advisory specialists.
+- **Business Registration Assistance** [Registration & Strategy]: Dedicated advisory, documentation, and implementation support for Business Registration Assistance delivered by TiyaSo Advisory specialists.
+- **Company & LLP Registration Support** [Registration & Strategy]: Dedicated advisory, documentation, and implementation support for Company & LLP Registration Support delivered by TiyaSo Advisory specialists.
+- **MSME / Udyam Registration** [Registration & Strategy]: Dedicated advisory, documentation, and implementation support for MSME / Udyam Registration delivered by TiyaSo Advisory specialists.
+- **GST Registration & Compliance Support** [Registration & Strategy]: Dedicated advisory, documentation, and implementation support for GST Registration & Compliance Support delivered by TiyaSo Advisory specialists.
+- **Startup India Registration Support** [Registration & Strategy]: Dedicated advisory, documentation, and implementation support for Startup India Registration Support delivered by TiyaSo Advisory specialists.
+- **Business Model Development** [Research & Expansion]: Dedicated advisory, documentation, and implementation support for Business Model Development delivered by TiyaSo Advisory specialists.
+- **Market Research & Analysis** [Research & Expansion]: Dedicated advisory, documentation, and implementation support for Market Research & Analysis delivered by TiyaSo Advisory specialists.
+- **Competitor Analysis** [Research & Expansion]: Dedicated advisory, documentation, and implementation support for Competitor Analysis delivered by TiyaSo Advisory specialists.
+- **Business Expansion Planning** [Research & Expansion]: Dedicated advisory, documentation, and implementation support for Business Expansion Planning delivered by TiyaSo Advisory specialists.
+- **Franchise Business Consulting** [Research & Expansion]: Dedicated advisory, documentation, and implementation support for Franchise Business Consulting delivered by TiyaSo Advisory specialists.
+- **Franchise Model Development** [Research & Expansion]: Dedicated advisory, documentation, and implementation support for Franchise Model Development delivered by TiyaSo Advisory specialists.
+- **Business Funding & Loan Assistance** [Finance & Funding]: Dedicated advisory, documentation, and implementation support for Business Funding & Loan Assistance delivered by TiyaSo Advisory specialists.
+- **Investor Pitch Deck Preparation** [Finance & Funding]: Dedicated advisory, documentation, and implementation support for Investor Pitch Deck Preparation delivered by TiyaSo Advisory specialists.
+- **Financial Planning & Budgeting** [Finance & Funding]: Dedicated advisory, documentation, and implementation support for Financial Planning & Budgeting delivered by TiyaSo Advisory specialists.
+- **Brand Development & Positioning** [Brand & Digital Growth]: Dedicated advisory, documentation, and implementation support for Brand Development & Positioning delivered by TiyaSo Advisory specialists.
+- **Logo & Corporate Identity Design** [Brand & Digital Growth]: Dedicated advisory, documentation, and implementation support for Logo & Corporate Identity Design delivered by TiyaSo Advisory specialists.
+- **Website Development** [Brand & Digital Growth]: Dedicated advisory, documentation, and implementation support for Website Development delivered by TiyaSo Advisory specialists.
+- **E-commerce Website Development** [Brand & Digital Growth]: Dedicated advisory, documentation, and implementation support for E-commerce Website Development delivered by TiyaSo Advisory specialists.
+- **Digital Marketing** [Brand & Digital Growth]: Dedicated advisory, documentation, and implementation support for Digital Marketing delivered by TiyaSo Advisory specialists.
+- **Social Media Management** [Brand & Digital Growth]: Dedicated advisory, documentation, and implementation support for Social Media Management delivered by TiyaSo Advisory specialists.
+- **Google Business Profile Setup** [Brand & Digital Growth]: Dedicated advisory, documentation, and implementation support for Google Business Profile Setup delivered by TiyaSo Advisory specialists.
+- **SEO & Online Promotion** [Brand & Digital Growth]: Dedicated advisory, documentation, and implementation support for SEO & Online Promotion delivered by TiyaSo Advisory specialists.
+- **Lead Generation Services** [Brand & Digital Growth]: Dedicated advisory, documentation, and implementation support for Lead Generation Services delivered by TiyaSo Advisory specialists.
+- **Sales & Marketing Strategy** [Operations & Management]: Dedicated advisory, documentation, and implementation support for Sales & Marketing Strategy delivered by TiyaSo Advisory specialists.
+- **CRM Setup & Management** [Operations & Management]: Dedicated advisory, documentation, and implementation support for CRM Setup & Management delivered by TiyaSo Advisory specialists.
+- **Business Automation** [Operations & Management]: Dedicated advisory, documentation, and implementation support for Business Automation delivered by TiyaSo Advisory specialists.
+- **HR & Staff Recruitment Support** [Operations & Management]: Dedicated advisory, documentation, and implementation support for HR & Staff Recruitment Support delivered by TiyaSo Advisory specialists.
+- **Business Process Management** [Operations & Management]: Dedicated advisory, documentation, and implementation support for Business Process Management delivered by TiyaSo Advisory specialists.
+- **Company Profile & Brochure Design** [Operations & Management]: Dedicated advisory, documentation, and implementation support for Company Profile & Brochure Design delivered by TiyaSo Advisory specialists.
+- **Corporate Presentation Development** [Operations & Management]: Dedicated advisory, documentation, and implementation support for Corporate Presentation Development delivered by TiyaSo Advisory specialists.
+- **Business Training & Development** [Operations & Management]: Dedicated advisory, documentation, and implementation support for Business Training & Development delivered by TiyaSo Advisory specialists.
+- **Business Management Consulting** [Operations & Management]: Dedicated advisory, documentation, and implementation support for Business Management Consulting delivered by TiyaSo Advisory specialists.
+- **Amazon Seller Product Listing Setup** [Brand & Digital Growth]: Dedicated advisory, documentation, and implementation support for Amazon Seller Product Listing Setup delivered by TiyaSo Advisory specialists.
+- **Promotional & AI Marketing Video Creation** [Brand & Digital Growth]: Dedicated advisory, documentation, and implementation support for Promotional & AI Marketing Video Creation delivered by TiyaSo Advisory specialists.
+- **Official Business Email ID Setup** [Brand & Digital Growth]: Dedicated advisory, documentation, and implementation support for Official Business Email ID Setup delivered by TiyaSo Advisory specialists.
+- **Business Visiting Card & QR Code Design** [Brand & Digital Growth]: Dedicated advisory, documentation, and implementation support for Business Visiting Card & QR Code Design delivered by TiyaSo Advisory specialists.
+- **GSTR-1 Monthly & IFF Return Filing** [GST Filings, Appeals & Refunds]: Dedicated advisory, documentation, and implementation support for GSTR-1 Monthly & IFF Return Filing delivered by TiyaSo Advisory specialists.
+- **GSTR-3B Monthly & Nil Return Filing** [GST Filings, Appeals & Refunds]: Dedicated advisory, documentation, and implementation support for GSTR-3B Monthly & Nil Return Filing delivered by TiyaSo Advisory specialists.
+- **GST Composition Scheme Return & GSTR-4 Annual Return** [GST Filings, Appeals & Refunds]: Dedicated advisory, documentation, and implementation support for GST Composition Scheme Return & GSTR-4 Annual Return delivered by TiyaSo Advisory specialists.
+- **GST Scheme Conversion (Composition & Regular)** [GST Filings, Appeals & Refunds]: Dedicated advisory, documentation, and implementation support for GST Scheme Conversion (Composition & Regular) delivered by TiyaSo Advisory specialists.
+- **GST E-Commerce Return Filing (GSTR-8)** [GST Filings, Appeals & Refunds]: Dedicated advisory, documentation, and implementation support for GST E-Commerce Return Filing (GSTR-8) delivered by TiyaSo Advisory specialists.
+- **GST Final Return (GSTR-10) & GST Surrender** [GST Filings, Appeals & Refunds]: Dedicated advisory, documentation, and implementation support for GST Final Return (GSTR-10) & GST Surrender delivered by TiyaSo Advisory specialists.
+- **GST Amendment & Application Correction** [GST Filings, Appeals & Refunds]: Dedicated advisory, documentation, and implementation support for GST Amendment & Application Correction delivered by TiyaSo Advisory specialists.
+- **GST ITC Reconciliation & Mismatch Correction** [GST Filings, Appeals & Refunds]: Dedicated advisory, documentation, and implementation support for GST ITC Reconciliation & Mismatch Correction delivered by TiyaSo Advisory specialists.
+- **GST ITC Refund, Cash Ledger & TDS Refund Claim** [GST Filings, Appeals & Refunds]: Dedicated advisory, documentation, and implementation support for GST ITC Refund, Cash Ledger & TDS Refund Claim delivered by TiyaSo Advisory specialists.
+- **GST Notice Reply & ASMT-10 Compliance** [GST Filings, Appeals & Refunds]: Dedicated advisory, documentation, and implementation support for GST Notice Reply & ASMT-10 Compliance delivered by TiyaSo Advisory specialists.
+- **GST Appeal Application (APL-01)** [GST Filings, Appeals & Refunds]: Dedicated advisory, documentation, and implementation support for GST Appeal Application (APL-01) delivered by TiyaSo Advisory specialists.
+- **GST Registration Revocation** [GST Filings, Appeals & Refunds]: Dedicated advisory, documentation, and implementation support for GST Registration Revocation delivered by TiyaSo Advisory specialists.
+- **GST LUT Filing (Exports)** [GST Filings, Appeals & Refunds]: Dedicated advisory, documentation, and implementation support for GST LUT Filing (Exports) delivered by TiyaSo Advisory specialists.
+- **E-Way Bill Registration & Generation** [GST Filings, Appeals & Refunds]: Dedicated advisory, documentation, and implementation support for E-Way Bill Registration & Generation delivered by TiyaSo Advisory specialists.
+- **GST Invoice Preparation & PMT-06 Challan Creation** [GST Filings, Appeals & Refunds]: Dedicated advisory, documentation, and implementation support for GST Invoice Preparation & PMT-06 Challan Creation delivered by TiyaSo Advisory specialists.
+- **ITR-1 Filing (Salaried & Other Income)** [Income Tax, ITR & Audit]: Dedicated advisory, documentation, and implementation support for ITR-1 Filing (Salaried & Other Income) delivered by TiyaSo Advisory specialists.
+- **ITR-2 Filing (Individual & HUF — Capital Gains & Other Income)** [Income Tax, ITR & Audit]: Dedicated advisory, documentation, and implementation support for ITR-2 Filing (Individual & HUF — Capital Gains & Other Income) delivered by TiyaSo Advisory specialists.
+- **ITR-3 Filing (Individual & HUF Business / Profession)** [Income Tax, ITR & Audit]: Dedicated advisory, documentation, and implementation support for ITR-3 Filing (Individual & HUF Business / Profession) delivered by TiyaSo Advisory specialists.
+- **ITR-4 Filing (Presumptive Business / Profession Income)** [Income Tax, ITR & Audit]: Dedicated advisory, documentation, and implementation support for ITR-4 Filing (Presumptive Business / Profession Income) delivered by TiyaSo Advisory specialists.
+- **ITR-5 Filing (LLP & Partnership Firm)** [Income Tax, ITR & Audit]: Dedicated advisory, documentation, and implementation support for ITR-5 Filing (LLP & Partnership Firm) delivered by TiyaSo Advisory specialists.
+- **ITR-6 Filing (Private Limited & Limited Company)** [Income Tax, ITR & Audit]: Dedicated advisory, documentation, and implementation support for ITR-6 Filing (Private Limited & Limited Company) delivered by TiyaSo Advisory specialists.
+- **Revised, Updated & Previous Year ITR Filing** [Income Tax, ITR & Audit]: Dedicated advisory, documentation, and implementation support for Revised, Updated & Previous Year ITR Filing delivered by TiyaSo Advisory specialists.
+- **Income Tax Computation & Form 10E / Form 10-IEA Filing** [Income Tax, ITR & Audit]: Dedicated advisory, documentation, and implementation support for Income Tax Computation & Form 10E / Form 10-IEA Filing delivered by TiyaSo Advisory specialists.
+- **Advance Tax Calculation & Filing** [Income Tax, ITR & Audit]: Dedicated advisory, documentation, and implementation support for Advance Tax Calculation & Filing delivered by TiyaSo Advisory specialists.
+- **ITR Notice Reply, Defective Return u/s 139(9) & Demand Response** [Income Tax, ITR & Audit]: Dedicated advisory, documentation, and implementation support for ITR Notice Reply, Defective Return u/s 139(9) & Demand Response delivered by TiyaSo Advisory specialists.
+- **ITR Tax Adjustment, TDS & TCS Refund Claim** [Income Tax, ITR & Audit]: Dedicated advisory, documentation, and implementation support for ITR Tax Adjustment, TDS & TCS Refund Claim delivered by TiyaSo Advisory specialists.
+- **Quarterly TDS & TCS Return Filing** [Income Tax, ITR & Audit]: Dedicated advisory, documentation, and implementation support for Quarterly TDS & TCS Return Filing delivered by TiyaSo Advisory specialists.
+- **Form 26QB Property TDS Return & Challan** [Income Tax, ITR & Audit]: Dedicated advisory, documentation, and implementation support for Form 26QB Property TDS Return & Challan delivered by TiyaSo Advisory specialists.
+- **Income Tax Audit Services** [Income Tax, ITR & Audit]: Dedicated advisory, documentation, and implementation support for Income Tax Audit Services delivered by TiyaSo Advisory specialists.
+- **Income Tax Portal Profile Update** [Income Tax, ITR & Audit]: Dedicated advisory, documentation, and implementation support for Income Tax Portal Profile Update delivered by TiyaSo Advisory specialists.
+- **PAN Card Application, Aadhaar Linking & Surrender** [Income Tax, ITR & Audit]: Dedicated advisory, documentation, and implementation support for PAN Card Application, Aadhaar Linking & Surrender delivered by TiyaSo Advisory specialists.
+- **TAN Registration & Application** [Income Tax, ITR & Audit]: Dedicated advisory, documentation, and implementation support for TAN Registration & Application delivered by TiyaSo Advisory specialists.
+- **Bookkeeping & Accounting Support (Turnover-Based)** [Accounting, CA Certification & Financial Reports]: Dedicated advisory, documentation, and implementation support for Bookkeeping & Accounting Support (Turnover-Based) delivered by TiyaSo Advisory specialists.
+- **Balance Sheet & Profit & Loss Account Preparation** [Accounting, CA Certification & Financial Reports]: Dedicated advisory, documentation, and implementation support for Balance Sheet & Profit & Loss Account Preparation delivered by TiyaSo Advisory specialists.
+- **CA Certification & Certified Balance Sheet** [Accounting, CA Certification & Financial Reports]: Dedicated advisory, documentation, and implementation support for CA Certification & Certified Balance Sheet delivered by TiyaSo Advisory specialists.
+- **Projected & Estimated Balance Sheet (Multi-Year)** [Accounting, CA Certification & Financial Reports]: Dedicated advisory, documentation, and implementation support for Projected & Estimated Balance Sheet (Multi-Year) delivered by TiyaSo Advisory specialists.
+- **CMA Report & DSCR Financial Analysis** [Accounting, CA Certification & Financial Reports]: Dedicated advisory, documentation, and implementation support for CMA Report & DSCR Financial Analysis delivered by TiyaSo Advisory specialists.
+- **Net Worth & Asset-Liability Statement Certification** [Accounting, CA Certification & Financial Reports]: Dedicated advisory, documentation, and implementation support for Net Worth & Asset-Liability Statement Certification delivered by TiyaSo Advisory specialists.
+- **Stock Statement Preparation** [Accounting, CA Certification & Financial Reports]: Dedicated advisory, documentation, and implementation support for Stock Statement Preparation delivered by TiyaSo Advisory specialists.
+- **Annexure-VIB Documentation** [Accounting, CA Certification & Financial Reports]: Dedicated advisory, documentation, and implementation support for Annexure-VIB Documentation delivered by TiyaSo Advisory specialists.
+- **Hydroponic Project DPR Preparation** [Accounting, CA Certification & Financial Reports]: Dedicated advisory, documentation, and implementation support for Hydroponic Project DPR Preparation delivered by TiyaSo Advisory specialists.
+- **One Person Company (OPC) Registration (Pan-India)** [Company Law, MCA & ROC Compliance]: Dedicated advisory, documentation, and implementation support for One Person Company (OPC) Registration (Pan-India) delivered by TiyaSo Advisory specialists.
+- **Partnership Firm Registration & Partnership Deed** [Company Law, MCA & ROC Compliance]: Dedicated advisory, documentation, and implementation support for Partnership Firm Registration & Partnership Deed delivered by TiyaSo Advisory specialists.
+- **MCA RUN Name Reservation Form** [Company Law, MCA & ROC Compliance]: Dedicated advisory, documentation, and implementation support for MCA RUN Name Reservation Form delivered by TiyaSo Advisory specialists.
+- **Director Identification Number (DIN) Application & Amendment** [Company Law, MCA & ROC Compliance]: Dedicated advisory, documentation, and implementation support for Director Identification Number (DIN) Application & Amendment delivered by TiyaSo Advisory specialists.
+- **Director KYC (DIR-3 KYC) Filing** [Company Law, MCA & ROC Compliance]: Dedicated advisory, documentation, and implementation support for Director KYC (DIR-3 KYC) Filing delivered by TiyaSo Advisory specialists.
+- **Appointment & Resignation of Directors** [Company Law, MCA & ROC Compliance]: Dedicated advisory, documentation, and implementation support for Appointment & Resignation of Directors delivered by TiyaSo Advisory specialists.
+- **Company Name Change, Registered Address Change & Alteration (MCA)** [Company Law, MCA & ROC Compliance]: Dedicated advisory, documentation, and implementation support for Company Name Change, Registered Address Change & Alteration (MCA) delivered by TiyaSo Advisory specialists.
+- **Auditor Appointment (Form ADT-1)** [Company Law, MCA & ROC Compliance]: Dedicated advisory, documentation, and implementation support for Auditor Appointment (Form ADT-1) delivered by TiyaSo Advisory specialists.
+- **Annual ROC Filing, Statutory Audit (AOC-4 & MGT-7) & Form DPT-3** [Company Law, MCA & ROC Compliance]: Dedicated advisory, documentation, and implementation support for Annual ROC Filing, Statutory Audit (AOC-4 & MGT-7) & Form DPT-3 delivered by TiyaSo Advisory specialists.
+- **Cancellation / Strike-Off of Private Limited Company** [Company Law, MCA & ROC Compliance]: Dedicated advisory, documentation, and implementation support for Cancellation / Strike-Off of Private Limited Company delivered by TiyaSo Advisory specialists.
+- **Winding Up / Closure of LLP** [Company Law, MCA & ROC Compliance]: Dedicated advisory, documentation, and implementation support for Winding Up / Closure of LLP delivered by TiyaSo Advisory specialists.
+- **Trademark Registration & Objection Reply** [Licenses, Registrations, PF/ESI & IP]: Dedicated advisory, documentation, and implementation support for Trademark Registration & Objection Reply delivered by TiyaSo Advisory specialists.
+- **Digital Signature Certificate (Class 3 & DGFT DSC)** [Licenses, Registrations, PF/ESI & IP]: Dedicated advisory, documentation, and implementation support for Digital Signature Certificate (Class 3 & DGFT DSC) delivered by TiyaSo Advisory specialists.
+- **FSSAI Registration, License, Modification & Annual Return** [Licenses, Registrations, PF/ESI & IP]: Dedicated advisory, documentation, and implementation support for FSSAI Registration, License, Modification & Annual Return delivered by TiyaSo Advisory specialists.
+- **Import Export Code (IEC) Registration & Amendment** [Licenses, Registrations, PF/ESI & IP]: Dedicated advisory, documentation, and implementation support for Import Export Code (IEC) Registration & Amendment delivered by TiyaSo Advisory specialists.
+- **GeM (Government e-Marketplace) Registration** [Licenses, Registrations, PF/ESI & IP]: Dedicated advisory, documentation, and implementation support for GeM (Government e-Marketplace) Registration delivered by TiyaSo Advisory specialists.
+- **ONDC Seller Network Registration** [Licenses, Registrations, PF/ESI & IP]: Dedicated advisory, documentation, and implementation support for ONDC Seller Network Registration delivered by TiyaSo Advisory specialists.
+- **Shop & Establishment Act Registration (Pan-India)** [Licenses, Registrations, PF/ESI & IP]: Dedicated advisory, documentation, and implementation support for Shop & Establishment Act Registration (Pan-India) delivered by TiyaSo Advisory specialists.
+- **Trade License Registration (Pan-India)** [Licenses, Registrations, PF/ESI & IP]: Dedicated advisory, documentation, and implementation support for Trade License Registration (Pan-India) delivered by TiyaSo Advisory specialists.
+- **Professional Tax Registration** [Licenses, Registrations, PF/ESI & IP]: Dedicated advisory, documentation, and implementation support for Professional Tax Registration delivered by TiyaSo Advisory specialists.
+- **EPF & ESI Registration, Amendment & Cancellation** [Licenses, Registrations, PF/ESI & IP]: Dedicated advisory, documentation, and implementation support for EPF & ESI Registration, Amendment & Cancellation delivered by TiyaSo Advisory specialists.
+- **PF Monthly Return Filing, Employee Onboarding & Pension Withdrawal** [Licenses, Registrations, PF/ESI & IP]: Dedicated advisory, documentation, and implementation support for PF Monthly Return Filing, Employee Onboarding & Pension Withdrawal delivered by TiyaSo Advisory specialists.
+- **e-Shram Card Registration** [Licenses, Registrations, PF/ESI & IP]: Dedicated advisory, documentation, and implementation support for e-Shram Card Registration delivered by TiyaSo Advisory specialists.
+- **Mudra Loan & Hand-Holding Agency Application** [Licenses, Registrations, PF/ESI & IP]: Dedicated advisory, documentation, and implementation support for Mudra Loan & Hand-Holding Agency Application delivered by TiyaSo Advisory specialists.
+- **Promoter Registration (IHP & OFP)** [Licenses, Registrations, PF/ESI & IP]: Dedicated advisory, documentation, and implementation support for Promoter Registration (IHP & OFP) delivered by TiyaSo Advisory specialists.
+- **Transport ID & UPPCL Utility Registration** [Licenses, Registrations, PF/ESI & IP]: Dedicated advisory, documentation, and implementation support for Transport ID & UPPCL Utility Registration delivered by TiyaSo Advisory specialists.
+- **Rent Agreement Drafting** [Licenses, Registrations, PF/ESI & IP]: Dedicated advisory, documentation, and implementation support for Rent Agreement Drafting delivered by TiyaSo Advisory specialists.
+- **Passport Application Assistance (Adult & Minor)** [Licenses, Registrations, PF/ESI & IP]: Dedicated advisory, documentation, and implementation support for Passport Application Assistance (Adult & Minor) delivered by TiyaSo Advisory specialists.
+- **Banking Setup, HDFC CSP & Travel / IRCTC Dongle Assistance** [Licenses, Registrations, PF/ESI & IP]: Dedicated advisory, documentation, and implementation support for Banking Setup, HDFC CSP & Travel / IRCTC Dongle Assistance delivered by TiyaSo Advisory specialists.
+- **ISO 9001:2015 (QMS) Quality Management Certification** [ISO Certifications & Quality Standards]: Dedicated advisory, documentation, and implementation support for ISO 9001:2015 (QMS) Quality Management Certification delivered by TiyaSo Advisory specialists.
+- **ISO 14001 (EMS) Environmental Management Certification** [ISO Certifications & Quality Standards]: Dedicated advisory, documentation, and implementation support for ISO 14001 (EMS) Environmental Management Certification delivered by TiyaSo Advisory specialists.
+- **ISO 22001 (FSMS) Food Safety Management Certification** [ISO Certifications & Quality Standards]: Dedicated advisory, documentation, and implementation support for ISO 22001 (FSMS) Food Safety Management Certification delivered by TiyaSo Advisory specialists.
+- **ISO 27001 (ISMS) Information Security Certification** [ISO Certifications & Quality Standards]: Dedicated advisory, documentation, and implementation support for ISO 27001 (ISMS) Information Security Certification delivered by TiyaSo Advisory specialists.
+- **ISO 45001:2018 & OHSAS 18001 Occupational Health & Safety Certification** [ISO Certifications & Quality Standards]: Dedicated advisory, documentation, and implementation support for ISO 45001:2018 & OHSAS 18001 Occupational Health & Safety Certification delivered by TiyaSo Advisory specialists.
+- **ISO 13485 Medical Device Quality Certification** [ISO Certifications & Quality Standards]: Dedicated advisory, documentation, and implementation support for ISO 13485 Medical Device Quality Certification delivered by TiyaSo Advisory specialists.
+- **ISO PCI DSS Payment Security Certification** [ISO Certifications & Quality Standards]: Dedicated advisory, documentation, and implementation support for ISO PCI DSS Payment Security Certification delivered by TiyaSo Advisory specialists.
+
+#### Frequently Asked Questions — Business Growth
+- **Q: How long does it take to register a Private Limited Company or LLP along with MSME Udyam and GST?**
+  A: With complete KYC and registered-office documents in place, Private Limited Company or LLP incorporation typically takes 7 to 12 working days through MCA filings. MSME / Udyam registration is completed within 1 to 2 working days, and GST registration is generally approved within 5 to 7 working days. TiyaSo Advisory coordinates all filings sequentially so your bank account, tax setup, and Startup India DPIIT application move without bottlenecks.
+- **Q: Are your Business Plans and Project Reports accepted by banks and institutional investors?**
+  A: Yes. We prepare bankable Detailed Project Reports (DPRs) structured around CMA financial projections, DSCR ratios, break-even timelines, and working-capital assessments required by public and private sector banks, Mudra/CGTMSE lenders, and SIDBI programs. For equity fundraising, our team prepares separate investor pitch decks, market-sizing briefs, and 5-year unit-economics models.
+- **Q: When is a business ready to launch a Franchise Model, and what does TiyaSo deliver?**
+  A: A business is ready to franchise once at least one unit demonstrates repeatable operating margins and a verifiable 12 to 24 month payback cycle. Our Franchise Model Development engagement covers unit-economics auditing, franchise fee and royalty structuring, operations manuals and SOPs, franchisee onboarding brochures, territory mapping, and lead-generation funnels to recruit qualified franchise partners.
+- **Q: Can you combine Website Development, SEO, and CRM Automation into one growth package?**
+  A: Yes. Most scaling MSMEs engage us on an integrated growth mandate covering corporate or e-commerce website development, Google Business Profile optimization, local and national SEO, paid lead generation, and CRM pipeline automation. Every website form and ad campaign feeds directly into your sales CRM with automated follow-up reminders so no qualified lead is dropped.
+- **Q: What are the key benefits of Startup India DPIIT recognition for an early-stage company?**
+  A: DPIIT-recognized startups gain access to self-certification across select labour and environmental laws, fast-tracked patent and trademark fee rebates, public procurement relaxations on prior turnover and experience, and eligibility to apply for Section 80-IAC tax exemptions and seed-fund schemes. Our advisory desk prepares the innovation brief, entity documentation, and portal submission.
+- **Q: How do you structure consulting fees — per service or turnkey retainer?**
+  A: We offer both fixed-scope service engagements (such as Company Registration, Project Report preparation, or Brand Identity Design) and milestone-linked turnkey retainers for end-to-end business launches or multi-city expansion. After an initial consultation, you receive a transparent written scope document detailing deliverables, timelines, government fees, and advisory milestones.
+
+### Play School Setup & Development (https://tiyaso.com/services/play-school)
+
+TiyaSo Advisory Consultation’s Play School Setup & Development desk provides 40 turnkey preschool setup services in India—including location feasibility, independent or franchise preschool planning, child-safe classroom interiors, Montessori learning kits, Nursery/LKG/UKG curriculum, teacher training, School ERP, and local admission marketing.
+
+#### Services (40)
+- **Play School Startup Consulting** [Planning & Franchise]: Dedicated advisory, documentation, and implementation support for Play School Startup Consulting delivered by TiyaSo Advisory specialists.
+- **Preschool Business Planning** [Planning & Franchise]: Dedicated advisory, documentation, and implementation support for Preschool Business Planning delivered by TiyaSo Advisory specialists.
+- **Play School Project Report** [Planning & Franchise]: Dedicated advisory, documentation, and implementation support for Play School Project Report delivered by TiyaSo Advisory specialists.
+- **Preschool Franchise Consulting** [Planning & Franchise]: Dedicated advisory, documentation, and implementation support for Preschool Franchise Consulting delivered by TiyaSo Advisory specialists.
+- **Play School Franchise Model Development** [Planning & Franchise]: Dedicated advisory, documentation, and implementation support for Play School Franchise Model Development delivered by TiyaSo Advisory specialists.
+- **School Name & Brand Development** [Planning & Franchise]: Dedicated advisory, documentation, and implementation support for School Name & Brand Development delivered by TiyaSo Advisory specialists.
+- **Logo & School Identity Design** [Planning & Franchise]: Dedicated advisory, documentation, and implementation support for Logo & School Identity Design delivered by TiyaSo Advisory specialists.
+- **Location & Market Feasibility Study** [Planning & Franchise]: Dedicated advisory, documentation, and implementation support for Location & Market Feasibility Study delivered by TiyaSo Advisory specialists.
+- **School Space Planning** [Infrastructure & Safety]: Dedicated advisory, documentation, and implementation support for School Space Planning delivered by TiyaSo Advisory specialists.
+- **Classroom Interior Designing** [Infrastructure & Safety]: Dedicated advisory, documentation, and implementation support for Classroom Interior Designing delivered by TiyaSo Advisory specialists.
+- **Preschool Furniture Planning** [Infrastructure & Safety]: Dedicated advisory, documentation, and implementation support for Preschool Furniture Planning delivered by TiyaSo Advisory specialists.
+- **Educational Toys & Equipment** [Infrastructure & Safety]: Dedicated advisory, documentation, and implementation support for Educational Toys & Equipment delivered by TiyaSo Advisory specialists.
+- **Montessori Material Setup** [Infrastructure & Safety]: Dedicated advisory, documentation, and implementation support for Montessori Material Setup delivered by TiyaSo Advisory specialists.
+- **Smart Classroom Setup** [Infrastructure & Safety]: Dedicated advisory, documentation, and implementation support for Smart Classroom Setup delivered by TiyaSo Advisory specialists.
+- **Indoor & Outdoor Play Area Planning** [Infrastructure & Safety]: Dedicated advisory, documentation, and implementation support for Indoor & Outdoor Play Area Planning delivered by TiyaSo Advisory specialists.
+- **Safety & Security Planning** [Infrastructure & Safety]: Dedicated advisory, documentation, and implementation support for Safety & Security Planning delivered by TiyaSo Advisory specialists.
+- **CCTV Installation Planning** [Infrastructure & Safety]: Dedicated advisory, documentation, and implementation support for CCTV Installation Planning delivered by TiyaSo Advisory specialists.
+- **School Reception & Office Setup** [Infrastructure & Safety]: Dedicated advisory, documentation, and implementation support for School Reception & Office Setup delivered by TiyaSo Advisory specialists.
+- **Library & Activity Room Setup** [Infrastructure & Safety]: Dedicated advisory, documentation, and implementation support for Library & Activity Room Setup delivered by TiyaSo Advisory specialists.
+- **Curriculum Planning** [Academics & Staffing]: Dedicated advisory, documentation, and implementation support for Curriculum Planning delivered by TiyaSo Advisory specialists.
+- **Montessori Curriculum Support** [Academics & Staffing]: Dedicated advisory, documentation, and implementation support for Montessori Curriculum Support delivered by TiyaSo Advisory specialists.
+- **Nursery, LKG & UKG Study Material** [Academics & Staffing]: Dedicated advisory, documentation, and implementation support for Nursery, LKG & UKG Study Material delivered by TiyaSo Advisory specialists.
+- **Worksheets & Activity Books** [Academics & Staffing]: Dedicated advisory, documentation, and implementation support for Worksheets & Activity Books delivered by TiyaSo Advisory specialists.
+- **School Admission Kit Design** [Academics & Staffing]: Dedicated advisory, documentation, and implementation support for School Admission Kit Design delivered by TiyaSo Advisory specialists.
+- **Student ID Card & Diary Design** [Academics & Staffing]: Dedicated advisory, documentation, and implementation support for Student ID Card & Diary Design delivered by TiyaSo Advisory specialists.
+- **Teacher Training Support** [Academics & Staffing]: Dedicated advisory, documentation, and implementation support for Teacher Training Support delivered by TiyaSo Advisory specialists.
+- **Staff Recruitment Assistance** [Academics & Staffing]: Dedicated advisory, documentation, and implementation support for Staff Recruitment Assistance delivered by TiyaSo Advisory specialists.
+- **School Uniform Designing** [Academics & Staffing]: Dedicated advisory, documentation, and implementation support for School Uniform Designing delivered by TiyaSo Advisory specialists.
+- **Parent Communication System** [Technology & Admissions]: Dedicated advisory, documentation, and implementation support for Parent Communication System delivered by TiyaSo Advisory specialists.
+- **School ERP / Management Software** [Technology & Admissions]: Dedicated advisory, documentation, and implementation support for School ERP / Management Software delivered by TiyaSo Advisory specialists.
+- **Fee Management System** [Technology & Admissions]: Dedicated advisory, documentation, and implementation support for Fee Management System delivered by TiyaSo Advisory specialists.
+- **Admission & Enquiry Management** [Technology & Admissions]: Dedicated advisory, documentation, and implementation support for Admission & Enquiry Management delivered by TiyaSo Advisory specialists.
+- **School Website Development** [Technology & Admissions]: Dedicated advisory, documentation, and implementation support for School Website Development delivered by TiyaSo Advisory specialists.
+- **Digital Marketing & Promotion** [Technology & Admissions]: Dedicated advisory, documentation, and implementation support for Digital Marketing & Promotion delivered by TiyaSo Advisory specialists.
+- **Google Business Profile Setup** [Technology & Admissions]: Dedicated advisory, documentation, and implementation support for Google Business Profile Setup delivered by TiyaSo Advisory specialists.
+- **School Banner, Poster & Brochure** [Technology & Admissions]: Dedicated advisory, documentation, and implementation support for School Banner, Poster & Brochure delivered by TiyaSo Advisory specialists.
+- **Admission Campaign Management** [Technology & Admissions]: Dedicated advisory, documentation, and implementation support for Admission Campaign Management delivered by TiyaSo Advisory specialists.
+- **School Launch Event Management** [Technology & Admissions]: Dedicated advisory, documentation, and implementation support for School Launch Event Management delivered by TiyaSo Advisory specialists.
+- **Play School Operational Support** [Technology & Admissions]: Dedicated advisory, documentation, and implementation support for Play School Operational Support delivered by TiyaSo Advisory specialists.
+- **Annual Growth & Expansion Consulting** [Technology & Admissions]: Dedicated advisory, documentation, and implementation support for Annual Growth & Expansion Consulting delivered by TiyaSo Advisory specialists.
+
+#### Frequently Asked Questions — Play School Setup
+- **Q: How much space and initial budget is needed to start a Play School or Montessori Preschool?**
+  A: A neighbourhood play school typically requires 1,500 to 3,500 sq. ft. of ground-floor or safe commercial/residential-approved space with natural ventilation and a dedicated play zone. Depending on city tier, interior specifications, Montessori kit depth, and outdoor play equipment, turnkey setup budgets generally range from Rs. 8 Lakh to Rs. 25 Lakh. We begin with a Location & Market Feasibility Study and itemized Project Report before you sign a lease.
+- **Q: Should I buy an existing preschool franchise or launch my own independent Play School brand?**
+  A: Buying a national franchise brings instant brand recall but involves upfront franchise fees and recurring royalty deductions on every student admission. Launching your own independent brand with TiyaSo Advisory gives you 100% revenue ownership, custom curriculum flexibility, and the option to build your own franchise network later. We evaluate both models objectively against your catchment area and capital goals.
+- **Q: How many days does it take to launch a fully operational Play School campus?**
+  A: Our standard turnkey Play School setup runs 60 to 90 days from space finalization to inauguration. Weeks 1–3 cover brand identity, space zoning, safety/CCTV planning, and vendor schedules; Weeks 4–7 execute child-safe interiors, furniture, and Montessori learning materials; Weeks 8–10 complete teacher recruitment, training, and School ERP setup; and Weeks 11–13 run local admission campaigns and the grand launch event.
+- **Q: Do you provide Nursery, LKG, and UKG curriculum, Montessori materials, and teacher training?**
+  A: Yes. We deliver age-appropriate Playgroup, Nursery, LKG, and UKG curriculum calendars aligned with early-childhood NEP principles, complete with branded worksheets, activity books, admission kits, student diaries, and Montessori apparatus procurement lists. In addition, our academic specialists assist with teacher recruitment screening and hands-on Montessori pedagogy and classroom safety training.
+- **Q: What child-safety and security standards are included in your classroom planning?**
+  A: Every floor plan incorporates rounded non-toxic preschool furniture, anti-skid flooring in play zones, covered electrical points, sanitized washroom layouts, medical first-aid stations, visitor entry registers, and blind-spot-free CCTV camera placement plans. These visible safety standards directly strengthen parent trust during school walk-ins.
+- **Q: How do you help attract the inaugural batch of student admissions?**
+  A: We deploy a hyper-local 3 km radius admission engine combining Google Business Profile setup, targeted parent digital ads, local residential society outreach, branded brochures and banners, open-house workshops, and a School ERP with inquiry follow-up and automated fee management.
+
+### Election Campaign & Political Consulting (https://tiyaso.com/services/election-campaign)
+
+TiyaSo Advisory Consultation’s Election Campaign & Political Consulting practice provides 42 neutral, legally compliant campaign management services in India—spanning constituency research, booth-level planning, manifesto preparation, candidate branding, digital media management, and campaign war room setup under applicable election laws and the Model Code of Conduct.
+
+#### Services (42)
+- **Election Campaign Strategy** [Research & Strategy]: Dedicated advisory, documentation, and implementation support for Election Campaign Strategy delivered by TiyaSo Advisory specialists.
+- **Political Consulting Services** [Research & Strategy]: Dedicated advisory, documentation, and implementation support for Political Consulting Services delivered by TiyaSo Advisory specialists.
+- **Candidate Branding & Positioning** [Research & Strategy]: Dedicated advisory, documentation, and implementation support for Candidate Branding & Positioning delivered by TiyaSo Advisory specialists.
+- **Political Image Building** [Research & Strategy]: Dedicated advisory, documentation, and implementation support for Political Image Building delivered by TiyaSo Advisory specialists.
+- **Constituency Research & Analysis** [Research & Strategy]: Dedicated advisory, documentation, and implementation support for Constituency Research & Analysis delivered by TiyaSo Advisory specialists.
+- **Public Opinion Survey** [Research & Strategy]: Dedicated advisory, documentation, and implementation support for Public Opinion Survey delivered by TiyaSo Advisory specialists.
+- **Pre-Election Survey** [Research & Strategy]: Dedicated advisory, documentation, and implementation support for Pre-Election Survey delivered by TiyaSo Advisory specialists.
+- **Voter Feedback Collection** [Research & Strategy]: Dedicated advisory, documentation, and implementation support for Voter Feedback Collection delivered by TiyaSo Advisory specialists.
+- **Booth-Level Campaign Planning** [Research & Strategy]: Dedicated advisory, documentation, and implementation support for Booth-Level Campaign Planning delivered by TiyaSo Advisory specialists.
+- **Constituency Development Report** [Research & Strategy]: Dedicated advisory, documentation, and implementation support for Constituency Development Report delivered by TiyaSo Advisory specialists.
+- **Election Manifesto Preparation** [Creative & Branding]: Dedicated advisory, documentation, and implementation support for Election Manifesto Preparation delivered by TiyaSo Advisory specialists.
+- **Candidate Profile Development** [Creative & Branding]: Dedicated advisory, documentation, and implementation support for Candidate Profile Development delivered by TiyaSo Advisory specialists.
+- **Political Party Profile Design** [Creative & Branding]: Dedicated advisory, documentation, and implementation support for Political Party Profile Design delivered by TiyaSo Advisory specialists.
+- **Election Campaign Logo Design** [Creative & Branding]: Dedicated advisory, documentation, and implementation support for Election Campaign Logo Design delivered by TiyaSo Advisory specialists.
+- **Campaign Slogan & Theme Development** [Creative & Branding]: Dedicated advisory, documentation, and implementation support for Campaign Slogan & Theme Development delivered by TiyaSo Advisory specialists.
+- **Poster & Banner Designing** [Creative & Branding]: Dedicated advisory, documentation, and implementation support for Poster & Banner Designing delivered by TiyaSo Advisory specialists.
+- **Pamphlet & Leaflet Designing** [Creative & Branding]: Dedicated advisory, documentation, and implementation support for Pamphlet & Leaflet Designing delivered by TiyaSo Advisory specialists.
+- **Election Brochure Design** [Creative & Branding]: Dedicated advisory, documentation, and implementation support for Election Brochure Design delivered by TiyaSo Advisory specialists.
+- **Candidate Photo & Video Shoot** [Creative & Branding]: Dedicated advisory, documentation, and implementation support for Candidate Photo & Video Shoot delivered by TiyaSo Advisory specialists.
+- **Campaign Video Production** [Creative & Branding]: Dedicated advisory, documentation, and implementation support for Campaign Video Production delivered by TiyaSo Advisory specialists.
+- **Social Media Campaign Management** [Digital & Media Outreach]: Dedicated advisory, documentation, and implementation support for Social Media Campaign Management delivered by TiyaSo Advisory specialists.
+- **Facebook Page Management** [Digital & Media Outreach]: Dedicated advisory, documentation, and implementation support for Facebook Page Management delivered by TiyaSo Advisory specialists.
+- **Instagram Campaign Management** [Digital & Media Outreach]: Dedicated advisory, documentation, and implementation support for Instagram Campaign Management delivered by TiyaSo Advisory specialists.
+- **YouTube Channel Management** [Digital & Media Outreach]: Dedicated advisory, documentation, and implementation support for YouTube Channel Management delivered by TiyaSo Advisory specialists.
+- **WhatsApp Communication Management** [Digital & Media Outreach]: Dedicated advisory, documentation, and implementation support for WhatsApp Communication Management delivered by TiyaSo Advisory specialists.
+- **Digital Advertisement Management** [Digital & Media Outreach]: Dedicated advisory, documentation, and implementation support for Digital Advertisement Management delivered by TiyaSo Advisory specialists.
+- **Campaign Website Development** [Digital & Media Outreach]: Dedicated advisory, documentation, and implementation support for Campaign Website Development delivered by TiyaSo Advisory specialists.
+- **Candidate Website Development** [Digital & Media Outreach]: Dedicated advisory, documentation, and implementation support for Candidate Website Development delivered by TiyaSo Advisory specialists.
+- **Public Relations Management** [Digital & Media Outreach]: Dedicated advisory, documentation, and implementation support for Public Relations Management delivered by TiyaSo Advisory specialists.
+- **Press Release & Media Coordination** [Digital & Media Outreach]: Dedicated advisory, documentation, and implementation support for Press Release & Media Coordination delivered by TiyaSo Advisory specialists.
+- **Rally & Public Meeting Management** [Field & War Room Operations]: Dedicated advisory, documentation, and implementation support for Rally & Public Meeting Management delivered by TiyaSo Advisory specialists.
+- **Roadshow Management** [Field & War Room Operations]: Dedicated advisory, documentation, and implementation support for Roadshow Management delivered by TiyaSo Advisory specialists.
+- **Public Outreach Programme** [Field & War Room Operations]: Dedicated advisory, documentation, and implementation support for Public Outreach Programme delivered by TiyaSo Advisory specialists.
+- **Volunteer Management** [Field & War Room Operations]: Dedicated advisory, documentation, and implementation support for Volunteer Management delivered by TiyaSo Advisory specialists.
+- **Campaign Team Formation** [Field & War Room Operations]: Dedicated advisory, documentation, and implementation support for Campaign Team Formation delivered by TiyaSo Advisory specialists.
+- **Door-to-Door Campaign Planning** [Field & War Room Operations]: Dedicated advisory, documentation, and implementation support for Door-to-Door Campaign Planning delivered by TiyaSo Advisory specialists.
+- **Voter Awareness Programme** [Field & War Room Operations]: Dedicated advisory, documentation, and implementation support for Voter Awareness Programme delivered by TiyaSo Advisory specialists.
+- **Campaign Call Centre Setup** [Field & War Room Operations]: Dedicated advisory, documentation, and implementation support for Campaign Call Centre Setup delivered by TiyaSo Advisory specialists.
+- **Campaign War Room Setup** [Field & War Room Operations]: Dedicated advisory, documentation, and implementation support for Campaign War Room Setup delivered by TiyaSo Advisory specialists.
+- **Election Day Coordination** [Field & War Room Operations]: Dedicated advisory, documentation, and implementation support for Election Day Coordination delivered by TiyaSo Advisory specialists.
+- **Campaign Performance Monitoring** [Field & War Room Operations]: Dedicated advisory, documentation, and implementation support for Campaign Performance Monitoring delivered by TiyaSo Advisory specialists.
+- **Post-Election Performance Analysis** [Field & War Room Operations]: Dedicated advisory, documentation, and implementation support for Post-Election Performance Analysis delivered by TiyaSo Advisory specialists.
+
+#### Frequently Asked Questions — Election Campaign
+- **Q: How does TiyaSo Advisory ensure compliance with the Model Code of Conduct and election laws?**
+  A: All electoral consulting, advertising creatives, digital outreach, and field events operate strictly within applicable Election Commission of India (ECI) norms, the Model Code of Conduct, statutory MCMC pre-certification requirements for political advertisements, expenditure reporting discipline, and data privacy regulations. Compliance checkpoints are embedded into every campaign approval workflow.
+- **Q: What insights are covered in a Constituency Research & Pre-Election Survey?**
+  A: Our Constituency Research & Analysis evaluates historical booth-wise voting trends, demographic clusters, priority civic issues (roads, water, healthcare, education, employment), voter sentiment toward incumbent performance, and local influencer mapping. Findings are consolidated into an actionable Constituency Development Report that guides manifesto commitments and messaging.
+- **Q: What does a Campaign War Room Setup include for local, assembly, or parliamentary elections?**
+  A: A Campaign War Room centralizes daily constituency monitoring, booth-level volunteer coordination, call-centre voter feedback tracking, social media publishing schedules, press release distribution, and rapid issue response. We configure team roles, daily reporting dashboards, and escalation SOPs tailored to the scale of your constituency.
+- **Q: Do you handle Candidate Branding, Manifesto Preparation, and Video Production end to end?**
+  A: Yes. Our creative and media unit develops the candidate profile, campaign slogan and visual identity, bilingual manifesto booklets, posters, pamphlets, professional photo and video shoots, short-form reels, and official candidate websites — ensuring consistent, dignified communication across print, digital, and on-ground rallies.
+- **Q: How early before polling should a candidate or committee start campaign consulting?**
+  A: Ideally, constituency research, public outreach programmes, and candidate image building begin 6 to 12 months before election notifications. However, we also offer accelerated 60-to-90-day rapid war-room, digital media, and booth-level mobilization sprints for declared candidates.
+- **Q: How is constituency survey data and campaign strategy kept confidential?**
+  A: Every political consulting engagement is governed by strict non-disclosure agreements, single-constituency exclusivity commitments, role-based access controls inside our advisory systems, and AES-256 encrypted storage for sensitive survey findings and strategic blueprints.
+
+## Consulting Packages (https://tiyaso.com/packages)
+
+- **Business Starter Package** (Custom Quote / Contact Desk): Validate your venture idea, complete core business registration planning, and launch with a clear operational roadmap.
+- **NGO Starter Package** (Custom Quote / Contact Desk): Establish your Trust, Society, or Section 8 NGO with structured registration guidance, NGO Darpan readiness, and clean governance documentation.
+- **Play School Starter Package** (Custom Quote / Contact Desk): Validate your location, estimate investment and fee structure, and plan your independent play school launch with confidence.
+- **Election Starter Package** (Custom Quote / Contact Desk): Build an evidence-based campaign foundation with constituency issue mapping, candidate narrative positioning, and compliant digital outreach planning.
+- **Business Growth Package** (Custom Quote / Contact Desk): Scale an operating business with comprehensive financial planning, digital lead generation strategy, sales SOPs, and funding readiness.
+- **NGO Growth Package** (Custom Quote / Contact Desk): Strengthen your nonprofit for institutional partnerships with 12A/80G/CSR-1 filing guidance, custom project DPRs, and corporate CSR pitch documentation.
+- **Play School Growth Package** (Custom Quote / Contact Desk): Launch a non-royalty independent preschool brand with classroom design guidance, NEP 2020 & Montessori curriculum structure, teacher hiring, and admission marketing.
+- **Election Growth Package** (Custom Quote / Contact Desk): Execute a coordinated constituency campaign with structured field surveys, booth volunteer training frameworks, candidate branding, and real-time feedback tracking.
+- **Business Premium Package** (Custom Quote / Contact Desk): Full-spectrum enterprise transformation covering franchise model design, multi-region rollout, pitch readiness, and ongoing executive consulting.
+- **NGO Premium Package** (Custom Quote / Contact Desk): Comprehensive nonprofit scaling advisory covering FCRA compliance review, multi-project DPR suite, impact assessment frameworks, and ongoing grant desk support.
+- **Play School Premium Package** (Custom Quote / Contact Desk): End-to-end flagship preschool establishment with custom curriculum manuals, staff training workshops, digital ERP setup guidance, and multi-center franchise blueprints.
+- **Election Premium Package** (Custom Quote / Contact Desk): Dedicated full-cycle campaign management advisory featuring structured war-room operations, continuous constituency analytics, media strategy, and statutory governance.
+
+## Published Advisory Articles (https://tiyaso.com/blog)
+
+### CSR-1, 12A, and 80G Readiness Checklist for Indian Nonprofits in 2026 (https://tiyaso.com/blog/csr-1-12a-80g-readiness-checklist)
+- Category: NGO Growth | Author: Ananya Verma | Updated: 2026-11-26
+
+A practical compliance roadmap covering DARPAN registration, audited utilization certificates, and DPR budgeting standards expected by corporate CSR boards.
+
+Securing institutional CSR funding in India requires far more than a compelling field story. Corporate CSR committees evaluate three pillars before approving grants: statutory hygiene, outcome measurability, and financial auditability.
+
+## 1. Mandatory Statutory Baseline for Corporate CSR Eligibility
+Ensure your Trust, Society, or Section 8 Company maintains valid Section 12A and 80G renewals under the Income Tax Act, an active NITI Aayog NGO DARPAN ID, and Form CSR-1 filed with the Ministry of Corporate Affairs (MCA). Missing renewals or mismatched PAN/entity names across portals are the single most common reason proposals are screened out early.
+
+### Documents Corporate Due-Diligence Teams Request First
+- Valid registration certificate (Trust Deed, Society Registration, or Section 8 Certificate of Incorporation)
+- Current 12A and 80G approval orders along with Form 10BD/10BE filing discipline
+- MCA Form CSR-1 acknowledgement and last 3 years of audited financial statements (where applicable)
+
+## 2. Structuring a Decision-Ready Detailed Project Report (DPR)
+A Detailed Project Report (DPR) should present unit economics clearly — cost per beneficiary, quarterly milestones, risk controls, local implementation staffing, and independent impact metrics aligned with Schedule VII priorities of the Companies Act, 2013.
+
+## 3. Governance, Utilization Certificates & Grant Continuity
+Maintain quarterly board minutes, clean project-wise accounting ledgers, and timely Utilization Certificates (UCs) certified by a Chartered Accountant. At TiyaSo Advisory Consultation, our NGO Growth desk walks trustees through end-to-end documentation, CSR proposal writing, and government grant alignment.
+
+- **Q: Is Form CSR-1 mandatory before receiving corporate CSR funds in India?** Yes. Implementing agencies (Registered Trusts, Societies, or Section 8 Companies) must file Form CSR-1 on the MCA portal to obtain a unique CSR registration number before undertaking CSR-funded projects for Indian corporates.
+- **Q: What is the difference between 12A/80G registration and DPR preparation?** 12A and 80G establish tax-exemption and donor-deduction eligibility, whereas a Detailed Project Report (DPR) is the operational and financial blueprint corporate CSR boards use to evaluate project budgets, beneficiary outcomes, and monitoring milestones.
+
+### How to Plan a High-Trust Montessori Play School Campus in 90 Days (https://tiyaso.com/blog/plan-montessori-play-school-90-days)
+- Category: Play School Setup | Author: Rajeshwari Kulkarni | Updated: 2026-11-26
+
+From catchment feasibility and child-safe furniture spacing to Montessori kit curation and pre-launch parent outreach that fills your inaugural batch.
+
+Opening a successful preschool in India begins well before interior carpentry starts. Catchment mapping — analyzing young-family household density within a 2.5 km radius, competing fee bands, and safe drop-off accessibility — determines long-term occupancy and payback speed.
+
+## Phase-by-Phase 90-Day Play School Execution Roadmap
+
+### Weeks 1–3: Feasibility, Brand Architecture & Safety Zoning
+Complete a local market feasibility study, unit-economics project report, independent brand or preschool franchise evaluation, space zoning (classrooms, play zone, reception, infirmary), and CCTV/fire-safety layout planning.
+
+### Weeks 4–7: Child-Safe Interiors & Montessori Learning Kits
+Execute non-toxic, rounded-edge classroom interiors, anti-skid flooring, Montessori sensory/practical-life material procurement, and NEP-aligned Nursery, LKG, and UKG curriculum and worksheet kits.
+
+### Weeks 8–10: Faculty Training & School ERP Configuration
+Recruit early-childhood educators, run hands-on Montessori pedagogy and child-safety workshops, and configure School ERP software for fee billing, attendance, and parent communication.
+
+### Weeks 11–13: Local Admission Marketing & Open House Launch
+Optimize your Google Business Profile, launch hyper-local parent outreach campaigns, train the admission counseling desk, and host weekend campus orientation events.
+
+## Independent Preschool vs. Preschool Franchise
+Founders with strong local visibility often prefer launching an independent preschool brand to avoid ongoing royalties, while first-time investors may compare structured franchise models. TiyaSo Advisory provides turnkey project oversight so founders launch on schedule with full operational readiness.
+
+- **Q: How much area is generally recommended to start a Montessori play school in India?** Most neighborhood play schools start effectively in 1,500 to 3,500 sq. ft. of well-ventilated ground-floor or low-rise space with dedicated indoor activity zones, child-safe washrooms, and safe parent pickup access, subject to local municipal and state norms.
+- **Q: Can TiyaSo Advisory help launch an independent preschool without paying franchise royalties?** Yes. Our Play School Setup vertical delivers complete brand identity, Montessori curriculum, classroom interior design, teacher training, and admission marketing so you own 100% of your preschool brand.
+
+### Converting a Profitable Single-Unit MSME Into a Scalable Franchise Model (https://tiyaso.com/blog/converting-msme-into-franchise-model)
+- Category: Business Growth | Author: Vikramaditya Mehta | Updated: 2026-11-26
+
+Unit-economics validation, SOP codification, brand governance, and CRM automation required before onboarding your first five franchise partners.
+
+Many profitable Indian businesses attempt franchising prematurely — before documenting repeatable operating procedures or verifying realistic franchisee payback periods. Sustainable franchise networks are engineered on standardized unit economics rather than ad-hoc expansion.
+
+## Four Foundations Required Before Onboarding Franchise Partners
+
+### 1. Verified Unit Economics & Bankable Financial Model
+Demonstrate consistent store-level contribution margins and a realistic payback horizon backed by at least 12 months of audited financial records and clear capital-expenditure budgets.
+
+### 2. Operations Manual, SOPs & Training Architecture
+Codify vendor sourcing, staff hiring criteria, quality audits, inventory controls, and daily service workflows so a new partner can replicate quality without founder dependency.
+
+### 3. Corporate Structuring, Statutory Registrations & Brand Protection
+Ensure clean Company or LLP incorporation, MSME/Udyam and GST compliance, trademark registration, and transparent franchise disclosure and royalty frameworks.
+
+### 4. Centralized Digital Marketing & CRM Lead Engine
+Equip every outlet with unified brand positioning, local Google Business Profile governance, SEO, and CRM pipeline tracking so franchisees receive measurable customer acquisition support.
+
+## Preparing Your Expansion Roadmap
+Our Business Growth vertical prepares investor-grade business plans, franchise manuals, pitch decks, and multi-city expansion roadmaps tailored to Indian tier-1 and tier-2 markets.
+
+- **Q: When is a single-unit MSME ready to franchise in India?** A business is typically ready when it has a proven profitable flagship unit, documented Standard Operating Procedures (SOPs), protected brand identity, and clear unit economics showing viable ROI for franchise partners.
+- **Q: Does TiyaSo Advisory also assist with project reports and business registrations?** Yes. Alongside franchise model development, our Business Growth desk handles Company/LLP registration, MSME/Udyam, GST, Startup India registration, bankable project reports, and CRM setup.
+
+### Data-Disciplined Booth Management & Statutory Compliance in Modern Campaigns (https://tiyaso.com/blog/booth-management-statutory-compliance)
+- Category: Election Campaign | Author: Siddharth Rao | Updated: 2026-11-26
+
+How structured pre-election surveys, constituency development reports, and transparent war-room coordination strengthen civic outreach within electoral norms.
+
+Effective civic campaigns rely on listening systematically to voters across every ward and polling booth rather than relying on informal assumptions. Research-backed communication connects candidate vision directly to local development realities.
+
+## Constituency Research & Evidence-Based Manifesto Design
+Structured pre-election surveys and demographic reviews identify hyper-local civic priorities — drinking water access, road connectivity, local schooling, sanitation, and primary healthcare — enabling credible, verifiable constituency development reports and manifestos.
+
+## Synchronized Booth Architecture & War Room Discipline
+Modern campaign coordination pairs grassroots booth-level volunteer rosters with centralized feedback desks, scheduled town-hall calendars, and bilingual creative communication across digital and print channels.
+
+## Statutory Compliance & Model Code of Conduct Governance
+Equally critical is institutional compliance: every digital advertisement, public rally schedule, volunteer communication workflow, and voter outreach initiative must operate strictly under applicable Indian election laws, Election Commission guidelines, the Model Code of Conduct (MCC), statutory advertising permissions, and personal data privacy obligations. TiyaSo Advisory embeds compliance review into every campaign consulting engagement.
+
+- **Q: What does booth-level campaign management include?** Booth-level management structures ward and polling-station priority mapping, volunteer training and shift scheduling, voter grievance feedback tracking, and compliant local outreach coordination.
+- **Q: Are TiyaSo Advisory’s election consulting services aligned with election laws?** Yes. All election campaign strategy, branding, and digital outreach services strictly operate within applicable Indian electoral laws, the Model Code of Conduct, advertising rules, data privacy norms, and required permissions.

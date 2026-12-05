@@ -6,6 +6,7 @@ import {defineConfig, loadEnv, type Plugin} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 import {generateRobotsTxt, ROBOTS_CONFIG} from './robots.config';
 import {generateSitemapXml} from './sitemap.config';
+import {buildLlmsFullTxt, buildLlmsTxt} from './src/utils/serverSeo';
 
 function robotsTxtPlugin(configuredSiteUrl?: string): Plugin {
   const resolveOriginFromRequest = (req: {headers?: Record<string, string | string[] | undefined>}): string | undefined => {
@@ -137,6 +138,25 @@ function sitemapXmlPlugin(configuredSiteUrl?: string): Plugin {
   };
 }
 
+function llmsTxtPlugin(configuredSiteUrl?: string): Plugin {
+  return {
+    name: 'llms-txt-generator',
+    apply: 'build',
+    closeBundle(error?: Error): void {
+      if (error) return;
+      const distDir = path.resolve(__dirname, 'dist');
+      if (fs.existsSync(distDir)) {
+        fs.writeFileSync(path.join(distDir, 'llms.txt'), buildLlmsTxt(configuredSiteUrl), 'utf-8');
+        fs.writeFileSync(
+          path.join(distDir, 'llms-full.txt'),
+          buildLlmsFullTxt(configuredSiteUrl),
+          'utf-8'
+        );
+      }
+    },
+  };
+}
+
 function criticalCssPreloadPlugin(): Plugin {
   return {
     name: 'critical-css-preload',
@@ -227,6 +247,7 @@ export default defineConfig(({mode}) => {
             /^\/api\//,
             /^\/robots\.txt$/,
             /^\/sitemap\.xml$/,
+            /^\/llms(?:-full)?\.txt$/,
           ],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           cleanupOutdatedCaches: true,
@@ -287,6 +308,7 @@ export default defineConfig(({mode}) => {
       }),
       robotsTxtPlugin(configuredSiteUrl),
       sitemapXmlPlugin(configuredSiteUrl),
+      llmsTxtPlugin(configuredSiteUrl),
       criticalCssPreloadPlugin(),
       gtmNoScriptPlugin(configuredGtmId),
       // Copies src/assets into dist/ so root-relative URLs like

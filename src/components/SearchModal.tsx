@@ -220,7 +220,7 @@ export function SearchModal() {
                 logSearchTerm(query, results, 'submit');
               }
             }}
-            placeholder="Search 189+ consulting services, articles..."
+            placeholder="Search 270+ consulting services, articles..."
             className="flex-1 min-w-0 h-10 bg-transparent text-base text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
           />
           <button

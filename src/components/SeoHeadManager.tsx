@@ -45,6 +45,19 @@ function upsertLink(rel: string, href: string): void {
   link.setAttribute('href', href);
 }
 
+function upsertAlternateHreflang(hreflang: string, href: string): void {
+  let link = document.head.querySelector<HTMLLinkElement>(
+    `link[rel="alternate"][hreflang="${hreflang}"]`
+  );
+  if (!link) {
+    link = document.createElement('link');
+    link.setAttribute('rel', 'alternate');
+    link.setAttribute('hreflang', hreflang);
+    document.head.appendChild(link);
+  }
+  link.setAttribute('href', href);
+}
+
 /**
  * Centralized SEO, Open Graph, Twitter Card, Canonical, Robots, and Schema.org @graph
  * head manager for all routes (static pages, 4 vertical landing pages, blog articles,
@@ -89,6 +102,8 @@ export function SeoHeadManager() {
     upsertMeta('meta[name="keywords"]', 'name', 'keywords', meta.keywords);
 
     upsertLink('canonical', meta.canonicalUrl);
+    upsertAlternateHreflang('en-IN', meta.canonicalUrl);
+    upsertAlternateHreflang('x-default', meta.canonicalUrl);
 
     // Open Graph metadata
     upsertMeta('meta[property="og:type"]', 'property', 'og:type', meta.ogType);
@@ -108,6 +123,7 @@ export function SeoHeadManager() {
     );
     upsertMeta('meta[property="og:url"]', 'property', 'og:url', meta.canonicalUrl);
     upsertMeta('meta[property="og:image"]', 'property', 'og:image', meta.ogImage);
+    upsertMeta('meta[property="og:image:alt"]', 'property', 'og:image:alt', meta.title);
 
     // Article-specific Open Graph tags when on /blog/:slug
     upsertMeta(
@@ -144,6 +160,7 @@ export function SeoHeadManager() {
       meta.description
     );
     upsertMeta('meta[name="twitter:image"]', 'name', 'twitter:image', meta.ogImage);
+    upsertMeta('meta[name="twitter:image:alt"]', 'name', 'twitter:image:alt', meta.title);
 
     // Unified Schema.org @graph JSON-LD (removes duplicate static fallback script if present)
     const staticFallback = document.getElementById('tiyaso-static-schema');

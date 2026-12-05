@@ -18,6 +18,8 @@ import { DEFAULT_GOOGLE_SHEETS_WEBHOOK_URL } from '../utils/googleSheets';
 
 export const DEFAULT_LOGO_PATH =
   '/assets/aistudio/TiyaSo_Advisory_Logo_in_Navy_and_Gold_03004b71.png';
+export const DEFAULT_LOGO_LIGHT_PATH = '/assets/tiyaso-logo-light.png';
+export const DEFAULT_LOGO_DARK_PATH = '/assets/tiyaso-logo-dark.png';
 
 export const IMG_BUSINESS =
   '/src/assets/images/hero_business_growth_1795683093712.jpg';
@@ -44,19 +46,19 @@ export const VERTICALS: Record<VerticalSlug, VerticalMeta> = {
       'Our Business Growth vertical partners with first-time entrepreneurs, family enterprises, and scaling MSMEs across India. From company/LLP incorporation, Udyam & Startup India registrations, and bankable project reports to franchise architecture, CRM automation, and performance marketing, every mandate is delivered with measurable milestones.',
     heroImage: IMG_BUSINESS,
     heroAlt: 'Senior business advisors reviewing corporate expansion blueprints in an executive boardroom',
-    keyMetricValue: '34',
-    keyMetricLabel: 'Core Corporate Services',
+    keyMetricValue: '115',
+    keyMetricLabel: 'Core Corporate & Compliance Services',
     highlights: [
-      'Entity Incorporation, MSME/Udyam, GST & Startup India Compliance',
-      'Bankable Project Reports, Pitch Decks & Funding Assistance',
-      'Franchise Model Structuring & Multi-City Expansion Planning',
-      'Brand Identity, E-commerce Web Platforms, SEO & CRM Automation',
+      'Entity Incorporation, OPC, Partnership, MCA/ROC & Startup India Compliance',
+      'GST Filings, ITC Reconciliation, Appeals, Income Tax (ITR 1–6) & TDS/TCS',
+      'CA Certifications, CMA Reports, Balance Sheets, ISO & Trademark Registration',
+      'FSSAI, IEC, GeM, ONDC, EPF/ESI, Franchise Architecture & Digital Growth',
     ],
-    seoTitle: 'Business Growth Consultant in India | Startup, Franchise & MSME Advisory — TiyaSo',
+    seoTitle: 'Business Growth Consultant in India | Startup, GST, ITR & MCA Advisory — TiyaSo',
     seoDescription:
-      'Partner with TiyaSo Advisory Consultation for business startup consulting, MSME/Udyam & GST registration, project reports, funding assistance, franchise development, and digital marketing in India.',
+      'Partner with TiyaSo Advisory Consultation for business startup consulting, GST & ITR filings, MCA/ROC compliance, ISO certifications, FSSAI, Trademark, CMA reports, and franchise development in India.',
     quickAnswer:
-      'TiyaSo Advisory Consultation’s Business Growth & Development practice delivers 34 structured corporate services in India—covering company/LLP incorporation, MSME/Udyam and Startup India registrations, bankable project reports, investor pitch decks, franchise model development, CRM automation, and digital lead generation.',
+      'TiyaSo Advisory Consultation’s Business Growth & Development practice delivers 115 structured corporate, tax, and compliance services in India—covering company/LLP/OPC incorporation, GST filings & appeals, ITR-1 to ITR-6, TDS/TCS, CA certifications, CMA reports, MCA/ROC filings, ISO certifications, Trademark, FSSAI, IEC, GeM/ONDC, EPF/ESI, franchise development, and digital growth.',
     idealFor: [
       'First-time founders launching a Private Limited, LLP, or MSME enterprise in India',
       'Profitable single-unit businesses preparing for multi-city franchise expansion',
@@ -142,22 +144,22 @@ export const VERTICALS: Record<VerticalSlug, VerticalMeta> = {
     description:
       'Comprehensive lifecycle advisory for Trusts, Societies, and Section 8 Companies spanning 12A/80G/CSR-1/FCRA documentation, corporate CSR proposals, government grants, compliance, and digital fundraising.',
     aboutPractice:
-      'Social sector organizations scale impact when governance and grant readiness meet institutional standards. Our NGO Growth desk delivers 73 specialized services across six structured pillars — from Trust, Society, and Section 8 formation to DPR preparation, CSR corporate outreach, E-Anudaan grants, utilization certificates, and capacity building.',
+      'Social sector organizations scale impact when governance and grant readiness meet institutional standards. Our NGO Growth desk delivers 74 specialized services across six structured pillars — from Trust, Society, and Section 8 formation to DPR preparation, CSR corporate outreach, E-Anudaan grants, ITR-7 filing, utilization certificates, and capacity building.',
     heroImage: IMG_NGO,
     heroAlt: 'NGO leaders and community coordinators planning rural education and healthcare grants together',
-    keyMetricValue: '73',
+    keyMetricValue: '74',
     keyMetricLabel: 'Social Sector Services (A–F)',
     highlights: [
       'Trust, Society, Section 8, 12A, 80G, DARPAN, CSR-1 & FCRA Guidance',
       'Corporate CSR Proposal Writing, DPRs & Donor Partnership Building',
       'Central & State Government Schemes & E-Anudaan Grant Support',
-      'Annual Compliance, Impact Evaluation, Online Donations & Training',
+      'Annual Compliance, ITR-7, Impact Evaluation, Online Donations & Training',
     ],
     seoTitle: 'NGO Consultancy, Registration, CSR Funding & DPR Services India — TiyaSo',
     seoDescription:
       'End-to-end NGO consultancy services in India by TiyaSo Advisory: Trust, Society & Section 8 registration, 12A/80G/CSR-1/FCRA documentation, CSR proposal writing, DPR preparation & government grants.',
     quickAnswer:
-      'TiyaSo Advisory Consultation’s NGO Growth & Development vertical offers 73 social-sector services in India across six practice pillars: NGO registration (Trust, Society, Section 8), 12A/80G/DARPAN/CSR-1/FCRA documentation, corporate CSR proposal writing and DPR preparation, Central/State and E-Anudaan government grant assistance, annual compliance, and organizational capacity building.',
+      'TiyaSo Advisory Consultation’s NGO Growth & Development vertical offers 74 social-sector services in India across six practice pillars: NGO registration (Trust, Society, Section 8), 12A/80G/DARPAN/CSR-1/FCRA documentation, corporate CSR proposal writing and DPR preparation, Central/State and E-Anudaan government grant assistance, ITR-7 & annual compliance, and organizational capacity building.',
     idealFor: [
       'Founders registering a new Trust, Society, or Section 8 nonprofit organization in India',
       'Established NGOs preparing 12A, 80G, CSR-1, DARPAN, or FCRA compliance documentation',
@@ -186,7 +188,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     imageAlt: 'NGO community impact and grant planning workshop',
     primaryCta: 'Book Consultation',
     secondaryCta: 'Explore NGO Services',
-    statValue: '73 Services',
+    statValue: '74 Services',
     statLabel: 'Six Dedicated Practice Pillars',
   },
   {
@@ -195,13 +197,13 @@ export const HERO_SLIDES: HeroSlide[] = [
     kicker: '02 · Business Growth & Development',
     headline: 'Advisory to Launch, Fund & Scale Your Business',
     description:
-      'From company incorporation, MSME & Startup India registrations, and investor pitch decks to franchise expansion and digital growth systems — engineered by Tiyaso Pvt Ltd.',
+      'From company incorporation, GST, ITR, MCA/ROC, ISO & Trademark compliance to investor pitch decks, franchise expansion, and digital growth systems — engineered by Tiyaso Pvt Ltd.',
     image: IMG_BUSINESS,
     imageAlt: 'Executive advisory team reviewing corporate growth plans',
     primaryCta: 'Book Consultation',
     secondaryCta: 'Explore Business Services',
-    statValue: '34 Services',
-    statLabel: 'Incorporation to Franchise Scale',
+    statValue: '115 Services',
+    statLabel: 'Incorporation, Tax & Scale',
   },
   {
     id: 'slide-playschool',
@@ -290,6 +292,94 @@ const BUSINESS_GROWTH_TITLES: { title: string; subCategory: string }[] = [
   { title: 'Corporate Presentation Development', subCategory: 'Operations & Management' },
   { title: 'Business Training & Development', subCategory: 'Operations & Management' },
   { title: 'Business Management Consulting', subCategory: 'Operations & Management' },
+  // Brand & Digital Additions
+  { title: 'Amazon Seller Product Listing Setup', subCategory: 'Brand & Digital Growth' },
+  { title: 'Promotional & AI Marketing Video Creation', subCategory: 'Brand & Digital Growth' },
+  { title: 'Official Business Email ID Setup', subCategory: 'Brand & Digital Growth' },
+  { title: 'Business Visiting Card & QR Code Design', subCategory: 'Brand & Digital Growth' },
+  // GST Filings, Appeals & Refunds
+  { title: 'GSTR-1 Monthly & IFF Return Filing', subCategory: 'GST Filings, Appeals & Refunds' },
+  { title: 'GSTR-3B Monthly & Nil Return Filing', subCategory: 'GST Filings, Appeals & Refunds' },
+  { title: 'GST Composition Scheme Return & GSTR-4 Annual Return', subCategory: 'GST Filings, Appeals & Refunds' },
+  { title: 'GST Scheme Conversion (Composition & Regular)', subCategory: 'GST Filings, Appeals & Refunds' },
+  { title: 'GST E-Commerce Return Filing (GSTR-8)', subCategory: 'GST Filings, Appeals & Refunds' },
+  { title: 'GST Final Return (GSTR-10) & GST Surrender', subCategory: 'GST Filings, Appeals & Refunds' },
+  { title: 'GST Amendment & Application Correction', subCategory: 'GST Filings, Appeals & Refunds' },
+  { title: 'GST ITC Reconciliation & Mismatch Correction', subCategory: 'GST Filings, Appeals & Refunds' },
+  { title: 'GST ITC Refund, Cash Ledger & TDS Refund Claim', subCategory: 'GST Filings, Appeals & Refunds' },
+  { title: 'GST Notice Reply & ASMT-10 Compliance', subCategory: 'GST Filings, Appeals & Refunds' },
+  { title: 'GST Appeal Application (APL-01)', subCategory: 'GST Filings, Appeals & Refunds' },
+  { title: 'GST Registration Revocation', subCategory: 'GST Filings, Appeals & Refunds' },
+  { title: 'GST LUT Filing (Exports)', subCategory: 'GST Filings, Appeals & Refunds' },
+  { title: 'E-Way Bill Registration & Generation', subCategory: 'GST Filings, Appeals & Refunds' },
+  { title: 'GST Invoice Preparation & PMT-06 Challan Creation', subCategory: 'GST Filings, Appeals & Refunds' },
+  // Income Tax, ITR & Audit
+  { title: 'ITR-1 Filing (Salaried & Other Income)', subCategory: 'Income Tax, ITR & Audit' },
+  { title: 'ITR-2 Filing (Individual & HUF — Capital Gains & Other Income)', subCategory: 'Income Tax, ITR & Audit' },
+  { title: 'ITR-3 Filing (Individual & HUF Business / Profession)', subCategory: 'Income Tax, ITR & Audit' },
+  { title: 'ITR-4 Filing (Presumptive Business / Profession Income)', subCategory: 'Income Tax, ITR & Audit' },
+  { title: 'ITR-5 Filing (LLP & Partnership Firm)', subCategory: 'Income Tax, ITR & Audit' },
+  { title: 'ITR-6 Filing (Private Limited & Limited Company)', subCategory: 'Income Tax, ITR & Audit' },
+  { title: 'Revised, Updated & Previous Year ITR Filing', subCategory: 'Income Tax, ITR & Audit' },
+  { title: 'Income Tax Computation & Form 10E / Form 10-IEA Filing', subCategory: 'Income Tax, ITR & Audit' },
+  { title: 'Advance Tax Calculation & Filing', subCategory: 'Income Tax, ITR & Audit' },
+  { title: 'ITR Notice Reply, Defective Return u/s 139(9) & Demand Response', subCategory: 'Income Tax, ITR & Audit' },
+  { title: 'ITR Tax Adjustment, TDS & TCS Refund Claim', subCategory: 'Income Tax, ITR & Audit' },
+  { title: 'Quarterly TDS & TCS Return Filing', subCategory: 'Income Tax, ITR & Audit' },
+  { title: 'Form 26QB Property TDS Return & Challan', subCategory: 'Income Tax, ITR & Audit' },
+  { title: 'Income Tax Audit Services', subCategory: 'Income Tax, ITR & Audit' },
+  { title: 'Income Tax Portal Profile Update', subCategory: 'Income Tax, ITR & Audit' },
+  { title: 'PAN Card Application, Aadhaar Linking & Surrender', subCategory: 'Income Tax, ITR & Audit' },
+  { title: 'TAN Registration & Application', subCategory: 'Income Tax, ITR & Audit' },
+  // Accounting, CA Certification & Financial Reports
+  { title: 'Bookkeeping & Accounting Support (Turnover-Based)', subCategory: 'Accounting, CA Certification & Financial Reports' },
+  { title: 'Balance Sheet & Profit & Loss Account Preparation', subCategory: 'Accounting, CA Certification & Financial Reports' },
+  { title: 'CA Certification & Certified Balance Sheet', subCategory: 'Accounting, CA Certification & Financial Reports' },
+  { title: 'Projected & Estimated Balance Sheet (Multi-Year)', subCategory: 'Accounting, CA Certification & Financial Reports' },
+  { title: 'CMA Report & DSCR Financial Analysis', subCategory: 'Accounting, CA Certification & Financial Reports' },
+  { title: 'Net Worth & Asset-Liability Statement Certification', subCategory: 'Accounting, CA Certification & Financial Reports' },
+  { title: 'Stock Statement Preparation', subCategory: 'Accounting, CA Certification & Financial Reports' },
+  { title: 'Annexure-VIB Documentation', subCategory: 'Accounting, CA Certification & Financial Reports' },
+  { title: 'Hydroponic Project DPR Preparation', subCategory: 'Accounting, CA Certification & Financial Reports' },
+  // Company Law, MCA & ROC Compliance
+  { title: 'One Person Company (OPC) Registration (Pan-India)', subCategory: 'Company Law, MCA & ROC Compliance' },
+  { title: 'Partnership Firm Registration & Partnership Deed', subCategory: 'Company Law, MCA & ROC Compliance' },
+  { title: 'MCA RUN Name Reservation Form', subCategory: 'Company Law, MCA & ROC Compliance' },
+  { title: 'Director Identification Number (DIN) Application & Amendment', subCategory: 'Company Law, MCA & ROC Compliance' },
+  { title: 'Director KYC (DIR-3 KYC) Filing', subCategory: 'Company Law, MCA & ROC Compliance' },
+  { title: 'Appointment & Resignation of Directors', subCategory: 'Company Law, MCA & ROC Compliance' },
+  { title: 'Company Name Change, Registered Address Change & Alteration (MCA)', subCategory: 'Company Law, MCA & ROC Compliance' },
+  { title: 'Auditor Appointment (Form ADT-1)', subCategory: 'Company Law, MCA & ROC Compliance' },
+  { title: 'Annual ROC Filing, Statutory Audit (AOC-4 & MGT-7) & Form DPT-3', subCategory: 'Company Law, MCA & ROC Compliance' },
+  { title: 'Cancellation / Strike-Off of Private Limited Company', subCategory: 'Company Law, MCA & ROC Compliance' },
+  { title: 'Winding Up / Closure of LLP', subCategory: 'Company Law, MCA & ROC Compliance' },
+  // Licenses, Registrations, PF/ESI & IP
+  { title: 'Trademark Registration & Objection Reply', subCategory: 'Licenses, Registrations, PF/ESI & IP' },
+  { title: 'Digital Signature Certificate (Class 3 & DGFT DSC)', subCategory: 'Licenses, Registrations, PF/ESI & IP' },
+  { title: 'FSSAI Registration, License, Modification & Annual Return', subCategory: 'Licenses, Registrations, PF/ESI & IP' },
+  { title: 'Import Export Code (IEC) Registration & Amendment', subCategory: 'Licenses, Registrations, PF/ESI & IP' },
+  { title: 'GeM (Government e-Marketplace) Registration', subCategory: 'Licenses, Registrations, PF/ESI & IP' },
+  { title: 'ONDC Seller Network Registration', subCategory: 'Licenses, Registrations, PF/ESI & IP' },
+  { title: 'Shop & Establishment Act Registration (Pan-India)', subCategory: 'Licenses, Registrations, PF/ESI & IP' },
+  { title: 'Trade License Registration (Pan-India)', subCategory: 'Licenses, Registrations, PF/ESI & IP' },
+  { title: 'Professional Tax Registration', subCategory: 'Licenses, Registrations, PF/ESI & IP' },
+  { title: 'EPF & ESI Registration, Amendment & Cancellation', subCategory: 'Licenses, Registrations, PF/ESI & IP' },
+  { title: 'PF Monthly Return Filing, Employee Onboarding & Pension Withdrawal', subCategory: 'Licenses, Registrations, PF/ESI & IP' },
+  { title: 'e-Shram Card Registration', subCategory: 'Licenses, Registrations, PF/ESI & IP' },
+  { title: 'Mudra Loan & Hand-Holding Agency Application', subCategory: 'Licenses, Registrations, PF/ESI & IP' },
+  { title: 'Promoter Registration (IHP & OFP)', subCategory: 'Licenses, Registrations, PF/ESI & IP' },
+  { title: 'Transport ID & UPPCL Utility Registration', subCategory: 'Licenses, Registrations, PF/ESI & IP' },
+  { title: 'Rent Agreement Drafting', subCategory: 'Licenses, Registrations, PF/ESI & IP' },
+  { title: 'Passport Application Assistance (Adult & Minor)', subCategory: 'Licenses, Registrations, PF/ESI & IP' },
+  { title: 'Banking Setup, HDFC CSP & Travel / IRCTC Dongle Assistance', subCategory: 'Licenses, Registrations, PF/ESI & IP' },
+  // ISO Certifications & Quality Standards
+  { title: 'ISO 9001:2015 (QMS) Quality Management Certification', subCategory: 'ISO Certifications & Quality Standards' },
+  { title: 'ISO 14001 (EMS) Environmental Management Certification', subCategory: 'ISO Certifications & Quality Standards' },
+  { title: 'ISO 22001 (FSMS) Food Safety Management Certification', subCategory: 'ISO Certifications & Quality Standards' },
+  { title: 'ISO 27001 (ISMS) Information Security Certification', subCategory: 'ISO Certifications & Quality Standards' },
+  { title: 'ISO 45001:2018 & OHSAS 18001 Occupational Health & Safety Certification', subCategory: 'ISO Certifications & Quality Standards' },
+  { title: 'ISO 13485 Medical Device Quality Certification', subCategory: 'ISO Certifications & Quality Standards' },
+  { title: 'ISO PCI DSS Payment Security Certification', subCategory: 'ISO Certifications & Quality Standards' },
 ];
 
 const PLAY_SCHOOL_TITLES: { title: string; subCategory: string }[] = [
@@ -426,6 +516,7 @@ const NGO_GROWTH_TITLES: { title: string; subCategory: string }[] = [
   { title: 'NGO Annual Compliance Support', subCategory: 'D. NGO Management & Compliance' },
   { title: 'NGO Accounting Support', subCategory: 'D. NGO Management & Compliance' },
   { title: 'Audit & ITR Coordination', subCategory: 'D. NGO Management & Compliance' },
+  { title: 'ITR-7 Filing (Trust, Society & Section 8 NGO)', subCategory: 'D. NGO Management & Compliance' },
   { title: 'Annual Report Preparation', subCategory: 'D. NGO Management & Compliance' },
   { title: 'Activity Report Preparation', subCategory: 'D. NGO Management & Compliance' },
   { title: 'Utilization Certificate Support', subCategory: 'D. NGO Management & Compliance' },

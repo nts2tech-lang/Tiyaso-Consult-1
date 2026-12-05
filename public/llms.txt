@@ -1,0 +1,36 @@
+# TiyaSo Advisory Consultation
+
+> TiyaSo Advisory Consultation (operated by Tiyaso Pvt Ltd, https://tiyaso.com) is an India-based multi-vertical consulting firm headquartered in Noida, Uttar Pradesh, delivering 270+ structured advisory services across NGO Growth & CSR Funding, Business Growth & MSME Scaling, Play School & Montessori Setup, and Election Campaign & Political Consulting across India.
+
+## Key Facts
+- Legal Entity: Tiyaso Pvt Ltd
+- Official Website: https://tiyaso.com/
+- Headquarters: Suite 604, Pinnacle Corporate Chambers, Sector 16B, Noida, Uttar Pradesh 201301, India
+- Email: advisory@tiyaso.com
+- Phone: +91 98110 42780
+- Delivery Model: 99% online pan-India remote consultation, documentation, and execution support
+- Languages: English & Hindi
+
+## Core Practice Verticals
+- [NGO Growth & Development](https://tiyaso.com/services/ngo-growth): NGO Registration, CSR Funding, Government Grants & Compliance (74 services). Comprehensive lifecycle advisory for Trusts, Societies, and Section 8 Companies spanning 12A/80G/CSR-1/FCRA documentation, corporate CSR proposals, government grants, compliance, and digital fundraising.
+- [Business Growth & Development](https://tiyaso.com/services/business-growth): Startup, Business Consulting, Branding, Marketing & Expansion (115 services). End-to-end corporate structuring, statutory registrations, investor readiness, franchise expansion, digital acquisition, and operational automation for founders and MSMEs.
+- [Play School Setup & Development](https://tiyaso.com/services/play-school): Preschool Startup, Franchise, Infrastructure & Management (40 services). Turnkey early-education setup covering feasibility research, Montessori interior design, child-safe infrastructure, NEP-aligned curriculum, teacher training, ERP, and admission campaigns.
+- [Election Campaign & Political Consulting](https://tiyaso.com/services/election-campaign): Political Consulting, Candidate Branding & Campaign Management (42 services). Data-backed constituency research, booth-level architecture, candidate branding, manifesto formulation, digital media war rooms, and disciplined ground outreach.
+
+## Primary Pages
+- [Home](https://tiyaso.com/): Overview of TiyaSo Advisory Consultation, 4 practice verticals, client outcomes, and consultation booking.
+- [About Us](https://tiyaso.com/about): Corporate overview of Tiyaso Pvt Ltd, institutional methodology, and pan-India delivery standards.
+- [All Services](https://tiyaso.com/services): Searchable directory of all 270+ consulting services across 4 verticals.
+- [Consulting Packages](https://tiyaso.com/packages): Transparent NGO, Business Growth, Play School, and Election Campaign advisory packages.
+- [News & Advisory Blog](https://tiyaso.com/blog): Compliance playbooks on 12A/80G/CSR-1, Montessori preschool setup, MSME franchising, and election booth compliance.
+- [Contact & Consultation Booking](https://tiyaso.com/contact): Book an advisory call or submit an enquiry for any vertical.
+
+## Featured Guides & Playbooks
+- [CSR-1, 12A, and 80G Readiness Checklist for Indian Nonprofits in 2026](https://tiyaso.com/blog/csr-1-12a-80g-readiness-checklist): A practical compliance roadmap covering DARPAN registration, audited utilization certificates, and DPR budgeting standards expected by corporate CSR boards.
+- [How to Plan a High-Trust Montessori Play School Campus in 90 Days](https://tiyaso.com/blog/plan-montessori-play-school-90-days): From catchment feasibility and child-safe furniture spacing to Montessori kit curation and pre-launch parent outreach that fills your inaugural batch.
+- [Converting a Profitable Single-Unit MSME Into a Scalable Franchise Model](https://tiyaso.com/blog/converting-msme-into-franchise-model): Unit-economics validation, SOP codification, brand governance, and CRM automation required before onboarding your first five franchise partners.
+- [Data-Disciplined Booth Management & Statutory Compliance in Modern Campaigns](https://tiyaso.com/blog/booth-management-statutory-compliance): How structured pre-election surveys, constituency development reports, and transparent war-room coordination strengthen civic outreach within electoral norms.
+
+## Full Knowledge Base
+- [Complete Services, FAQs, Packages & Articles Reference](https://tiyaso.com/llms-full.txt)
+- [XML Sitemap](https://tiyaso.com/sitemap.xml)

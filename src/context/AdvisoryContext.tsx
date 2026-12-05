@@ -464,11 +464,33 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
   const [bookingOpen, setBookingOpen] = useState(false);
   const [bookingPrefill, setBookingPrefill] = useState<BookingPrefill>({});
 
+  const mergeSeededServices = (stored: ServiceItem[]): ServiceItem[] => {
+    const byId = new Map<string, ServiceItem>();
+    const existingKeys = new Set<string>();
+    const normalizeKey = (vertical: string, title: string) =>
+      `${vertical}::${title.trim().toLowerCase().replace(/\s+/g, ' ')}`;
+
+    for (const item of stored) {
+      byId.set(item.id, item);
+      existingKeys.add(normalizeKey(item.vertical, item.title));
+    }
+    for (const seed of INITIAL_SERVICES) {
+      const key = normalizeKey(seed.vertical, seed.title);
+      if (!byId.has(seed.id) && !existingKeys.has(key)) {
+        byId.set(seed.id, seed);
+        existingKeys.add(key);
+      }
+    }
+    return Array.from(byId.values()).sort((a, b) => a.number - b.number);
+  };
+
   const [services, setServices] = useState<ServiceItem[]>(() => {
     const cached = readSessionCache<ServiceItem[]>(
       ADVISORY_SESSION_CACHE_KEYS.services
     );
-    return cached ?? loadLocal(STORAGE_KEYS.services, INITIAL_SERVICES);
+    return mergeSeededServices(
+      cached ?? loadLocal(STORAGE_KEYS.services, INITIAL_SERVICES)
+    );
   });
   const [faqs, setFaqs] = useState<FaqItem[]>(() => {
     const cached = readSessionCache<FaqItem[]>(ADVISORY_SESSION_CACHE_KEYS.faqs);
@@ -830,8 +852,9 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
             ADVISORY_SESSION_CACHE_KEYS.services
           );
           if (cached) {
+            const mergedCached = mergeSeededServices(cached);
             if (isMountedRef.current) {
-              setServices(cached);
+              setServices(mergedCached);
               setServicesLoading(false);
             }
             return;
@@ -844,14 +867,12 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           );
           const svcSnap = await getDocs(svcQuery);
           if (!isMountedRef.current) return;
-          let resolvedServices = publicDataRef.current.services;
+          let resolvedServices = mergeSeededServices(publicDataRef.current.services);
           if (!svcSnap.empty) {
             const remote = svcSnap.docs.map((d) => d.data() as ServiceItem);
             const byId = new Map(resolvedServices.map((s) => [s.id, s]));
             remote.forEach((r) => byId.set(r.id, r));
-            resolvedServices = Array.from(byId.values()).sort(
-              (a, b) => a.number - b.number
-            );
+            resolvedServices = mergeSeededServices(Array.from(byId.values()));
             setServices(resolvedServices);
           }
           writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.services, resolvedServices);

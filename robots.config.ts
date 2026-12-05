@@ -45,15 +45,26 @@ export const ROBOTS_CONFIG: RobotsConfig = {
     '/api/internal/',
   ],
   aiSearchUserAgents: [
+    'Googlebot',
+    'Bingbot',
     'OAI-SearchBot',
     'ChatGPT-User',
+    'GPTBot',
     'PerplexityBot',
+    'ClaudeBot',
+    'Claude-SearchBot',
+    'Anthropic-AI',
     'Google-Extended',
+    'Applebot-Extended',
+    'DuckAssistBot',
   ],
 };
 
 function normalizeSiteUrl(rawUrl?: string, fallback = ROBOTS_CONFIG.defaultSiteUrl): string {
   const candidate = (rawUrl || '').trim().replace(/\/+$/, '');
+  if (/^https?:\/\/(?:www\.)?tiyaso\.com$/i.test(candidate)) {
+    return 'https://tiyaso.com';
+  }
   if (candidate && /^https?:\/\/[^/\s]+/i.test(candidate)) {
     return candidate;
   }
@@ -114,14 +125,14 @@ export function generateRobotsTxt(
   const lines: string[] = [
     `# robots.txt for ${config.siteName}`,
     '# Generated from robots.config.ts',
-    '# Allows indexing of all public consulting pages and blog guides,',
+    '# Allows indexing of all public consulting pages, blog guides, and /llms.txt,',
     '# while excluding private admin routes and internal test paths.',
     '',
   ];
 
   groups.forEach((group, idx) => {
     if (idx === 1 && config.aiSearchUserAgents.length > 0) {
-      lines.push('# Explicit allow for major AI search & citation crawlers on public content');
+      lines.push('# Explicit allow for search engines & AI answer/citation crawlers on public content');
     }
     lines.push(`User-agent: ${group.userAgent}`);
     for (const allowPath of dedupeRules(group.allow)) {
@@ -137,6 +148,8 @@ export function generateRobotsTxt(
   });
 
   lines.push(`Sitemap: ${sitemapUrl}`);
+  lines.push(`# AI Knowledge Index (llmstxt.org): ${baseUrl}/llms.txt`);
+  lines.push(`# Full AI Reference: ${baseUrl}/llms-full.txt`);
   lines.push('');
 
   return lines.join('\n');
