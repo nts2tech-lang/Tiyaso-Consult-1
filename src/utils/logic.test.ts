@@ -3111,5 +3111,31 @@ test('Brand logo resolves transparent Navy/Gold on light surfaces, White/Yellow 
   }
 });
 
+test('Google tag GTM-WCS76FXV is placed immediately after <head> exactly once across all pages', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { DEFAULT_GTM_CONTAINER_ID, isValidGtmContainerId } = await import('./analytics');
+  const { renderSeoHtmlDocument } = await import('./serverSeo');
+
+  assert.equal(DEFAULT_GTM_CONTAINER_ID, 'GTM-WCS76FXV');
+  assert.equal(isValidGtmContainerId(DEFAULT_GTM_CONTAINER_ID), true);
+
+  const templateHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf-8');
+
+  // Verify the Google tag appears immediately after <head>
+  assert.match(
+    templateHtml,
+    /<head>\s*<script async src="https:\/\/www\.googletagmanager\.com\/gtm\.js\?id=GTM-WCS76FXV"><\/script>\s*<script>\s*window\.dataLayer = window\.dataLayer \|\| \[\];\s*function gtag\(\)\{dataLayer\.push\(arguments\);\}\s*gtag\('js', new Date\(\)\);\s*<\/script>/
+  );
+
+  // Verify strictly one Google tag exists on index.html and every SSR route
+  for (const route of ['/', '/services/ngo-growth', '/contact', '/blog']) {
+    const rendered = renderSeoHtmlDocument(templateHtml, route);
+    const matches = rendered.html.match(/googletagmanager\.com\/(?:gtm|gtag)\.js/g) ?? [];
+    assert.equal(matches.length, 1, `Expected exactly 1 Google tag on ${route}, found ${matches.length}`);
+  }
+});
+
+
 
 

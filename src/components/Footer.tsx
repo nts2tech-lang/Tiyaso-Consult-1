@@ -40,9 +40,17 @@ export function Footer() {
             <p className="text-[13px] sm:text-sm text-slate-300 leading-relaxed max-w-sm">
               {siteConfig.footerTagline}
             </p>
-            <p className="text-xs text-[#E0A82E] font-medium">
-              {siteConfig.poweredBy}
-            </p>
+            <div className="space-y-1">
+              <p className="text-xs text-[#E0A82E] font-medium">
+                {siteConfig.poweredBy}
+              </p>
+              <p className="text-xs text-slate-400 tabular-nums">
+                CIN:{' '}
+                <span className="text-slate-200 font-medium tracking-wide">
+                  U70200DC2026PTC472567
+                </span>
+              </p>
+            </div>
             {socialLinks.length > 0 && (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-xs text-slate-400">
                 {socialLinks.map((social) => (

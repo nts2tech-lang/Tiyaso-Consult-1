@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
 import {
+  DEFAULT_GTM_CONTAINER_ID,
   type SearchAnalyticsParams,
   type SearchResultSelectParams,
   ensureGtmScriptLoaded,
@@ -64,7 +65,8 @@ export interface GtmProviderProps {
 export function GtmProvider({ gtmId: explicitGtmId, children }: GtmProviderProps) {
   const resolvedGtmId = useMemo(() => {
     const candidate = (
-      explicitGtmId ?? getExternalSeoEnvConfig().gtmContainerId
+      explicitGtmId ??
+      (getExternalSeoEnvConfig().gtmContainerId || DEFAULT_GTM_CONTAINER_ID)
     ).trim();
     return isValidGtmContainerId(candidate) ? candidate : '';
   }, [explicitGtmId]);

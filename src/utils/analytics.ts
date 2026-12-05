@@ -5,6 +5,8 @@
  * Never injects fabricated tokens or placeholder tracking scripts.
  */
 
+export const DEFAULT_GTM_CONTAINER_ID = 'GTM-WCS76FXV';
+
 const GTM_ID_PATTERN = /^GTM-[A-Z0-9]{4,12}$/i;
 const GA4_ID_PATTERN = /^G-[A-Z0-9]{6,14}$/i;
 const CLARITY_ID_PATTERN = /^[a-z0-9]{6,20}$/i;
@@ -56,7 +58,11 @@ export function ensureGtmScriptLoaded(gtmId: string): boolean {
   const w = window as unknown as { dataLayer?: Record<string, unknown>[] };
   w.dataLayer = w.dataLayer || [];
 
-  if (document.getElementById('tiyaso-gtm-loader')) {
+  if (
+    document.getElementById('tiyaso-gtm-loader') ||
+    document.querySelector('script[src*="googletagmanager.com/gtm.js"]') ||
+    document.querySelector('script[src*="googletagmanager.com/gtag/js"]')
+  ) {
     return true;
   }
 
@@ -256,30 +262,37 @@ export function initializeExternalSeoIntegrations(): void {
     upsertVerificationMeta('msvalidate.01', cfg.bingVerification);
   }
 
-  // Google Analytics 4 — only loads when a valid G-XXXXXXXXXX Measurement ID is configured
+  // Google Analytics 4 — reuse existing Google tag in <head> when present so we never add more than one Google tag per page
   if (cfg.ga4MeasurementId && GA4_ID_PATTERN.test(cfg.ga4MeasurementId)) {
-    const existing = document.getElementById('tiyaso-ga4-loader');
-    if (!existing) {
+    const hasExistingGoogleTag = Boolean(
+      document.getElementById('tiyaso-ga4-loader') ||
+        document.querySelector('script[src*="googletagmanager.com/gtm.js"]') ||
+        document.querySelector('script[src*="googletagmanager.com/gtag/js"]')
+    );
+    const w = window as unknown as {
+      dataLayer?: unknown[];
+      gtag?: (...args: unknown[]) => void;
+    };
+    w.dataLayer = w.dataLayer || [];
+    if (typeof w.gtag !== 'function') {
+      w.gtag = function gtag(...args: unknown[]) {
+        w.dataLayer?.push(args);
+      };
+    }
+
+    if (!hasExistingGoogleTag) {
       const loader = document.createElement('script');
       loader.id = 'tiyaso-ga4-loader';
       loader.async = true;
       loader.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(cfg.ga4MeasurementId)}`;
       document.head.appendChild(loader);
-
-      const w = window as unknown as {
-        dataLayer?: unknown[];
-        gtag?: (...args: unknown[]) => void;
-      };
-      w.dataLayer = w.dataLayer || [];
-      w.gtag = function gtag(...args: unknown[]) {
-        w.dataLayer?.push(args);
-      };
       w.gtag('js', new Date());
-      w.gtag('config', cfg.ga4MeasurementId, {
-        anonymize_ip: true,
-        send_page_view: false,
-      });
     }
+
+    w.gtag('config', cfg.ga4MeasurementId, {
+      anonymize_ip: true,
+      send_page_view: false,
+    });
   }
 
   // Microsoft Clarity — only loads when a valid project ID is configured
