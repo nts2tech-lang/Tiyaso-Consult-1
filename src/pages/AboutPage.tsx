@@ -1,10 +1,14 @@
-import { ArrowRight, Calendar, Globe2, Lock, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Calendar, Globe2, Lock, Quote, ShieldCheck } from 'lucide-react';
+import { Image } from '../components/Image';
 import { FadeInUp, getStaggerDelay } from '../components/MotionPrimitives';
 import { ResponsiveImage } from '../components/ResponsiveImage';
 import { useAdvisory } from '../context/AdvisoryContext';
 import { useLanguage } from '../context/LanguageContext';
 import { IMG_HQ, VERTICAL_LIST } from '../data/catalog';
 import type { RoutePath } from '../types/advisory';
+
+const DIRECTOR_PORTRAIT_PATH =
+  '/assets/aistudio/Yellow_and_Black_Simple_Professional_LinkedIn_Profile_Picture_70f207c9.png';
 
 export function AboutPage() {
   const { navigate, openBookingModal, siteConfig, services } = useAdvisory();
@@ -58,6 +62,113 @@ export function AboutPage() {
               height={896}
               className="w-full h-full object-cover min-h-[200px] sm:min-h-[280px]"
             />
+          </div>
+        </div>
+      </section>
+
+      {/* Director's Message */}
+      <section
+        aria-labelledby="director-message-heading"
+        className="bg-white dark:bg-[#0B1528] border-b border-slate-200 dark:border-slate-800 py-10 sm:py-16"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            {/* Director Portrait & Credentials */}
+            <FadeInUp className="lg:col-span-4">
+              <figure className="rounded-2xl overflow-hidden bg-slate-50 dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 shadow-sm max-w-sm mx-auto lg:max-w-none">
+                <div className="aspect-square w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
+                  <Image
+                    src={DIRECTOR_PORTRAIT_PATH}
+                    alt="Sudama (Ankit), Director of TiyaSo Advisory Consultation and Tiyaso Pvt Ltd"
+                    width={640}
+                    height={640}
+                    className="w-full h-full object-cover object-top"
+                  />
+                </div>
+                <figcaption className="p-4 sm:p-5 border-t border-slate-200 dark:border-slate-800 space-y-1">
+                  <div className="text-base sm:text-lg font-semibold text-[#0B2559] dark:text-white font-sans">
+                    Sudama (Ankit)
+                  </div>
+                  <div className="text-xs sm:text-[13px] font-semibold text-[#A37010] dark:text-[#E0A82E]">
+                    Director · Tiyaso Pvt Ltd
+                  </div>
+                  <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 pt-0.5 tabular-nums">
+                    CIN: U70200DC2026PTC472567
+                  </div>
+                </figcaption>
+              </figure>
+            </FadeInUp>
+
+            {/* Editorial Message Body */}
+            <FadeInUp delay={0.08} className="lg:col-span-8 space-y-5 sm:space-y-6">
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-[#A37010] dark:text-[#E0A82E]">
+                  Leadership Desk · Director&apos;s Message
+                </p>
+                <h2
+                  id="director-message-heading"
+                  className="text-2xl sm:text-3xl font-semibold text-[#0B2559] dark:text-white leading-snug"
+                >
+                  Building Institutions With Clarity, Compliance, and Purpose
+                </h2>
+              </div>
+
+              <blockquote className="relative pl-4 sm:pl-5 border-l-2 border-[#C8921F] text-[15px] sm:text-base font-medium text-[#0B2559] dark:text-slate-100 leading-relaxed">
+                <Quote
+                  className="w-4 h-4 text-[#C8921F] mb-1.5"
+                  aria-hidden="true"
+                />
+                “Every enduring enterprise, school, public movement, or social-impact
+                organization begins with a bold vision—yet lasting success depends on
+                disciplined execution, transparent compliance, and the right strategic
+                guidance at the right time.”
+              </blockquote>
+
+              <div className="space-y-4 text-[13.5px] sm:text-[15px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p>
+                  When we established <strong className="font-semibold text-slate-900 dark:text-white">TiyaSo Advisory Consultation</strong> under{' '}
+                  <strong className="font-semibold text-slate-900 dark:text-white">Tiyaso Pvt Ltd</strong>, our purpose was clear: to replace fragmented,
+                  uncertain consulting with one dependable institution that founders,
+                  educators, public leaders, and nonprofit trustees across India can trust.
+                  Whether an entrepreneur is registering a company and navigating GST, ITR,
+                  MCA, or ISO compliance, a founder is building a child-safe Montessori play
+                  school, a leadership team is planning a disciplined election campaign, or an
+                  NGO is preparing 12A, 80G, CSR-1, and grant proposals—every mandate receives
+                  our full professional ownership.
+                </p>
+                <p>
+                  We believe genuine advisory goes far beyond completing paperwork. It means
+                  listening deeply to ground realities, designing transparent financial and
+                  regulatory roadmaps, and standing with our clients from initial concept
+                  through sustainable growth and governance.
+                </p>
+                <p>
+                  On behalf of the entire Tiyaso Pvt Ltd family, I sincerely thank our
+                  clients, partners, and well-wishers for their continued trust. Together, we
+                  remain committed to empowering ambitious visions across India with
+                  integrity, precision, and measurable impact.
+                </p>
+              </div>
+
+              <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div className="text-base sm:text-lg font-semibold text-[#0B2559] dark:text-white">
+                    Sudama (Ankit)
+                  </div>
+                  <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                    Director, TiyaSo Advisory Consultation · Powered by Tiyaso Pvt Ltd
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openBookingModal()}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0B2559] hover:bg-[#123375] dark:bg-[#C8921F] dark:hover:bg-[#E0A82E] text-white dark:text-[#061229] font-semibold text-xs sm:text-sm transition-colors whitespace-nowrap shrink-0"
+                >
+                  <span>Connect With Our Advisory Desk</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+            </FadeInUp>
           </div>
         </div>
       </section>
