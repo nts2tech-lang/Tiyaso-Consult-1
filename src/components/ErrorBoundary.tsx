@@ -22,6 +22,31 @@ export class ErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error) {
+    const msg = error?.message || '';
+    const isStaleChunkOrDepMismatch =
+      /Cannot read properties of null \(reading 'use(?:Memo|State|Context|Ref|Effect|Callback|Reducer)'\)/i.test(
+        msg
+      ) ||
+      /Invalid hook call/i.test(msg) ||
+      /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk/i.test(
+        msg
+      );
+
+    if (isStaleChunkOrDepMismatch && typeof window !== 'undefined') {
+      try {
+        const key = 'tiyaso_chunk_reload_at';
+        const lastReload = Number(window.sessionStorage.getItem(key) || '0');
+        const now = Date.now();
+        if (!Number.isFinite(lastReload) || now - lastReload > 15_000) {
+          window.sessionStorage.setItem(key, String(now));
+          window.location.reload();
+          return;
+        }
+      } catch {
+        // Ignore sessionStorage restrictions and fall through to UI fallback
+      }
+    }
+
     console.error('TiyaSo ErrorBoundary caught:', error);
   }
 
