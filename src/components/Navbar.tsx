@@ -16,6 +16,8 @@ import { useLanguage } from '../context/LanguageContext';
 import { VERTICAL_LIST } from '../data/catalog';
 import type { RoutePath, VerticalSlug } from '../types/advisory';
 import type { LocalizedVerticalCopy, TranslationKey } from '../utils/i18n';
+import { useDialogA11y } from '../hooks/useDialogA11y';
+import { focusChildBySelector, resolveRovingIndex } from '../utils/a11y';
 import { preloadAdminDashboard } from '../utils/lazyChunks';
 import { BrandLogo } from './BrandLogo';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -65,6 +67,16 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [servicesMenuOpen, setServicesMenuOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const servicesTriggerRef = useRef<HTMLButtonElement>(null);
+  const servicesMenuRef = useRef<HTMLDivElement>(null);
+  const pendingServicesMenuFocusRef = useRef<number | null>(null);
+  const mobileDialogRef = useRef<HTMLDivElement>(null);
+
+  useDialogA11y({
+    isOpen: mobileOpen,
+    onClose: () => setMobileOpen(false),
+    containerRef: mobileDialogRef,
+  });
 
   useEffect(() => {
     const onOutsideClick = (e: MouseEvent) => {
@@ -75,13 +87,52 @@ export function Navbar() {
         setServicesMenuOpen(false);
       }
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && servicesMenuOpen) {
+        setServicesMenuOpen(false);
+        servicesTriggerRef.current?.focus();
+      }
+    };
     document.addEventListener('mousedown', onOutsideClick);
-    return () => document.removeEventListener('mousedown', onOutsideClick);
-  }, []);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onOutsideClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [servicesMenuOpen]);
 
   useEffect(() => {
     setMobileOpen(false);
   }, [route]);
+
+  useEffect(() => {
+    if (!servicesMenuOpen) return;
+    if (pendingServicesMenuFocusRef.current !== null) {
+      const idx = pendingServicesMenuFocusRef.current;
+      pendingServicesMenuFocusRef.current = null;
+      focusChildBySelector(servicesMenuRef.current, '[role="menuitem"]', idx);
+    }
+  }, [servicesMenuOpen]);
+
+  const handleServicesMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(
+      servicesMenuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []
+    );
+    if (items.length === 0) return;
+    const currentIndex = items.indexOf(document.activeElement as HTMLElement);
+    const { handled, nextIndex } = resolveRovingIndex({
+      key: e.key,
+      currentIndex,
+      count: items.length,
+      orientation: 'vertical',
+    });
+    if (handled) {
+      e.preventDefault();
+      focusChildBySelector(servicesMenuRef.current, '[role="menuitem"]', nextIndex);
+    } else if (e.key === 'Tab') {
+      setServicesMenuOpen(false);
+    }
+  };
 
   const handleNav = (to: RoutePath) => {
     setMobileOpen(false);
@@ -178,6 +229,7 @@ export function Navbar() {
           >
             <a
               href="/"
+              aria-current={route === '/' ? 'page' : undefined}
               onClick={(e) => {
                 e.preventDefault();
                 handleNav('/');
@@ -193,10 +245,28 @@ export function Navbar() {
 
             <div ref={dropdownRef} className="relative">
               <button
+                ref={servicesTriggerRef}
                 type="button"
                 aria-expanded={servicesMenuOpen}
-                aria-haspopup="true"
+                aria-haspopup="menu"
+                aria-controls="navbar-services-menu"
                 onClick={() => setServicesMenuOpen((prev) => !prev)}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    const targetIdx = e.key === 'ArrowUp' ? VERTICAL_LIST.length : 0;
+                    if (servicesMenuOpen) {
+                      focusChildBySelector(
+                        servicesMenuRef.current,
+                        '[role="menuitem"]',
+                        targetIdx
+                      );
+                    } else {
+                      pendingServicesMenuFocusRef.current = targetIdx;
+                      setServicesMenuOpen(true);
+                    }
+                  }
+                }}
                 className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 py-1 transition-colors border-b-2 ${
                   isServicesActive
                     ? 'text-[#0B2559] dark:text-[#E0A82E] border-[#C8921F]'
@@ -213,9 +283,18 @@ export function Navbar() {
               </button>
 
               {servicesMenuOpen && (
-                <div className="absolute left-0 top-full mt-3 w-80 bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-2 z-50">
+                <div
+                  id="navbar-services-menu"
+                  ref={servicesMenuRef}
+                  role="menu"
+                  aria-label={t('nav.services')}
+                  onKeyDown={handleServicesMenuKeyDown}
+                  className="absolute left-0 top-full mt-3 w-80 bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-2 z-50"
+                >
                   <a
                     href="/services"
+                    role="menuitem"
+                    aria-current={route === '/services' ? 'page' : undefined}
                     onClick={(e) => {
                       e.preventDefault();
                       handleNav('/services');
@@ -236,6 +315,8 @@ export function Navbar() {
                       <a
                         key={v.slug}
                         href={target}
+                        role="menuitem"
+                        aria-current={route === target ? 'page' : undefined}
                         onClick={(e) => {
                           e.preventDefault();
                           handleNav(target);
@@ -257,6 +338,7 @@ export function Navbar() {
 
             <a
               href="/packages"
+              aria-current={route === '/packages' ? 'page' : undefined}
               onClick={(e) => {
                 e.preventDefault();
                 handleNav('/packages');
@@ -272,6 +354,7 @@ export function Navbar() {
 
             <a
               href="/about"
+              aria-current={route === '/about' ? 'page' : undefined}
               onClick={(e) => {
                 e.preventDefault();
                 handleNav('/about');
@@ -287,6 +370,7 @@ export function Navbar() {
 
             <a
               href="/blog"
+              aria-current={isBlogActive ? 'page' : undefined}
               onClick={(e) => {
                 e.preventDefault();
                 handleNav('/blog');
@@ -302,6 +386,7 @@ export function Navbar() {
 
             <a
               href="/contact"
+              aria-current={route === '/contact' ? 'page' : undefined}
               onClick={(e) => {
                 e.preventDefault();
                 handleNav('/contact');
@@ -417,6 +502,7 @@ export function Navbar() {
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileOpen}
+              aria-controls="mobile-navigation-drawer"
               className="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all"
             >
               {mobileOpen ? (
@@ -432,13 +518,16 @@ export function Navbar() {
       {/* Mobile Native Bottom-Sheet App Menu */}
       {mobileOpen && (
         <div
+          id="mobile-navigation-drawer"
           role="dialog"
           aria-modal="true"
-          aria-label="Mobile menu"
+          aria-labelledby="mobile-menu-title"
           className="lg:hidden fixed inset-0 z-50 flex items-end bg-slate-950/60 backdrop-blur-sm"
           onClick={() => setMobileOpen(false)}
         >
           <div
+            ref={mobileDialogRef}
+            tabIndex={-1}
             className="w-full max-h-[85dvh] bg-white dark:bg-[#0B1528] rounded-t-3xl border-t border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
@@ -447,7 +536,10 @@ export function Navbar() {
               <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mb-3" />
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-sm font-semibold text-[#0B2559] dark:text-white">
+                  <div
+                    id="mobile-menu-title"
+                    className="text-sm font-semibold text-[#0B2559] dark:text-white"
+                  >
                     {siteConfig.brandName}
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -479,6 +571,7 @@ export function Navbar() {
                       <button
                         key={v.slug}
                         type="button"
+                        aria-current={active ? 'page' : undefined}
                         onClick={() => handleNav(target)}
                         className={`w-full min-h-[50px] px-4 py-3 flex items-center justify-between gap-3 text-left active:bg-slate-100 dark:active:bg-slate-800 transition-colors ${
                           active
@@ -519,6 +612,7 @@ export function Navbar() {
                     <button
                       key={item.to}
                       type="button"
+                      aria-current={route === item.to ? 'page' : undefined}
                       onClick={() => handleNav(item.to)}
                       className={`w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 text-left text-sm font-medium active:bg-slate-100 dark:active:bg-slate-800 transition-colors ${
                         route === item.to

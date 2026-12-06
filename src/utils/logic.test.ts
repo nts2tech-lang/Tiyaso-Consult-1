@@ -3266,6 +3266,191 @@ test('Advanced SEO, AI Search & White-Hat Backlink infrastructure (E-E-A-T, HowT
   }
 });
 
+test('WCAG 2.1 a11y utilities handle roving tabindex, combobox navigation, dialog focus traps, and clean landmark hierarchy', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const {
+    joinAriaDescribedBy,
+    resolveFocusTrapIndex,
+    resolveListboxActiveIndex,
+    resolveRovingIndex,
+  } = await import('./a11y');
+
+  // 1. Horizontal roving tabindex wrapping + Home/End
+  assert.deepEqual(
+    resolveRovingIndex({ key: 'ArrowRight', currentIndex: 0, count: 4 }),
+    { handled: true, nextIndex: 1 }
+  );
+  assert.deepEqual(
+    resolveRovingIndex({ key: 'ArrowRight', currentIndex: 3, count: 4 }),
+    { handled: true, nextIndex: 0 }
+  );
+  assert.deepEqual(
+    resolveRovingIndex({ key: 'ArrowLeft', currentIndex: 0, count: 4 }),
+    { handled: true, nextIndex: 3 }
+  );
+  assert.deepEqual(
+    resolveRovingIndex({ key: 'Home', currentIndex: 2, count: 4 }),
+    { handled: true, nextIndex: 0 }
+  );
+  assert.deepEqual(
+    resolveRovingIndex({ key: 'End', currentIndex: 0, count: 4 }),
+    { handled: true, nextIndex: 3 }
+  );
+  // Vertical keys are ignored in horizontal orientation
+  assert.deepEqual(
+    resolveRovingIndex({ key: 'ArrowDown', currentIndex: 1, count: 4, orientation: 'horizontal' }),
+    { handled: false, nextIndex: 1 }
+  );
+
+  // 2. Vertical roving tabindex + non-loop clamping
+  assert.deepEqual(
+    resolveRovingIndex({ key: 'ArrowDown', currentIndex: 2, count: 3, orientation: 'vertical' }),
+    { handled: true, nextIndex: 0 }
+  );
+  assert.deepEqual(
+    resolveRovingIndex({ key: 'ArrowDown', currentIndex: 2, count: 3, orientation: 'vertical', loop: false }),
+    { handled: true, nextIndex: 2 }
+  );
+  assert.deepEqual(
+    resolveRovingIndex({ key: 'ArrowUp', currentIndex: 0, count: 3, orientation: 'vertical' }),
+    { handled: true, nextIndex: 2 }
+  );
+  assert.deepEqual(
+    resolveRovingIndex({ key: 'ArrowDown', currentIndex: 0, count: 0, orientation: 'vertical' }),
+    { handled: false, nextIndex: -1 }
+  );
+
+  // 3. Combobox / Search listbox navigation from -1 (input focused, no active option yet)
+  assert.deepEqual(
+    resolveListboxActiveIndex({ key: 'ArrowDown', activeIndex: -1, count: 5 }),
+    { handled: true, nextIndex: 0 }
+  );
+  assert.deepEqual(
+    resolveListboxActiveIndex({ key: 'ArrowUp', activeIndex: -1, count: 5 }),
+    { handled: true, nextIndex: 4 }
+  );
+  assert.deepEqual(
+    resolveListboxActiveIndex({ key: 'ArrowDown', activeIndex: 4, count: 5 }),
+    { handled: true, nextIndex: 0 }
+  );
+  assert.deepEqual(
+    resolveListboxActiveIndex({ key: 'End', activeIndex: 0, count: 5 }),
+    { handled: true, nextIndex: 4 }
+  );
+  assert.deepEqual(
+    resolveListboxActiveIndex({ key: 'Tab', activeIndex: 1, count: 5 }),
+    { handled: false, nextIndex: 1 }
+  );
+
+  // 4. Dialog Focus Trap wrap behavior (SC 2.1.2)
+  assert.equal(resolveFocusTrapIndex({ shiftKey: false, activeIndex: 3, count: 4 }), 0);
+  assert.equal(resolveFocusTrapIndex({ shiftKey: false, activeIndex: 1, count: 4 }), null);
+  assert.equal(resolveFocusTrapIndex({ shiftKey: false, activeIndex: -1, count: 4 }), 0);
+  assert.equal(resolveFocusTrapIndex({ shiftKey: true, activeIndex: 0, count: 4 }), 3);
+  assert.equal(resolveFocusTrapIndex({ shiftKey: true, activeIndex: 2, count: 4 }), null);
+  assert.equal(resolveFocusTrapIndex({ shiftKey: true, activeIndex: -1, count: 4 }), 3);
+  assert.equal(resolveFocusTrapIndex({ shiftKey: false, activeIndex: 0, count: 0 }), null);
+
+  // 5. aria-describedby token builder
+  assert.equal(joinAriaDescribedBy('err-1', false, undefined, '  hint-2 '), 'err-1 hint-2');
+  assert.equal(joinAriaDescribedBy(null, '', undefined), undefined);
+
+  // 6. Structural WCAG checks: Skip link + single <main> landmark (no nested <main> in AdminDashboardPage)
+  const appSource = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf-8');
+  const adminSource = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/pages/AdminDashboardPage.tsx'),
+    'utf-8'
+  );
+  assert.ok(appSource.includes('href="#main-content"'), 'App.tsx must provide a Skip to main content bypass link');
+  assert.ok(appSource.includes('id="main-content"'), 'App.tsx must provide the #main-content landmark target');
+  assert.ok(appSource.includes('aria-live="polite"'), 'App.tsx must announce SPA route transitions');
+  assert.equal(
+    /<main\b/.test(adminSource),
+    false,
+    'AdminDashboardPage.tsx must not render a nested <main> landmark'
+  );
+});
+
+test('Google Search snippet, 4-services SiteNavigationElement schema, static #root fallback, favicons & Hostinger .htaccess are intact', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { buildPageSeoMeta, buildStructuredDataGraph } = await import('./seo');
+  const { renderSeoHtmlDocument } = await import('./serverSeo');
+  const { DEFAULT_SITE_CONFIG, INITIAL_BLOG_POSTS, INITIAL_SERVICES } = await import('../data/catalog');
+  const { INITIAL_FAQS } = await import('../data/faqs');
+
+  const rootDir = process.cwd();
+  const indexHtml = fs.readFileSync(path.resolve(rootDir, 'index.html'), 'utf-8');
+
+  // 1. Homepage meta title & description list all 4 services within Google SERP length guidelines
+  const homeMeta = buildPageSeoMeta('/', {
+    siteConfig: DEFAULT_SITE_CONFIG,
+    blogPosts: INITIAL_BLOG_POSTS,
+    services: INITIAL_SERVICES,
+    baseUrl: 'https://tiyaso.com',
+  });
+  assert.ok(homeMeta.title.length >= 30 && homeMeta.title.length <= 60, `Title length ${homeMeta.title.length}`);
+  assert.ok(homeMeta.description.length >= 120 && homeMeta.description.length <= 160, `Description length ${homeMeta.description.length}`);
+  for (const serviceTerm of ['NGO Growth', 'Business Growth', 'Play School Setup', 'Election Campaign']) {
+    assert.ok(homeMeta.description.includes(serviceTerm), `Homepage description missing "${serviceTerm}"`);
+    assert.ok(indexHtml.includes(serviceTerm), `Static index.html missing "${serviceTerm}"`);
+  }
+
+  // 2. Static index.html includes crawlable 4-services HTML inside #root + SiteNavigationElement + OfferCatalog
+  assert.ok(indexHtml.includes('<!--ssr-root-start-->'), 'index.html must include ssr-root-start marker');
+  assert.ok(indexHtml.includes('<!--ssr-root-end-->'), 'index.html must include ssr-root-end marker');
+  assert.ok(indexHtml.includes('href="/services/ngo-growth"'));
+  assert.ok(indexHtml.includes('href="/services/business-growth"'));
+  assert.ok(indexHtml.includes('href="/services/play-school"'));
+  assert.ok(indexHtml.includes('href="/services/election-campaign"'));
+  assert.ok(indexHtml.includes('"SiteNavigationElement"'));
+  assert.ok(indexHtml.includes('"hasOfferCatalog"'));
+
+  // 3. Homepage structured data graph emits 4 SiteNavigationElement nodes for Google sitelinks
+  const graph = buildStructuredDataGraph('/', {
+    siteConfig: DEFAULT_SITE_CONFIG,
+    services: INITIAL_SERVICES,
+    faqs: INITIAL_FAQS,
+    blogPosts: INITIAL_BLOG_POSTS,
+    baseUrl: 'https://tiyaso.com',
+  })['@graph'] as Array<Record<string, unknown>>;
+  const coreNav = graph.find((n) => n['@id'] === 'https://tiyaso.com/#core-services');
+  assert.ok(coreNav, 'Homepage graph must emit #core-services ItemList');
+  assert.equal(coreNav?.numberOfItems, 4);
+  const navItems = (coreNav?.itemListElement as Array<Record<string, unknown>>) || [];
+  assert.equal(navItems.length, 4);
+  assert.deepEqual(
+    navItems.map((i) => i.url),
+    [
+      'https://tiyaso.com/services/ngo-growth',
+      'https://tiyaso.com/services/business-growth',
+      'https://tiyaso.com/services/play-school',
+      'https://tiyaso.com/services/election-campaign',
+    ]
+  );
+
+  // 4. renderSeoHtmlDocument cleanly replaces pre-populated #root without duplicating markers or <main>
+  const firstPass = renderSeoHtmlDocument(indexHtml, '/services/play-school');
+  const secondPass = renderSeoHtmlDocument(firstPass.html, '/services/play-school');
+  assert.equal((firstPass.html.match(/<!--ssr-root-start-->/g) ?? []).length, 1);
+  assert.equal((secondPass.html.match(/<!--ssr-root-start-->/g) ?? []).length, 1);
+  assert.equal((firstPass.html.match(/data-ssr-fallback="tiyaso-seo"/g) ?? []).length, 1);
+  assert.ok(firstPass.html.includes('Play School Setup &amp; Development'));
+
+  // 5. Google-compliant favicons exist and are linked in index.html
+  assert.ok(indexHtml.includes('href="/favicon.ico"'));
+  assert.ok(indexHtml.includes('href="/favicon-48x48.png"'));
+  assert.ok(fs.existsSync(path.resolve(rootDir, 'public/favicon.ico')));
+  assert.ok(fs.existsSync(path.resolve(rootDir, 'public/favicon-48x48.png')));
+
+  // 6. Hostinger static hosting .htaccess exists with pre-render routing & indexable X-Robots-Tag
+  const htaccess = fs.readFileSync(path.resolve(rootDir, 'public/.htaccess'), 'utf-8');
+  assert.ok(htaccess.includes('RewriteRule ^(.*)$ /$1/index.html [L]'));
+  assert.ok(htaccess.includes('X-Robots-Tag "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"'));
+});
+
+
 
 
 

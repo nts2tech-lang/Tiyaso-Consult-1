@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, CheckCircle2, Lock, Mail, X } from 'lucide-react';
 import { useAdvisory } from '../context/AdvisoryContext';
 import { TIME_SLOTS, VERTICAL_LIST } from '../data/catalog';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import type { Appointment, EmailNotification, VerticalSlug } from '../types/advisory';
 import { validateAppointmentInput } from '../utils/validators';
 
@@ -36,6 +37,14 @@ export function BookingModal() {
     appointment: Appointment;
     notification: EmailNotification;
   } | null>(null);
+
+  const dialogContainerRef = useRef<HTMLDivElement>(null);
+
+  useDialogA11y({
+    isOpen: bookingOpen,
+    onClose: closeBookingModal,
+    containerRef: dialogContainerRef,
+  });
 
   useEffect(() => {
     if (bookingOpen) {
@@ -111,11 +120,13 @@ export function BookingModal() {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Book an Advisory Consultation"
+      aria-labelledby="booking-modal-title"
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto"
       onClick={closeBookingModal}
     >
       <div
+        ref={dialogContainerRef}
+        tabIndex={-1}
         className="w-full max-w-2xl bg-white dark:bg-[#0F1B33] border-t sm:border border-slate-200 dark:border-slate-700 rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden sm:my-auto max-h-[92dvh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
@@ -124,7 +135,7 @@ export function BookingModal() {
           <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4">
             <div className="flex items-center gap-2.5 min-w-0">
               <Calendar className="w-5 h-5 text-[#E0A82E] shrink-0" aria-hidden="true" />
-              <h2 className="text-base sm:text-lg font-semibold truncate">
+              <h2 id="booking-modal-title" className="text-base sm:text-lg font-semibold truncate">
                 Schedule an Advisory Consultation
               </h2>
             </div>
@@ -141,9 +152,9 @@ export function BookingModal() {
 
         <div className="p-4 sm:p-6 overflow-y-auto flex-1 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6">
           {confirmation ? (
-            <div className="space-y-4 sm:space-y-5">
+            <div role="status" aria-live="polite" className="space-y-4 sm:space-y-5">
               <div className="flex items-start gap-3">
-                <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
                   <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
                     Consultation Request Confirmed
@@ -229,13 +240,17 @@ export function BookingModal() {
                   <input
                     id="booking-name"
                     type="text"
+                    required
+                    aria-required="true"
+                    aria-invalid={Boolean(errors.clientName)}
+                    aria-describedby={errors.clientName ? 'booking-name-error' : undefined}
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
                     placeholder="e.g., Priya Deshmukh"
                     className="w-full h-11 sm:h-10 px-3 text-base sm:text-sm rounded-xl sm:rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-[#0B2559] dark:focus:border-[#E0A82E]"
                   />
                   {errors.clientName && (
-                    <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
+                    <p id="booking-name-error" role="alert" className="text-xs text-rose-600 dark:text-rose-400 mt-1">
                       {errors.clientName}
                     </p>
                   )}
@@ -251,13 +266,17 @@ export function BookingModal() {
                   <input
                     id="booking-email"
                     type="email"
+                    required
+                    aria-required="true"
+                    aria-invalid={Boolean(errors.clientEmail)}
+                    aria-describedby={errors.clientEmail ? 'booking-email-error' : undefined}
                     value={clientEmail}
                     onChange={(e) => setClientEmail(e.target.value)}
                     placeholder="name@organization.in"
                     className="w-full h-11 sm:h-10 px-3 text-base sm:text-sm rounded-xl sm:rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-[#0B2559] dark:focus:border-[#E0A82E]"
                   />
                   {errors.clientEmail && (
-                    <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
+                    <p id="booking-email-error" role="alert" className="text-xs text-rose-600 dark:text-rose-400 mt-1">
                       {errors.clientEmail}
                     </p>
                   )}
@@ -273,13 +292,17 @@ export function BookingModal() {
                   <input
                     id="booking-phone"
                     type="tel"
+                    required
+                    aria-required="true"
+                    aria-invalid={Boolean(errors.clientPhone)}
+                    aria-describedby={errors.clientPhone ? 'booking-phone-error' : undefined}
                     value={clientPhone}
                     onChange={(e) => setClientPhone(e.target.value)}
                     placeholder="+91 98110 00000"
                     className="w-full h-11 sm:h-10 px-3 text-base sm:text-sm rounded-xl sm:rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-[#0B2559] dark:focus:border-[#E0A82E]"
                   />
                   {errors.clientPhone && (
-                    <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
+                    <p id="booking-phone-error" role="alert" className="text-xs text-rose-600 dark:text-rose-400 mt-1">
                       {errors.clientPhone}
                     </p>
                   )}
@@ -360,12 +383,16 @@ export function BookingModal() {
                   <input
                     id="booking-date"
                     type="date"
+                    required
+                    aria-required="true"
+                    aria-invalid={Boolean(errors.preferredDate)}
+                    aria-describedby={errors.preferredDate ? 'booking-date-error' : undefined}
                     value={preferredDate}
                     onChange={(e) => setPreferredDate(e.target.value)}
                     className="w-full h-11 sm:h-10 px-3 text-base sm:text-sm rounded-xl sm:rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white tabular-nums"
                   />
                   {errors.preferredDate && (
-                    <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
+                    <p id="booking-date-error" role="alert" className="text-xs text-rose-600 dark:text-rose-400 mt-1">
                       {errors.preferredDate}
                     </p>
                   )}
@@ -413,8 +440,12 @@ export function BookingModal() {
               <div className="space-y-1">
                 <label className="flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
                   <input
+                    id="booking-gdpr-consent"
                     type="checkbox"
                     checked={gdprConsent}
+                    aria-required="true"
+                    aria-invalid={Boolean(errors.gdprConsent)}
+                    aria-describedby={errors.gdprConsent ? 'booking-gdpr-error' : undefined}
                     onChange={(e) => setGdprConsent(e.target.checked)}
                     className="mt-0.5 w-4 h-4 rounded border-slate-300 text-[#0B2559] focus:ring-[#C8921F] shrink-0"
                   />
@@ -425,7 +456,7 @@ export function BookingModal() {
                   </span>
                 </label>
                 {errors.gdprConsent && (
-                  <p className="text-xs text-rose-600 dark:text-rose-400">
+                  <p id="booking-gdpr-error" role="alert" className="text-xs text-rose-600 dark:text-rose-400">
                     {errors.gdprConsent}
                   </p>
                 )}

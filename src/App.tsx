@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { AdminConsoleSkeleton } from './components/AdminConsoleSkeleton';
 import { BreadcrumbNavigation } from './components/BreadcrumbNavigation';
@@ -66,6 +66,24 @@ function PageRouteSkeleton() {
 function AppShell() {
   const { route, activeBlogSlug, isNotFound, searchOpen, bookingOpen } =
     useAdvisory();
+  const mainRef = useRef<HTMLElement>(null);
+  const [routeAnnouncement, setRouteAnnouncement] = useState('');
+  const isFirstRouteRef = useRef(true);
+
+  useEffect(() => {
+    if (isFirstRouteRef.current) {
+      isFirstRouteRef.current = false;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const heading =
+        document.querySelector('main h1')?.textContent?.trim() ||
+        document.title ||
+        'Page updated';
+      setRouteAnnouncement(`Navigated to ${heading}`);
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [route, activeBlogSlug, isNotFound]);
 
   const renderPage = () => {
     if (isNotFound) {
@@ -149,12 +167,33 @@ function AppShell() {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#081021] text-slate-900 dark:text-slate-100">
+      <a
+        href="#main-content"
+        onClick={(e) => {
+          e.preventDefault();
+          mainRef.current?.focus();
+          mainRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-lg focus:bg-[#0B2559] focus:text-white dark:focus:bg-[#C8921F] dark:focus:text-[#061229] focus:text-sm focus:font-semibold focus:shadow-xl"
+      >
+        Skip to main content
+      </a>
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      >
+        {routeAnnouncement}
+      </div>
       <SeoHeadManager />
       <PerformanceLogger />
       <ReadingProgressBar />
       <Navbar />
       <BreadcrumbNavigation />
-      <main className="flex-1">{renderPage()}</main>
+      <main id="main-content" ref={mainRef} tabIndex={-1} className="flex-1">
+        {renderPage()}
+      </main>
       <Footer />
       <OfflineIndicator />
       <ScrollToTop />

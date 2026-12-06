@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { HomeFeaturedPackagesSkeleton } from './HomeSkeletons';
 import {
@@ -10,6 +10,7 @@ import {
 import { useAdvisory } from '../context/AdvisoryContext';
 import { useLanguage } from '../context/LanguageContext';
 import type { VerticalSlug } from '../types/advisory';
+import { focusChildBySelector, resolveRovingIndex } from '../utils/a11y';
 import {
   formatPackagePrice,
   getPublicCategories,
@@ -34,6 +35,7 @@ export function HomeFeaturedPackages({
 
   const [activeCategoryId, setActiveCategoryId] =
     useState<VerticalSlug>('business-growth');
+  const tablistRef = useRef<HTMLDivElement | null>(null);
 
   const activeCategory = useMemo(
     () =>
@@ -41,6 +43,25 @@ export function HomeFeaturedPackages({
       publicCategories[0],
     [publicCategories, activeCategoryId]
   );
+
+  const handleTabKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    idx: number
+  ) => {
+    const result = resolveRovingIndex({
+      key: e.key,
+      currentIndex: idx,
+      count: publicCategories.length,
+      orientation: 'horizontal',
+    });
+    if (!result.handled) return;
+    e.preventDefault();
+    const nextCat = publicCategories[result.nextIndex];
+    if (nextCat) {
+      setActiveCategoryId(nextCat.id);
+      focusChildBySelector(tablistRef.current, '[role="tab"]', result.nextIndex);
+    }
+  };
 
   const featuredThreePackages = useMemo(() => {
     if (!activeCategory) return [];
@@ -102,20 +123,25 @@ export function HomeFeaturedPackages({
           className="mb-6 sm:mb-8 w-full sm:w-fit"
         >
         <div
+          ref={tablistRef}
           role="tablist"
           aria-label="Filter featured packages by service vertical"
           className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1.5 rounded-xl bg-slate-100 dark:bg-[#081021] border border-slate-200 dark:border-slate-800 w-full sm:w-fit"
         >
-          {publicCategories.map((cat) => {
+          {publicCategories.map((cat, idx) => {
             const isSelected = cat.id === activeCategory.id;
             const localizedCat = getVerticalCopy(cat.id);
             return (
               <button
                 key={cat.id}
+                id={`featured-pkg-tab-${cat.id}`}
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
+                aria-controls="featured-pkg-panel"
+                tabIndex={isSelected ? 0 : -1}
                 onClick={() => setActiveCategoryId(cat.id)}
+                onKeyDown={(e) => handleTabKeyDown(e, idx)}
                 className={`min-h-[40px] sm:min-h-0 px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
                   isSelected
                     ? 'bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] font-semibold shadow-xs'
@@ -129,6 +155,11 @@ export function HomeFeaturedPackages({
         </div>
         </FadeInUp>
 
+        <div
+          id="featured-pkg-panel"
+          role="tabpanel"
+          aria-labelledby={`featured-pkg-tab-${activeCategory.id}`}
+        >
         {/* Selected Category Summary Line */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-5 mb-6 border-b border-slate-200 dark:border-slate-800">
           <div className="space-y-0.5">
@@ -331,6 +362,7 @@ export function HomeFeaturedPackages({
               </FeatureCardMotion>
             );
           })}
+        </div>
         </div>
       </div>
     </section>

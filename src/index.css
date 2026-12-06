@@ -40,6 +40,20 @@
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  /* WCAG 2.1 SC 2.4.7 Focus Visible: consistent high-contrast keyboard focus ring */
+  :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid #C8921F;
+    outline-offset: 2px;
+  }
+
+  .dark :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline-color: #F0C466;
+  }
+
+  main[tabindex="-1"]:focus {
+    outline: none;
+  }
 }
 
 /* Defers off-screen style, layout, and paint work on below-the-fold sections to accelerate LCP */

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import {
   ArrowRight,
   Check,
@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAdvisory } from '../context/AdvisoryContext';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import type { AdvisoryPackage } from '../types/advisory';
 import { formatPackagePrice } from '../utils/packages';
 import { buildWhatsAppUrl } from '../utils/seo';
@@ -29,15 +30,13 @@ export function PackageDetailsModal({
   onEnquire,
 }: PackageDetailsModalProps) {
   const { siteConfig } = useAdvisory();
+  const dialogContainerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!pkg) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [pkg, onClose]);
+  useDialogA11y({
+    isOpen: Boolean(pkg),
+    onClose,
+    containerRef: dialogContainerRef,
+  });
 
   if (!pkg) return null;
 
@@ -57,6 +56,8 @@ export function PackageDetailsModal({
       onClick={onClose}
     >
       <div
+        ref={dialogContainerRef}
+        tabIndex={-1}
         className="w-full sm:max-w-2xl max-h-[90dvh] bg-white dark:bg-[#0F1B33] rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >

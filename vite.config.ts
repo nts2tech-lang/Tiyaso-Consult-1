@@ -5,8 +5,13 @@ import path from 'path';
 import {defineConfig, loadEnv, type Plugin} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 import {generateRobotsTxt, ROBOTS_CONFIG} from './robots.config';
-import {generateSitemapXml} from './sitemap.config';
-import {buildLlmsFullTxt, buildLlmsTxt} from './src/utils/serverSeo';
+import {crawlAppRoutes, generateSitemapXml} from './sitemap.config';
+import {
+  buildLlmsFullTxt,
+  buildLlmsTxt,
+  buildRssFeedXml,
+  renderSeoHtmlDocument,
+} from './src/utils/serverSeo';
 
 function robotsTxtPlugin(configuredSiteUrl?: string): Plugin {
   const resolveOriginFromRequest = (req: {headers?: Record<string, string | string[] | undefined>}): string | undefined => {
@@ -152,6 +157,41 @@ function llmsTxtPlugin(configuredSiteUrl?: string): Plugin {
           buildLlmsFullTxt(configuredSiteUrl),
           'utf-8'
         );
+        fs.writeFileSync(
+          path.join(distDir, 'rss.xml'),
+          buildRssFeedXml(configuredSiteUrl),
+          'utf-8'
+        );
+      }
+    },
+  };
+}
+
+function staticSeoPrerenderPlugin(configuredSiteUrl?: string): Plugin {
+  return {
+    name: 'static-seo-prerender',
+    apply: 'build',
+    closeBundle(error?: Error): void {
+      if (error) return;
+      const distDir = path.resolve(__dirname, 'dist');
+      const indexFile = path.join(distDir, 'index.html');
+      if (!fs.existsSync(indexFile)) return;
+
+      const templateHtml = fs.readFileSync(indexFile, 'utf-8');
+      const routes = crawlAppRoutes(__dirname);
+
+      for (const entry of routes) {
+        const rendered = renderSeoHtmlDocument(templateHtml, entry.path, {
+          siteUrl: configuredSiteUrl,
+        });
+        if (entry.path === '/') {
+          fs.writeFileSync(indexFile, rendered.html, 'utf-8');
+        } else {
+          const cleanRel = entry.path.replace(/^\/+/, '').replace(/\/+$/, '');
+          const routeDir = path.join(distDir, cleanRel);
+          fs.mkdirSync(routeDir, {recursive: true});
+          fs.writeFileSync(path.join(routeDir, 'index.html'), rendered.html, 'utf-8');
+        }
       }
     },
   };
@@ -202,6 +242,8 @@ export default defineConfig(({mode}) => {
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
+          'favicon.ico',
+          'favicon-48x48.png',
           'icon.svg',
           'apple-touch-icon.png',
           'pwa-192x192.png',
@@ -309,6 +351,7 @@ export default defineConfig(({mode}) => {
       robotsTxtPlugin(configuredSiteUrl),
       sitemapXmlPlugin(configuredSiteUrl),
       llmsTxtPlugin(configuredSiteUrl),
+      staticSeoPrerenderPlugin(configuredSiteUrl),
       criticalCssPreloadPlugin(),
       gtmNoScriptPlugin(configuredGtmId),
       // Copies src/assets into dist/ so root-relative URLs like

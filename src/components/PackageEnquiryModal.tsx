@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAdvisory } from '../context/AdvisoryContext';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import type { AdvisoryPackage, PackageEnquiry } from '../types/advisory';
 import {
   type PackageEnquiryField,
@@ -93,14 +94,13 @@ export function PackageEnquiryModal({
     return 'border-slate-300 dark:border-slate-700 focus:border-[#C8921F]';
   };
 
-  useEffect(() => {
-    if (!pkg) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [pkg, onClose]);
+  const dialogContainerRef = useRef<HTMLDivElement>(null);
+
+  useDialogA11y({
+    isOpen: Boolean(pkg),
+    onClose,
+    containerRef: dialogContainerRef,
+  });
 
   if (!pkg) return null;
 
@@ -172,6 +172,8 @@ export function PackageEnquiryModal({
       onClick={onClose}
     >
       <div
+        ref={dialogContainerRef}
+        tabIndex={-1}
         className="w-full sm:max-w-xl max-h-[92dvh] bg-white dark:bg-[#0F1B33] rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
@@ -319,15 +321,18 @@ export function PackageEnquiryModal({
                   <input
                     id="pkgenq-fullname"
                     type="text"
+                    required
+                    aria-required="true"
                     value={fullName}
                     aria-invalid={Boolean(errors.fullName)}
+                    aria-describedby={errors.fullName ? 'pkgenq-fullname-error' : undefined}
                     onChange={(e) => handleFieldChange('fullName', e.target.value, setFullName)}
                     onBlur={() => handleFieldBlur('fullName', fullName)}
                     placeholder="e.g. Rajesh Verma"
                     className={`w-full h-11 px-3.5 rounded-xl border bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none transition-colors ${fieldInputClass('fullName', fullName)}`}
                   />
                   {errors.fullName && (
-                    <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                    <p id="pkgenq-fullname-error" role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
                       {errors.fullName}
                     </p>
                   )}
@@ -343,15 +348,18 @@ export function PackageEnquiryModal({
                   <input
                     id="pkgenq-phone"
                     type="tel"
+                    required
+                    aria-required="true"
                     value={phone}
                     aria-invalid={Boolean(errors.phone)}
+                    aria-describedby={errors.phone ? 'pkgenq-phone-error' : undefined}
                     onChange={(e) => handleFieldChange('phone', e.target.value, setPhone)}
                     onBlur={() => handleFieldBlur('phone', phone)}
                     placeholder="+91 98110 XXXXX"
                     className={`w-full h-11 px-3.5 rounded-xl border bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none transition-colors ${fieldInputClass('phone', phone)}`}
                   />
                   {errors.phone && (
-                    <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                    <p id="pkgenq-phone-error" role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
                       {errors.phone}
                     </p>
                   )}
@@ -367,15 +375,18 @@ export function PackageEnquiryModal({
                   <input
                     id="pkgenq-email"
                     type="email"
+                    required
+                    aria-required="true"
                     value={email}
                     aria-invalid={Boolean(errors.email)}
+                    aria-describedby={errors.email ? 'pkgenq-email-error' : undefined}
                     onChange={(e) => handleFieldChange('email', e.target.value, setEmail)}
                     onBlur={() => handleFieldBlur('email', email)}
                     placeholder="name@organization.in"
                     className={`w-full h-11 px-3.5 rounded-xl border bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none transition-colors ${fieldInputClass('email', email)}`}
                   />
                   {errors.email && (
-                    <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                    <p id="pkgenq-email-error" role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
                       {errors.email}
                     </p>
                   )}
@@ -391,15 +402,18 @@ export function PackageEnquiryModal({
                   <input
                     id="pkgenq-city"
                     type="text"
+                    required
+                    aria-required="true"
                     value={city}
                     aria-invalid={Boolean(errors.city)}
+                    aria-describedby={errors.city ? 'pkgenq-city-error' : undefined}
                     onChange={(e) => handleFieldChange('city', e.target.value, setCity)}
                     onBlur={() => handleFieldBlur('city', city)}
                     placeholder="e.g. Noida, UP"
                     className={`w-full h-11 px-3.5 rounded-xl border bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none transition-colors ${fieldInputClass('city', city)}`}
                   />
                   {errors.city && (
-                    <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                    <p id="pkgenq-city-error" role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
                       {errors.city}
                     </p>
                   )}
@@ -416,14 +430,17 @@ export function PackageEnquiryModal({
                 <textarea
                   id="pkgenq-message"
                   rows={3}
+                  required
+                  aria-required="true"
                   value={message}
                   aria-invalid={Boolean(errors.message)}
+                  aria-describedby={errors.message ? 'pkgenq-message-error' : undefined}
                   onChange={(e) => handleFieldChange('message', e.target.value, setMessage)}
                   onBlur={() => handleFieldBlur('message', message)}
                   className={`w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none transition-colors ${fieldInputClass('message', message)}`}
                 />
                 {errors.message && (
-                  <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                  <p id="pkgenq-message-error" role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
                     {errors.message}
                   </p>
                 )}

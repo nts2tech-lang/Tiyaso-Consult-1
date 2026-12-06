@@ -1,4 +1,4 @@
-import { Suspense, lazy, useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
   Briefcase,
@@ -19,6 +19,7 @@ import {
 import { AdminAuthGate } from '../components/admin/AdminAuthGate';
 import { useAdvisory } from '../context/AdvisoryContext';
 import { VERTICAL_LIST } from '../data/catalog';
+import { focusChildBySelector, resolveRovingIndex } from '../utils/a11y';
 import {
   buildMonthlyPerformanceCsv,
   triggerFileDownload,
@@ -120,6 +121,7 @@ export function AdminDashboardPage() {
   } = useAdvisory();
 
   const [activeTab, setActiveTab] = useState<AdminTab>('analytics');
+  const adminTablistRef = useRef<HTMLDivElement | null>(null);
 
   const verticalDemand = useMemo(() => {
     return VERTICAL_LIST.map((v) => {
@@ -239,31 +241,75 @@ export function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* Sidebar (Desktop) / Horizontal Scrollable Tab Strip (Mobile) + Main Viewport */}
+        {/* Sidebar (Desktop) / Horizontal Scrollable Tab Strip (Mobile) + Active Panel */}
         <div className="mt-4 sm:mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
-          <aside className="lg:col-span-3 bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-xl p-1.5 sm:p-2 flex lg:flex-col overflow-x-auto no-scrollbar gap-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`shrink-0 lg:shrink lg:w-full flex items-center gap-2 sm:gap-2.5 px-3 sm:px-3.5 py-2.5 rounded-xl sm:rounded-lg text-xs font-medium transition-colors text-left whitespace-nowrap ${
-                    active
-                      ? 'bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] font-semibold'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span className="lg:truncate">{item.label}</span>
-                </button>
-              );
-            })}
+          <aside
+            aria-label="Admin Dashboard Navigation"
+            className="lg:col-span-3 bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-xl p-1.5 sm:p-2"
+          >
+            <div
+              ref={adminTablistRef}
+              role="tablist"
+              aria-label="Admin Dashboard Sections"
+              aria-orientation="vertical"
+              className="flex lg:flex-col overflow-x-auto no-scrollbar gap-1"
+            >
+              {navItems.map((item, idx) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    id={`admin-tab-${item.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    aria-controls={`admin-panel-${item.id}`}
+                    tabIndex={active ? 0 : -1}
+                    onClick={() => setActiveTab(item.id)}
+                    onKeyDown={(e) => {
+                      const orientation =
+                        e.key === 'ArrowLeft' || e.key === 'ArrowRight'
+                          ? 'horizontal'
+                          : 'vertical';
+                      const result = resolveRovingIndex({
+                        key: e.key,
+                        currentIndex: idx,
+                        count: navItems.length,
+                        orientation,
+                      });
+                      if (!result.handled) return;
+                      e.preventDefault();
+                      const nextItem = navItems[result.nextIndex];
+                      if (nextItem) {
+                        setActiveTab(nextItem.id);
+                        focusChildBySelector(
+                          adminTablistRef.current,
+                          '[role="tab"]',
+                          result.nextIndex
+                        );
+                      }
+                    }}
+                    className={`shrink-0 lg:shrink lg:w-full flex items-center gap-2 sm:gap-2.5 px-3 sm:px-3.5 py-2.5 rounded-xl sm:rounded-lg text-xs font-medium transition-colors text-left whitespace-nowrap ${
+                      active
+                        ? 'bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] font-semibold'
+                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span className="lg:truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </aside>
 
-          <main className="lg:col-span-9 min-w-0">
+          <section
+            id={`admin-panel-${activeTab}`}
+            role="tabpanel"
+            aria-labelledby={`admin-tab-${activeTab}`}
+            className="lg:col-span-9 min-w-0"
+          >
             {activeTab === 'analytics' && (
               <div className="space-y-5 sm:space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -282,7 +328,7 @@ export function AdminDashboardPage() {
                         onClick={handleExportMonthlyCsv}
                         className="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-xl sm:rounded-lg bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] text-xs font-semibold"
                       >
-                        <Download className="w-3.5 h-3.5" />
+                        <Download className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Monthly Report CSV</span>
                       </button>
                       <button
@@ -290,7 +336,7 @@ export function AdminDashboardPage() {
                         onClick={handleExportMonthlyJson}
                         className="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-0 px-3 py-2 rounded-xl sm:rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium"
                       >
-                        <Download className="w-3.5 h-3.5" />
+                        <Download className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>JSON</span>
                       </button>
                     </div>
@@ -433,7 +479,7 @@ export function AdminDashboardPage() {
                 {activeTab === 'security' && <SecurityAuditBackupPanel />}
               </Suspense>
             )}
-          </main>
+          </section>
         </div>
       </div>
     </div>

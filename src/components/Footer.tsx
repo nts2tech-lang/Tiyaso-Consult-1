@@ -139,11 +139,11 @@ export function Footer() {
 
             <div className="pt-1 space-y-2 text-xs text-slate-400">
               <div className="flex items-start gap-2">
-                <MapPin className="w-3.5 h-3.5 text-[#E0A82E] mt-0.5 shrink-0" />
+                <MapPin className="w-3.5 h-3.5 text-[#E0A82E] mt-0.5 shrink-0" aria-hidden="true" />
                 <span>{siteConfig.officeAddress}</span>
               </div>
               <div className="flex items-center gap-2">
-                <Phone className="w-3.5 h-3.5 text-[#E0A82E] shrink-0" />
+                <Phone className="w-3.5 h-3.5 text-[#E0A82E] shrink-0" aria-hidden="true" />
                 <a
                   href={`tel:${siteConfig.contactPhone.replace(/[^+\d]/g, '')}`}
                   className="tabular-nums hover:text-[#E0A82E]"
@@ -152,7 +152,7 @@ export function Footer() {
                 </a>
               </div>
               <div className="flex items-center gap-2">
-                <Mail className="w-3.5 h-3.5 text-[#E0A82E] shrink-0" />
+                <Mail className="w-3.5 h-3.5 text-[#E0A82E] shrink-0" aria-hidden="true" />
                 <a
                   href={`mailto:${siteConfig.contactEmail}`}
                   className="hover:text-[#E0A82E] truncate"
@@ -168,7 +168,7 @@ export function Footer() {
                 if (!waUrl) return null;
                 return (
                   <div className="flex items-center gap-2">
-                    <MessageCircle className="w-3.5 h-3.5 text-[#E0A82E] shrink-0" />
+                    <MessageCircle className="w-3.5 h-3.5 text-[#E0A82E] shrink-0" aria-hidden="true" />
                     <a
                       href={waUrl}
                       target="_blank"

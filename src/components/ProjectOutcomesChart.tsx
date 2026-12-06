@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import { useInView, useReducedMotion } from 'framer-motion';
 import { useAdvisory } from '../context/AdvisoryContext';
+import { focusChildBySelector, resolveRovingIndex } from '../utils/a11y';
 import {
   buildProjectOutcomeBreakdown,
   OUTCOME_FILTER_OPTIONS,
@@ -19,6 +20,7 @@ const LABEL_RADIUS = (INNER_RADIUS + OUTER_RADIUS) / 2;
 export function ProjectOutcomesChart() {
   const { appointments, darkMode } = useAdvisory();
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const filterTablistRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const prevAnglesRef = useRef<
     Map<ProjectOutcomeKey, { startAngle: number; endAngle: number }>
@@ -315,21 +317,45 @@ export function ProjectOutcomesChart() {
         </div>
 
         <div
+          ref={filterTablistRef}
           role="tablist"
           aria-label="Filter project outcomes by advisory vertical"
           className="flex items-center gap-1 overflow-x-auto no-scrollbar p-1 rounded-xl bg-slate-100 dark:bg-[#081021] border border-slate-200 dark:border-slate-800 w-full lg:w-auto"
         >
-          {OUTCOME_FILTER_OPTIONS.map((opt) => {
+          {OUTCOME_FILTER_OPTIONS.map((opt, idx) => {
             const selected = opt.key === verticalFilter;
             return (
               <button
                 key={opt.key}
+                id={`outcomes-tab-${opt.key}`}
                 type="button"
                 role="tab"
                 aria-selected={selected}
+                aria-controls="outcomes-tabpanel"
+                tabIndex={selected ? 0 : -1}
                 onClick={() => {
                   setVerticalFilter(opt.key);
                   setSelectedKey(null);
+                }}
+                onKeyDown={(e) => {
+                  const result = resolveRovingIndex({
+                    key: e.key,
+                    currentIndex: idx,
+                    count: OUTCOME_FILTER_OPTIONS.length,
+                    orientation: 'horizontal',
+                  });
+                  if (!result.handled) return;
+                  e.preventDefault();
+                  const nextOpt = OUTCOME_FILTER_OPTIONS[result.nextIndex];
+                  if (nextOpt) {
+                    setVerticalFilter(nextOpt.key);
+                    setSelectedKey(null);
+                    focusChildBySelector(
+                      filterTablistRef.current,
+                      '[role="tab"]',
+                      result.nextIndex
+                    );
+                  }
                 }}
                 className={`min-h-[38px] sm:min-h-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   selected
@@ -345,7 +371,12 @@ export function ProjectOutcomesChart() {
       </div>
 
       {/* Main Chart + Breakdown Ledger */}
-      <div className="p-5 sm:p-7 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+      <div
+        id="outcomes-tabpanel"
+        role="tabpanel"
+        aria-labelledby={`outcomes-tab-${verticalFilter}`}
+        className="p-5 sm:p-7 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center"
+      >
         {/* Left: Dynamic D3 Pie / Donut Visualization */}
         <div className="lg:col-span-5 flex flex-col items-center justify-center">
           <div className="relative w-full max-w-[270px] sm:max-w-[300px] aspect-square flex items-center justify-center">

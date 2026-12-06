@@ -425,9 +425,9 @@ export function buildRouteSemanticHtml(
   } else {
     // Homepage '/'
     bodyInner = [
-      `<h1>${escapeHtml(DEFAULT_SITE_CONFIG.brandName)} — NGO, Business, Preschool &amp; Election Consulting in India</h1>`,
-      '<p>Operated by Tiyaso Pvt Ltd, TiyaSo Advisory Consultation delivers 270+ structured consulting services across four specialized practice verticals across India.</p>',
-      '<section><h2>Four Core Practice Verticals</h2><ul>',
+      `<h1>${escapeHtml(DEFAULT_SITE_CONFIG.brandName)} — NGO, Business, Play School &amp; Election Consulting in India</h1>`,
+      '<p>Operated by Tiyaso Pvt Ltd (CIN: U70200DC2026PTC472567), TiyaSo Advisory Consultation delivers 4 core consulting services across India: NGO Growth &amp; CSR, Business Growth, Play School Setup, and Election Campaign Consulting.</p>',
+      '<section><h2>4 Core Consulting Services in India</h2><ul>',
       ORDERED_VERTICAL_SLUGS.map((slug) => {
         const v = VERTICALS[slug];
         const count = INITIAL_SERVICES.filter((s) => s.vertical === slug && s.active).length;
@@ -634,10 +634,15 @@ export function renderSeoHtmlDocument(
 
   // 6. Populate `<div id="root">` with crawlable zero-JS semantic HTML for Googlebot & AI Search
   const semanticBody = buildRouteSemanticHtml(normalized, baseUrl);
-  html = html.replace(
-    /<div\s+id="root"><\/div>/i,
-    () => `<div id="root">${semanticBody}</div>`
-  );
+  const wrappedRoot = `<div id="root"><!--ssr-root-start-->${semanticBody}<!--ssr-root-end--></div>`;
+  if (/<div\s+id="root">\s*<!--ssr-root-start-->[\s\S]*?<!--ssr-root-end-->\s*<\/div>/i.test(html)) {
+    html = html.replace(
+      /<div\s+id="root">\s*<!--ssr-root-start-->[\s\S]*?<!--ssr-root-end-->\s*<\/div>/i,
+      () => wrappedRoot
+    );
+  } else {
+    html = html.replace(/<div\s+id="root"><\/div>/i, () => wrappedRoot);
+  }
 
   return {
     html,

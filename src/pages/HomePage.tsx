@@ -1,11 +1,14 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Calendar,
   ChevronLeft,
   ChevronRight,
+  Pause,
+  Play,
   Search,
 } from 'lucide-react';
+import { focusChildBySelector, resolveRovingIndex } from '../utils/a11y';
 import { HomeFeaturedPackages } from '../components/HomeFeaturedPackages';
 import {
   LatestInsightsSkeleton,
@@ -44,15 +47,20 @@ export function HomePage() {
   const { t, isHindi, getVerticalCopy, getHeroSlideCopy } = useLanguage();
 
   const [slideIdx, setSlideIdx] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [hoverPaused, setHoverPaused] = useState(false);
+  const [focusPaused, setFocusPaused] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  const heroTablistRef = useRef<HTMLDivElement | null>(null);
+
+  const isPaused = hoverPaused || focusPaused || userPaused;
 
   useEffect(() => {
-    if (paused) return;
+    if (isPaused) return;
     const timer = window.setInterval(() => {
       setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
     }, 6500);
     return () => window.clearInterval(timer);
-  }, [paused]);
+  }, [isPaused]);
 
   const currentSlide = HERO_SLIDES[slideIdx];
   const nextSlide = HERO_SLIDES[(slideIdx + 1) % HERO_SLIDES.length];
@@ -63,13 +71,33 @@ export function HomePage() {
   const countByVertical = (slug: VerticalSlug) =>
     activeServices.filter((s) => s.vertical === slug).length;
 
+  const handleHeroTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    const result = resolveRovingIndex({
+      key: e.key,
+      currentIndex: idx,
+      count: HERO_SLIDES.length,
+      orientation: 'horizontal',
+    });
+    if (!result.handled) return;
+    e.preventDefault();
+    setSlideIdx(result.nextIndex);
+    focusChildBySelector(heroTablistRef.current, '[role="tab"]', result.nextIndex);
+  };
+
   return (
     <div className="bg-slate-50 dark:bg-[#081021] overflow-x-clip">
       {/* 1. Hero Section Slider */}
       <section
+        aria-roledescription="carousel"
         aria-label="Featured Advisory Verticals Slider"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
+        onMouseEnter={() => setHoverPaused(true)}
+        onMouseLeave={() => setHoverPaused(false)}
+        onFocusCapture={() => setFocusPaused(true)}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setFocusPaused(false);
+          }
+        }}
         className="relative bg-[#061229] text-white overflow-hidden"
       >
         <div className="relative min-h-[340px] sm:min-h-[420px] lg:min-h-[470px] flex items-center">
@@ -92,7 +120,18 @@ export function HomePage() {
           </div>
 
           <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-5 sm:py-9 lg:py-12">
-            <div className="max-w-3xl space-y-3 sm:space-y-4">
+            <div
+              id="hero-slide-panel"
+              role="tabpanel"
+              aria-roledescription="slide"
+              aria-labelledby={`hero-slide-tab-${currentSlide.id}`}
+              aria-live={isPaused ? 'polite' : 'off'}
+              className="max-w-3xl space-y-3 sm:space-y-4"
+            >
+              <span className="sr-only">
+                Slide {slideIdx + 1} of {HERO_SLIDES.length}:{' '}
+                {localizedSlide?.headline ?? currentSlide.headline}
+              </span>
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] sm:text-sm font-medium text-[#F0C466]">
                 <span>{localizedSlide?.kicker ?? currentSlide.kicker}</span>
                 <span aria-hidden="true">·</span>
@@ -136,6 +175,7 @@ export function HomePage() {
             {/* Slider Controls Bar */}
             <div className="mt-5 sm:mt-8 pt-3.5 sm:pt-5 border-t border-white/15 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
               <div
+                ref={heroTablistRef}
                 role="tablist"
                 aria-label="Hero slide selector"
                 className="flex w-full overflow-x-auto no-scrollbar snap-x gap-2 sm:grid sm:grid-cols-4 flex-1 max-w-3xl"
@@ -148,10 +188,14 @@ export function HomePage() {
                   return (
                     <button
                       key={slide.id}
+                      id={`hero-slide-tab-${slide.id}`}
                       type="button"
                       role="tab"
                       aria-selected={active}
+                      aria-controls="hero-slide-panel"
+                      tabIndex={active ? 0 : -1}
                       onClick={() => setSlideIdx(idx)}
+                      onKeyDown={(e) => handleHeroTabKeyDown(e, idx)}
                       className={`min-w-[148px] sm:min-w-0 shrink-0 snap-start text-left px-3.5 py-2.5 rounded-xl sm:rounded-lg transition-colors border ${
                         active
                           ? 'bg-white/15 border-[#E0A82E] text-white'
@@ -178,7 +222,25 @@ export function HomePage() {
                 })}
               </div>
 
-              <div className="hidden sm:flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setUserPaused((prev) => !prev)}
+                  aria-pressed={userPaused}
+                  aria-label={
+                    userPaused
+                      ? 'Resume automatic slide rotation'
+                      : 'Pause automatic slide rotation'
+                  }
+                  title={userPaused ? 'Resume slider' : 'Pause slider'}
+                  className="w-10 h-10 inline-flex items-center justify-center rounded-lg border border-white/25 hover:bg-white/10 text-white transition-colors"
+                >
+                  {userPaused ? (
+                    <Play className="w-4 h-4" aria-hidden="true" />
+                  ) : (
+                    <Pause className="w-4 h-4" aria-hidden="true" />
+                  )}
+                </button>
                 <button
                   type="button"
                   onClick={() =>
@@ -275,7 +337,7 @@ export function HomePage() {
                 className="w-full h-11 sm:h-auto flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl sm:rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-600 dark:text-slate-300 hover:border-[#C8921F] active:scale-[0.99] transition-all"
               >
                 <span className="inline-flex items-center gap-2 truncate">
-                  <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-400 shrink-0" />
+                  <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
                   <span className="truncate">{t('home.searchPlaceholder')}</span>
                 </span>
                 <span className="hidden sm:inline font-mono text-[11px] text-slate-400 shrink-0">

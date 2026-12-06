@@ -16,6 +16,7 @@ import {
 import { useAdvisory } from '../context/AdvisoryContext';
 import { VERTICALS, VERTICAL_LIST } from '../data/catalog';
 import type { Testimonial, VerticalSlug } from '../types/advisory';
+import { focusChildBySelector, resolveRovingIndex } from '../utils/a11y';
 import {
   computeAutoPlayProgress,
   filterTestimonialsByVertical,
@@ -87,6 +88,7 @@ export function TestimonialCarousel({
   const elapsedMsRef = useRef<number>(0);
   const progressBarRef = useRef<HTMLDivElement | null>(null);
   const activeCardProgressRef = useRef<HTMLSpanElement | null>(null);
+  const filterTablistRef = useRef<HTMLDivElement | null>(null);
 
   // Sync filter when navigating between vertical landing pages
   useEffect(() => {
@@ -395,51 +397,98 @@ export function TestimonialCarousel({
         </SectionHeaderReveal>
 
         {/* Interactive 4-Vertical Filter Tabs (Landing Page Mode) */}
-        {showVerticalFilter && !vertical && (
-          <div
-            role="tablist"
-            aria-label="Filter client testimonials by service vertical"
-            className="flex overflow-x-auto no-scrollbar flex-nowrap sm:flex-wrap gap-1.5 p-1 bg-slate-100 dark:bg-[#0F1B33] rounded-xl sm:rounded-lg border border-slate-200/80 dark:border-slate-800"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={selectedFilter === 'all'}
-              onClick={() => handleFilterChange('all')}
-              className={`min-h-[40px] sm:min-h-0 px-3.5 py-2 sm:py-1.5 text-xs font-medium rounded-lg sm:rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                selectedFilter === 'all'
-                  ? 'bg-white dark:bg-[#162747] text-[#0B2559] dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              All Verticals ({sourceItems.length})
-            </button>
-            {VERTICAL_LIST.map((v) => {
-              const count = sourceItems.filter((t) => t.vertical === v.slug).length;
-              return (
-                <button
-                  key={v.slug}
-                  type="button"
-                  role="tab"
-                  aria-selected={selectedFilter === v.slug}
-                  onClick={() => handleFilterChange(v.slug)}
-                  className={`min-h-[40px] sm:min-h-0 px-3.5 py-2 sm:py-1.5 text-xs font-medium rounded-lg sm:rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                    selectedFilter === v.slug
-                      ? 'bg-white dark:bg-[#162747] text-[#0B2559] dark:text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {v.shortTitle} ({count})
-                </button>
+        {showVerticalFilter && !vertical && (() => {
+          const filterOptions: Array<VerticalSlug | 'all'> = [
+            'all',
+            ...VERTICAL_LIST.map((v) => v.slug),
+          ];
+          const handleFilterTabKeyDown = (
+            e: React.KeyboardEvent<HTMLButtonElement>,
+            idx: number
+          ) => {
+            const result = resolveRovingIndex({
+              key: e.key,
+              currentIndex: idx,
+              count: filterOptions.length,
+              orientation: 'horizontal',
+            });
+            if (!result.handled) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const nextVal = filterOptions[result.nextIndex];
+            if (nextVal) {
+              handleFilterChange(nextVal);
+              focusChildBySelector(
+                filterTablistRef.current,
+                '[role="tab"]',
+                result.nextIndex
               );
-            })}
-          </div>
-        )}
+            }
+          };
+
+          return (
+            <div
+              ref={filterTablistRef}
+              role="tablist"
+              aria-label="Filter client testimonials by service vertical"
+              className="flex overflow-x-auto no-scrollbar flex-nowrap sm:flex-wrap gap-1.5 p-1 bg-slate-100 dark:bg-[#0F1B33] rounded-xl sm:rounded-lg border border-slate-200/80 dark:border-slate-800"
+            >
+              <button
+                id="testimonial-filter-tab-all"
+                type="button"
+                role="tab"
+                aria-selected={selectedFilter === 'all'}
+                aria-controls="testimonial-carousel-stage"
+                tabIndex={selectedFilter === 'all' ? 0 : -1}
+                onClick={() => handleFilterChange('all')}
+                onKeyDown={(e) => handleFilterTabKeyDown(e, 0)}
+                className={`min-h-[40px] sm:min-h-0 px-3.5 py-2 sm:py-1.5 text-xs font-medium rounded-lg sm:rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                  selectedFilter === 'all'
+                    ? 'bg-white dark:bg-[#162747] text-[#0B2559] dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                All Verticals ({sourceItems.length})
+              </button>
+              {VERTICAL_LIST.map((v, vIdx) => {
+                const count = sourceItems.filter((t) => t.vertical === v.slug).length;
+                const isSelected = selectedFilter === v.slug;
+                return (
+                  <button
+                    key={v.slug}
+                    id={`testimonial-filter-tab-${v.slug}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    aria-controls="testimonial-carousel-stage"
+                    tabIndex={isSelected ? 0 : -1}
+                    onClick={() => handleFilterChange(v.slug)}
+                    onKeyDown={(e) => handleFilterTabKeyDown(e, vIdx + 1)}
+                    className={`min-h-[40px] sm:min-h-0 px-3.5 py-2 sm:py-1.5 text-xs font-medium rounded-lg sm:rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                      isSelected
+                        ? 'bg-white dark:bg-[#162747] text-[#0B2559] dark:text-white shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {v.shortTitle} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })()}
 
         {/* Swipeable Featured Testimonial Stage */}
         {current && verticalMeta ? (
           <FadeInUp distance={18} initialScale={0.99} delay={0.06}>
           <div
+            id="testimonial-carousel-stage"
+            role={showVerticalFilter && !vertical ? 'tabpanel' : undefined}
+            aria-labelledby={
+              showVerticalFilter && !vertical
+                ? `testimonial-filter-tab-${selectedFilter}`
+                : undefined
+            }
             className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0F1B33]"
             style={{ touchAction: 'pan-y' }}
           >

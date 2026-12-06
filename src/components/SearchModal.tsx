@@ -8,6 +8,8 @@ import {
   type SearchTriggerSource,
   normalizeSearchTermForAnalytics,
 } from '../utils/analytics';
+import { useDialogA11y } from '../hooks/useDialogA11y';
+import { resolveListboxActiveIndex } from '../utils/a11y';
 import {
   buildFocusedExcerpt,
   splitHighlightedSegments,
@@ -64,26 +66,29 @@ export function SearchModal() {
   } = useAdvisory();
   const { trackSearch, trackSearchResultSelect } = useGtm();
   const [query, setQuery] = useState('');
+  const [activeResultIdx, setActiveResultIdx] = useState(-1);
+  const dialogContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const lastLoggedTermRef = useRef<string>('');
 
+  useDialogA11y({
+    isOpen: searchOpen,
+    onClose: () => setSearchOpen(false),
+    containerRef: dialogContainerRef,
+    initialFocusRef: inputRef,
+  });
+
   useEffect(() => {
-    if (searchOpen) {
-      setTimeout(() => inputRef.current?.focus(), 40);
-    } else {
+    if (!searchOpen) {
       setQuery('');
+      setActiveResultIdx(-1);
       lastLoggedTermRef.current = '';
     }
   }, [searchOpen]);
 
   useEffect(() => {
-    if (!searchOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSearchOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [searchOpen, setSearchOpen]);
+    setActiveResultIdx(-1);
+  }, [query]);
 
   const results = useMemo(
     () => searchSiteContent(query, services, blogPosts),
@@ -189,6 +194,11 @@ export function SearchModal() {
     });
   };
 
+  const activeOptionId =
+    activeResultIdx >= 0 && activeResultIdx < results.length
+      ? `search-result-option-${activeResultIdx}`
+      : undefined;
+
   return (
     <div
       role="dialog"
@@ -198,6 +208,8 @@ export function SearchModal() {
       onClick={() => setSearchOpen(false)}
     >
       <div
+        ref={dialogContainerRef}
+        tabIndex={-1}
         className="w-full max-w-2xl bg-white dark:bg-[#0F1B33] border-t sm:border border-slate-200 dark:border-slate-700 rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden max-h-[85dvh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
@@ -213,9 +225,35 @@ export function SearchModal() {
             ref={inputRef}
             id="global-site-search"
             type="text"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={Boolean(query.trim()) && results.length > 0}
+            aria-controls="search-results-listbox"
+            aria-activedescendant={activeOptionId}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
+              if (query.trim() && results.length > 0) {
+                const nav = resolveListboxActiveIndex({
+                  key: e.key,
+                  activeIndex: activeResultIdx,
+                  count: results.length,
+                });
+                if (nav.handled) {
+                  e.preventDefault();
+                  setActiveResultIdx(nav.nextIndex);
+                  const optionEl = document.getElementById(
+                    `search-result-option-${nav.nextIndex}`
+                  );
+                  optionEl?.scrollIntoView({ block: 'nearest' });
+                  return;
+                }
+                if (e.key === 'Enter' && activeResultIdx >= 0 && results[activeResultIdx]) {
+                  e.preventDefault();
+                  handleResultNavigate(results[activeResultIdx], activeResultIdx);
+                  return;
+                }
+              }
               if (e.key === 'Enter') {
                 logSearchTerm(query, results, 'submit');
               }
@@ -231,6 +269,14 @@ export function SearchModal() {
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
+        </div>
+
+        <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+          {query.trim()
+            ? results.length === 0
+              ? `No results found for ${query}`
+              : `${results.length} matching results found. Use Up and Down arrow keys to browse and Enter to open.`
+            : ''}
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-4 sm:max-h-[60vh]">
@@ -262,14 +308,29 @@ export function SearchModal() {
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
-              {results.map((item, idx) => (
+            <div
+              id="search-results-listbox"
+              role="listbox"
+              aria-label="Search results"
+              className="divide-y divide-slate-100 dark:divide-slate-800"
+            >
+              {results.map((item, idx) => {
+                const isHighlighted = idx === activeResultIdx;
+                return (
                 <div
                   key={`${item.type}-${item.id}`}
-                  className="py-3 flex items-start justify-between gap-3"
+                  id={`search-result-option-${idx}`}
+                  role="option"
+                  aria-selected={isHighlighted}
+                  className={`py-3 px-2 -mx-2 rounded-lg flex items-start justify-between gap-3 transition-colors ${
+                    isHighlighted
+                      ? 'bg-slate-100/90 dark:bg-slate-800/80 ring-1 ring-[#C8921F]/60'
+                      : ''
+                  }`}
                 >
                   <button
                     type="button"
+                    onMouseEnter={() => setActiveResultIdx(idx)}
                     onClick={() => handleResultNavigate(item, idx)}
                     className="flex-1 min-w-0 text-left group py-0.5"
                   >
@@ -293,6 +354,7 @@ export function SearchModal() {
                       <button
                         type="button"
                         onClick={() => handleResultBook(item, idx)}
+                        aria-label={`Book consultation for ${item.title}`}
                         className="px-3 min-h-[38px] sm:min-h-0 sm:px-2.5 sm:py-1.5 text-xs font-medium rounded-lg sm:rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#C8921F]"
                       >
                         Book
@@ -308,7 +370,8 @@ export function SearchModal() {
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

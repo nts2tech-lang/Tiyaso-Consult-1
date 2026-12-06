@@ -32,6 +32,7 @@ import {
   getPublicPackagesByCategory,
   toggleComparePackageSelection,
 } from '../utils/packages';
+import { focusChildBySelector, resolveRovingIndex } from '../utils/a11y';
 import { buildWhatsAppUrl } from '../utils/seo';
 import { validateSafeUrl } from '../utils/validators';
 
@@ -90,6 +91,7 @@ export function PackagesPage() {
   }, [viewMode, publicCategories, activeCategory]);
 
   const catalogRef = useRef<HTMLDivElement | null>(null);
+  const categoryTablistRef = useRef<HTMLDivElement | null>(null);
 
   // Respect hash deep-links like /packages#packages-ngo-growth or /packages#ngo-growth
   useEffect(() => {
@@ -122,6 +124,29 @@ export function PackagesPage() {
       if (window.scrollY > top - 140) {
         catalogRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
+    }
+  };
+
+  const handleCategoryTabKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    idx: number
+  ) => {
+    const result = resolveRovingIndex({
+      key: e.key,
+      currentIndex: idx,
+      count: publicCategories.length,
+      orientation: 'horizontal',
+    });
+    if (!result.handled) return;
+    e.preventDefault();
+    const nextCat = publicCategories[result.nextIndex];
+    if (nextCat) {
+      handleCategoryTabClick(nextCat);
+      focusChildBySelector(
+        categoryTablistRef.current,
+        '[role="tab"]',
+        result.nextIndex
+      );
     }
   };
 
@@ -267,19 +292,24 @@ export function PackagesPage() {
       <div className="sticky top-14 lg:top-16 z-30 bg-white/95 dark:bg-[#0B1528]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div
+            ref={categoryTablistRef}
             role="tablist"
             aria-label="Consulting Package Categories"
             className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 md:pb-0"
           >
-            {publicCategories.map((cat) => {
+            {publicCategories.map((cat, idx) => {
               const isSelected = activeCategory?.id === cat.id;
               return (
                 <button
                   key={cat.id}
+                  id={`packages-tab-${cat.id}`}
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
+                  aria-controls={`packages-${cat.slug}`}
+                  tabIndex={isSelected ? 0 : -1}
                   onClick={() => handleCategoryTabClick(cat)}
+                  onKeyDown={(e) => handleCategoryTabKeyDown(e, idx)}
                   className={`shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
                     isSelected
                       ? 'bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] shadow-sm'
@@ -312,6 +342,7 @@ export function PackagesPage() {
 
             <button
               type="button"
+              aria-pressed={viewMode === 'all'}
               onClick={() =>
                 setViewMode((prev) => (prev === 'tabbed' ? 'all' : 'tabbed'))
               }
@@ -387,7 +418,12 @@ export function PackagesPage() {
               <section
                 key={category.id}
                 id={`packages-${category.slug}`}
-                aria-labelledby={`cat-heading-${category.slug}`}
+                role={viewMode === 'tabbed' ? 'tabpanel' : undefined}
+                aria-labelledby={
+                  viewMode === 'tabbed'
+                    ? `packages-tab-${category.id}`
+                    : `cat-heading-${category.slug}`
+                }
                 className={
                   catIdx > 0
                     ? 'scroll-mt-36 pt-12 border-t border-slate-200 dark:border-slate-800 space-y-8'
@@ -510,12 +546,13 @@ export function PackagesPage() {
                       <table className="w-full text-left border-collapse min-w-[640px]">
                         <thead>
                           <tr className="bg-slate-50 dark:bg-[#0B1528] border-b border-slate-200 dark:border-slate-800 text-xs">
-                            <th className="py-3.5 px-5 font-semibold text-slate-600 dark:text-slate-300 w-[26%]">
+                            <th scope="col" className="py-3.5 px-5 font-semibold text-slate-600 dark:text-slate-300 w-[26%]">
                               Comparison Area
                             </th>
                             {catPackages.map((pkg) => (
                               <th
                                 key={pkg.id}
+                                scope="col"
                                 className="py-3.5 px-4 font-semibold text-[#0B2559] dark:text-white"
                               >
                                 <div className="flex flex-col gap-0.5">
@@ -532,9 +569,9 @@ export function PackagesPage() {
                         </thead>
                         <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800 text-xs sm:text-[13px]">
                           <tr>
-                            <td className="py-3.5 px-5 font-medium text-slate-700 dark:text-slate-300">
+                            <th scope="row" className="py-3.5 px-5 font-medium text-slate-700 dark:text-slate-300 text-left">
                               Pricing Structure
-                            </td>
+                            </th>
                             {catPackages.map((pkg) => {
                               const formatted = formatPackagePrice(pkg);
                               return (
@@ -554,9 +591,9 @@ export function PackagesPage() {
                           </tr>
 
                           <tr>
-                            <td className="py-3.5 px-5 font-medium text-slate-700 dark:text-slate-300">
+                            <th scope="row" className="py-3.5 px-5 font-medium text-slate-700 dark:text-slate-300 text-left">
                               Typical Timeline
-                            </td>
+                            </th>
                             {catPackages.map((pkg) => (
                               <td
                                 key={pkg.id}
@@ -568,9 +605,9 @@ export function PackagesPage() {
                           </tr>
 
                           <tr>
-                            <td className="py-3.5 px-5 font-medium text-slate-700 dark:text-slate-300 align-top">
+                            <th scope="row" className="py-3.5 px-5 font-medium text-slate-700 dark:text-slate-300 align-top text-left">
                               Core Deliverables
-                            </td>
+                            </th>
                             {catPackages.map((pkg) => (
                               <td
                                 key={pkg.id}
@@ -592,9 +629,9 @@ export function PackagesPage() {
                           </tr>
 
                           <tr>
-                            <td className="py-3.5 px-5 font-medium text-slate-700 dark:text-slate-300 align-top">
+                            <th scope="row" className="py-3.5 px-5 font-medium text-slate-700 dark:text-slate-300 align-top text-left">
                               Additional Benefits
-                            </td>
+                            </th>
                             {catPackages.map((pkg) => (
                               <td
                                 key={pkg.id}
@@ -614,9 +651,9 @@ export function PackagesPage() {
                           </tr>
 
                           <tr className="bg-slate-50/70 dark:bg-[#0B1528]/60">
-                            <td className="py-3.5 px-5 font-medium text-slate-700 dark:text-slate-300">
+                            <th scope="row" className="py-3.5 px-5 font-medium text-slate-700 dark:text-slate-300 text-left">
                               Action
-                            </td>
+                            </th>
                             {catPackages.map((pkg) => (
                               <td key={pkg.id} className="py-3.5 px-4">
                                 <button

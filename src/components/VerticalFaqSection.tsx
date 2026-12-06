@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, ChevronDown, RotateCcw, Search } from 'lucide-react';
 import { FadeInUp } from './MotionPrimitives';
 import { useAdvisory } from '../context/AdvisoryContext';
 import { VERTICALS } from '../data/catalog';
 import type { VerticalSlug } from '../types/advisory';
+import { focusChildBySelector, resolveRovingIndex } from '../utils/a11y';
 import { filterFaqs } from '../utils/seo';
 
 export function VerticalFaqSection({ slug }: { slug: VerticalSlug }) {
@@ -13,6 +14,7 @@ export function VerticalFaqSection({ slug }: { slug: VerticalSlug }) {
   const [selectedTopic, setSelectedTopic] = useState<string>('all');
   const [faqQuery, setFaqQuery] = useState<string>('');
   const [openIds, setOpenIds] = useState<string[]>([]);
+  const accordionRef = useRef<HTMLDivElement | null>(null);
 
   const verticalFaqs = useMemo(
     () => filterFaqs(faqs, slug, 'all', ''),
@@ -186,7 +188,11 @@ export function VerticalFaqSection({ slug }: { slug: VerticalSlug }) {
         {/* Right Accordion Stack */}
         <div className="lg:col-span-8 space-y-3.5 sm:space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-200 dark:border-slate-800">
-            <div className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
+            <div
+              role="status"
+              aria-live="polite"
+              className="text-xs text-slate-600 dark:text-slate-400 tabular-nums"
+            >
               Showing {visibleFaqs.length} of {verticalFaqs.length} questions
               {selectedTopic !== 'all' ? ` · ${selectedTopic}` : ''}
             </div>
@@ -219,7 +225,10 @@ export function VerticalFaqSection({ slug }: { slug: VerticalSlug }) {
               </button>
             </div>
           ) : (
-            <div className="rounded-2xl sm:rounded-xl bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden">
+            <div
+              ref={accordionRef}
+              className="rounded-2xl sm:rounded-xl bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden"
+            >
               {visibleFaqs.map((faq, idx) => {
                 const isOpen = openIds.includes(faq.id);
                 const buttonId = `faq-trigger-${faq.id}`;
@@ -230,9 +239,25 @@ export function VerticalFaqSection({ slug }: { slug: VerticalSlug }) {
                       <button
                         id={buttonId}
                         type="button"
+                        data-faq-trigger="true"
                         aria-expanded={isOpen}
                         aria-controls={panelId}
                         onClick={() => toggleItem(faq.id)}
+                        onKeyDown={(e) => {
+                          const result = resolveRovingIndex({
+                            key: e.key,
+                            currentIndex: idx,
+                            count: visibleFaqs.length,
+                            orientation: 'vertical',
+                          });
+                          if (!result.handled) return;
+                          e.preventDefault();
+                          focusChildBySelector(
+                            accordionRef.current,
+                            '[data-faq-trigger="true"]',
+                            result.nextIndex
+                          );
+                        }}
                         className="w-full px-4 sm:px-6 py-4 sm:py-5 min-h-[56px] text-left flex items-start justify-between gap-3 sm:gap-4 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C8921F] transition-colors"
                       >
                         <div className="space-y-1 pr-1 sm:pr-2">

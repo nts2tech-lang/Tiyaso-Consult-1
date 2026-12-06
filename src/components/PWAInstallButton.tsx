@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Download, Share, X } from 'lucide-react';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
 interface PWAInstallButtonProps {
@@ -9,6 +10,13 @@ interface PWAInstallButtonProps {
 export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
+  const iosDialogRef = useRef<HTMLDivElement>(null);
+
+  useDialogA11y({
+    isOpen: showIOSGuide,
+    onClose: () => setShowIOSGuide(false),
+    containerRef: iosDialogRef,
+  });
 
   if (isInstalled) {
     return null;
@@ -55,16 +63,21 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Install TiyaSo Advisory on iPhone or iPad"
+            aria-labelledby="ios-install-guide-title"
             className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
             onClick={() => setShowIOSGuide(false)}
           >
             <div
+              ref={iosDialogRef}
+              tabIndex={-1}
               className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-700 p-6 shadow-2xl space-y-4"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-3">
-                <h3 className="text-base font-semibold text-[#0B2559] dark:text-white">
+                <h3
+                  id="ios-install-guide-title"
+                  className="text-base font-semibold text-[#0B2559] dark:text-white"
+                >
                   Install on iPhone / iPad
                 </h3>
                 <button

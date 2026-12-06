@@ -754,9 +754,9 @@ export function buildPageSeoMeta(
     case '/':
     default:
       return {
-        title: `TiyaSo Advisory — NGO, Business, Preschool & Campaign`,
+        title: `TiyaSo Advisory — NGO, Business, Play School & Election`,
         description:
-          'TiyaSo Advisory Consultation (Tiyaso Pvt Ltd) delivers NGO CSR & Grants, Business Growth, Play School Setup & Election Campaign consulting in India.',
+          'TiyaSo Advisory (Tiyaso Pvt Ltd) offers 4 consulting services in India: NGO Growth & CSR, Business Growth, Play School Setup & Election Campaign Consulting.',
         canonicalUrl: toAbsoluteUrl(baseUrl, '/'),
         robots: PUBLIC_ROBOTS_DIRECTIVE,
         ogType: 'website',
@@ -1002,6 +1002,29 @@ export function buildStructuredDataGraph(
     websiteNode,
     webPageNode,
   ];
+
+  // Homepage 4-Service SiteNavigationElement & ItemList for Google Sitelinks discovery
+  if (parsed.kind === 'static' && parsed.staticRoute === '/') {
+    const coreVerticals = [
+      VERTICALS['ngo-growth'],
+      VERTICALS['business-growth'],
+      VERTICALS['play-school'],
+      VERTICALS['election-campaign'],
+    ];
+    graph.push({
+      '@type': 'ItemList',
+      '@id': `${baseUrl}/#core-services`,
+      name: 'TiyaSo Advisory — 4 Core Consulting Services in India',
+      numberOfItems: coreVerticals.length,
+      itemListElement: coreVerticals.map((v, idx) => ({
+        '@type': 'SiteNavigationElement',
+        position: idx + 1,
+        name: v.title,
+        description: v.description,
+        url: toAbsoluteUrl(baseUrl, `/services/${v.slug}`),
+      })),
+    });
+  }
 
   // BreadcrumbList for all inner pages
   if (meta.breadcrumbs.length > 1) {

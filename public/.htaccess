@@ -1,0 +1,56 @@
+# Apache / LiteSpeed (.htaccess) for TiyaSo Advisory Consultation (https://tiyaso.com)
+# Optimized for Hostinger static hosting + pre-rendered SEO pages + React SPA fallback
+
+Options -MultiViews -Indexes
+DirectorySlash Off
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # 1. Canonicalize to https://tiyaso.com (non-www + HTTPS)
+  RewriteCond %{HTTPS} !=on [OR]
+  RewriteCond %{HTTP_HOST} ^www\.tiyaso\.com$ [NC]
+  RewriteRule ^ https://tiyaso.com%{REQUEST_URI} [L,R=301]
+
+  # 2. Strip trailing slash on non-root URLs to match canonical tags
+  RewriteCond %{REQUEST_URI} ^/(.+)/$
+  RewriteRule ^(.+)/$ https://tiyaso.com/$1 [L,R=301]
+
+  # 3. Serve pre-rendered static SEO HTML for public routes (e.g., /services/ngo-growth -> /services/ngo-growth/index.html)
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}/index.html -f
+  RewriteRule ^(.*)$ /$1/index.html [L]
+
+  # 4. Serve existing static files directly (robots.txt, sitemap.xml, favicon.ico, assets, etc.)
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^ - [L]
+
+  # 5. SPA fallback for client-side routes (e.g., /admin)
+  RewriteRule ^ /index.html [L]
+</IfModule>
+
+# Ensure search engines can always index & display full snippets for public pages
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html)$">
+    Header set X-Robots-Tag "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    Header set Cache-Control "public, max-age=300, stale-while-revalidate=3600"
+  </FilesMatch>
+
+  <FilesMatch "^(robots\.txt|sitemap\.xml|rss\.xml|llms\.txt|llms-full\.txt)$">
+    Header set Cache-Control "public, max-age=3600"
+  </FilesMatch>
+
+  <FilesMatch "^(favicon\.ico|favicon-48x48\.png|apple-touch-icon\.png|pwa-192x192\.png|pwa-512x512\.png|icon\.svg)$">
+    Header set Cache-Control "public, max-age=86400"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_mime.c>
+  AddType image/x-icon .ico
+  AddType image/svg+xml .svg
+  AddType image/webp .webp
+  AddType application/xml .xml
+  AddType text/plain .txt
+  AddType application/manifest+json .webmanifest
+</IfModule>

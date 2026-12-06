@@ -17,6 +17,7 @@ import { FadeInUp } from '../components/MotionPrimitives';
 import { useAdvisory } from '../context/AdvisoryContext';
 import { useLanguage } from '../context/LanguageContext';
 import { VERTICAL_LIST } from '../data/catalog';
+import { focusChildBySelector, resolveRovingIndex } from '../utils/a11y';
 import {
   type ContactInquiryField,
   validateContactInquiryField,
@@ -62,11 +63,29 @@ export function ContactPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<string | null>(null);
 
+  const deskTablistRef = useRef<HTMLDivElement | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
   const subjectRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
+
+  const deskTabs: Array<'general' | 'csr-donor'> = ['general', 'csr-donor'];
+  const handleDeskTabKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    idx: number
+  ) => {
+    const result = resolveRovingIndex({
+      key: e.key,
+      currentIndex: idx,
+      count: deskTabs.length,
+      orientation: 'horizontal',
+    });
+    if (!result.handled) return;
+    e.preventDefault();
+    setActiveDesk(deskTabs[result.nextIndex]);
+    focusChildBySelector(deskTablistRef.current, '[role="tab"]', result.nextIndex);
+  };
 
   const liveValidation = useMemo(
     () =>
@@ -269,7 +288,7 @@ export function ContactPage() {
 
             <div className="space-y-3.5 sm:space-y-4 text-[13px] sm:text-sm text-slate-700 dark:text-slate-300">
               <div className="flex items-start gap-3">
-                <MapPin className="w-4 h-4 text-[#C8921F] mt-1 shrink-0" />
+                <MapPin className="w-4 h-4 text-[#C8921F] mt-1 shrink-0" aria-hidden="true" />
                 <div>
                   <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {t('contact.registeredOffice')}
@@ -279,7 +298,7 @@ export function ContactPage() {
               </div>
 
               <div className="flex items-start gap-3">
-                <Phone className="w-4 h-4 text-[#C8921F] mt-1 shrink-0" />
+                <Phone className="w-4 h-4 text-[#C8921F] mt-1 shrink-0" aria-hidden="true" />
                 <div>
                   <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {t('contact.helpline')}
@@ -300,7 +319,7 @@ export function ContactPage() {
               </div>
 
               <div className="flex items-start gap-3">
-                <Mail className="w-4 h-4 text-[#C8921F] mt-1 shrink-0" />
+                <Mail className="w-4 h-4 text-[#C8921F] mt-1 shrink-0" aria-hidden="true" />
                 <div className="min-w-0">
                   <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {t('contact.officialEmail')}
@@ -315,7 +334,7 @@ export function ContactPage() {
               </div>
 
               <div className="flex items-start gap-3">
-                <Clock className="w-4 h-4 text-[#C8921F] mt-1 shrink-0" />
+                <Clock className="w-4 h-4 text-[#C8921F] mt-1 shrink-0" aria-hidden="true" />
                 <div>
                   <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {t('contact.hours')}
@@ -325,7 +344,7 @@ export function ContactPage() {
               </div>
 
               <div className="flex items-start gap-3">
-                <Globe2 className="w-4 h-4 text-[#C8921F] mt-1 shrink-0" />
+                <Globe2 className="w-4 h-4 text-[#C8921F] mt-1 shrink-0" aria-hidden="true" />
                 <div>
                   <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {t('contact.regionalDesks')}
@@ -389,15 +408,20 @@ export function ContactPage() {
         >
           <div id="csr-donor" className="scroll-mt-24">
             <div
+              ref={deskTablistRef}
               role="tablist"
               aria-label="Inquiry desk selector"
               className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 mb-6"
             >
               <button
+                id="contact-tab-general"
                 type="button"
                 role="tab"
                 aria-selected={activeDesk === 'general'}
+                aria-controls="contact-panel-general"
+                tabIndex={activeDesk === 'general' ? 0 : -1}
                 onClick={() => setActiveDesk('general')}
+                onKeyDown={(e) => handleDeskTabKeyDown(e, 0)}
                 className={`min-h-[40px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
                   activeDesk === 'general'
                     ? 'bg-white dark:bg-[#162747] text-[#0B2559] dark:text-white shadow-sm'
@@ -407,10 +431,14 @@ export function ContactPage() {
                 {t('contact.tabGeneral')}
               </button>
               <button
+                id="contact-tab-csr-donor"
                 type="button"
                 role="tab"
                 aria-selected={activeDesk === 'csr-donor'}
+                aria-controls="contact-panel-csr-donor"
+                tabIndex={activeDesk === 'csr-donor' ? 0 : -1}
                 onClick={() => setActiveDesk('csr-donor')}
+                onKeyDown={(e) => handleDeskTabKeyDown(e, 1)}
                 className={`min-h-[40px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
                   activeDesk === 'csr-donor'
                     ? 'bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] shadow-sm'
@@ -423,7 +451,11 @@ export function ContactPage() {
           </div>
 
           {activeDesk === 'csr-donor' ? (
-            <div>
+            <div
+              id="contact-panel-csr-donor"
+              role="tabpanel"
+              aria-labelledby="contact-tab-csr-donor"
+            >
               <h2 className="text-xl sm:text-2xl font-semibold text-[#0B2559] dark:text-white mb-1.5 sm:mb-2">
                 {t('contact.csrHeading')}
               </h2>
@@ -433,7 +465,11 @@ export function ContactPage() {
               <CsrDonorInquiryForm embedded idPrefix="contact-csr-donor" />
             </div>
           ) : (
-            <>
+            <div
+              id="contact-panel-general"
+              role="tabpanel"
+              aria-labelledby="contact-tab-general"
+            >
               <h2 className="text-xl sm:text-2xl font-semibold text-[#0B2559] dark:text-white mb-1.5 sm:mb-2">
                 {t('contact.sendMessageHeading')}
               </h2>
@@ -442,9 +478,13 @@ export function ContactPage() {
               </p>
 
           {confirmation ? (
-            <div className="p-5 sm:p-6 rounded-2xl sm:rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-4">
+            <div
+              role="status"
+              aria-live="polite"
+              className="p-5 sm:p-6 rounded-2xl sm:rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-4"
+            >
               <div className="flex items-start gap-3">
-                <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
                 <div>
                   <h3 className="text-base font-semibold text-slate-900 dark:text-white">
                     Inquiry Logged Successfully
@@ -505,6 +545,8 @@ export function ContactPage() {
                       autoComplete="name"
                       maxLength={120}
                       value={name}
+                      required
+                      aria-required="true"
                       aria-invalid={Boolean(errors.name)}
                       aria-describedby={errors.name ? 'contact-name-error' : undefined}
                       onChange={(e) => handleFieldChange('name', e.target.value, setName)}
@@ -550,6 +592,8 @@ export function ContactPage() {
                       autoComplete="email"
                       maxLength={160}
                       value={email}
+                      required
+                      aria-required="true"
                       aria-invalid={Boolean(errors.email)}
                       aria-describedby={errors.email ? 'contact-email-error' : undefined}
                       onChange={(e) => handleFieldChange('email', e.target.value, setEmail)}
@@ -673,6 +717,8 @@ export function ContactPage() {
                     type="text"
                     maxLength={180}
                     value={subject}
+                    required
+                    aria-required="true"
                     aria-invalid={Boolean(errors.subject)}
                     aria-describedby={errors.subject ? 'contact-subject-error' : undefined}
                     onChange={(e) => handleFieldChange('subject', e.target.value, setSubject)}
@@ -730,6 +776,8 @@ export function ContactPage() {
                   rows={5}
                   maxLength={2000}
                   value={message}
+                  required
+                  aria-required="true"
                   aria-invalid={Boolean(errors.message)}
                   aria-describedby={errors.message ? 'contact-message-error' : undefined}
                   onChange={(e) => handleFieldChange('message', e.target.value, setMessage)}
@@ -768,7 +816,11 @@ export function ContactPage() {
                   )}
                 </button>
                 {liveValidation.success && (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                  <span
+                    role="status"
+                    aria-live="polite"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400"
+                  >
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>All required fields look good</span>
                   </span>
@@ -776,7 +828,7 @@ export function ContactPage() {
               </div>
             </form>
           )}
-            </>
+            </div>
           )}
         </FadeInUp>
       </section>
