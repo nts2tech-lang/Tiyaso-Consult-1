@@ -200,5 +200,6 @@ Disallow: /preview/
 Disallow: /api/internal/
 
 Sitemap: https://tiyaso.com/sitemap.xml
+# RSS 2.0 Syndication Feed: https://tiyaso.com/rss.xml
 # AI Knowledge Index (llmstxt.org): https://tiyaso.com/llms.txt
 # Full AI Reference: https://tiyaso.com/llms-full.txt

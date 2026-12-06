@@ -148,6 +148,7 @@ export function generateRobotsTxt(
   });
 
   lines.push(`Sitemap: ${sitemapUrl}`);
+  lines.push(`# RSS 2.0 Syndication Feed: ${baseUrl}/rss.xml`);
   lines.push(`# AI Knowledge Index (llmstxt.org): ${baseUrl}/llms.txt`);
   lines.push(`# Full AI Reference: ${baseUrl}/llms-full.txt`);
   lines.push('');

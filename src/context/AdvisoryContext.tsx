@@ -314,6 +314,15 @@ interface AdvisoryContextValue {
     usedFallbackSender: boolean;
     message: string;
   }>;
+  submitIndexNowPing: (urls?: string[]) => Promise<{
+    ok: boolean;
+    status?: number;
+    submittedCount: number;
+    host: string;
+    keyLocation: string;
+    submittedUrls: string[];
+    message: string;
+  }>;
   completeMfaChallenge: () => void;
   enableMfaWithCode: (code: string) => Promise<boolean>;
   disableMfa: () => void;
@@ -484,6 +493,25 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     return Array.from(byId.values()).sort((a, b) => a.number - b.number);
   };
 
+  const mergeSeededBlogPosts = (stored: BlogPost[]): BlogPost[] => {
+    const byId = new Map<string, BlogPost>();
+    const existingSlugs = new Set<string>();
+    for (const post of stored) {
+      byId.set(post.id, post);
+      existingSlugs.add(post.slug.trim().toLowerCase());
+    }
+    for (const seed of INITIAL_BLOG_POSTS) {
+      const slugKey = seed.slug.trim().toLowerCase();
+      if (!byId.has(seed.id) && !existingSlugs.has(slugKey)) {
+        byId.set(seed.id, seed);
+        existingSlugs.add(slugKey);
+      }
+    }
+    return Array.from(byId.values()).sort((a, b) =>
+      b.publishedAt.localeCompare(a.publishedAt)
+    );
+  };
+
   const [services, setServices] = useState<ServiceItem[]>(() => {
     const cached = readSessionCache<ServiceItem[]>(
       ADVISORY_SESSION_CACHE_KEYS.services
@@ -500,7 +528,9 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     const cached = readSessionCache<BlogPost[]>(
       ADVISORY_SESSION_CACHE_KEYS.blogPosts
     );
-    return cached ?? loadLocal(STORAGE_KEYS.blogs, INITIAL_BLOG_POSTS);
+    return mergeSeededBlogPosts(
+      cached ?? loadLocal(STORAGE_KEYS.blogs, INITIAL_BLOG_POSTS)
+    );
   });
   const [appointments, setAppointments] = useState<Appointment[]>(() =>
     loadLocal(STORAGE_KEYS.appointments, INITIAL_APPOINTMENTS)
@@ -918,8 +948,9 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
             ADVISORY_SESSION_CACHE_KEYS.blogPosts
           );
           if (cached) {
+            const mergedCached = mergeSeededBlogPosts(cached);
             if (isMountedRef.current) {
-              setBlogPosts(cached);
+              setBlogPosts(mergedCached);
               setBlogPostsLoading(false);
             }
             return;
@@ -932,14 +963,12 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           );
           const blogSnap = await getDocs(blogQuery);
           if (!isMountedRef.current) return;
-          let resolvedPosts = publicDataRef.current.blogPosts;
+          let resolvedPosts = mergeSeededBlogPosts(publicDataRef.current.blogPosts);
           if (!blogSnap.empty) {
             const remote = blogSnap.docs.map((d) => d.data() as BlogPost);
             const byId = new Map(resolvedPosts.map((b) => [b.id, b]));
             remote.forEach((r) => byId.set(r.id, r));
-            resolvedPosts = Array.from(byId.values()).sort((a, b) =>
-              b.publishedAt.localeCompare(a.publishedAt)
-            );
+            resolvedPosts = mergeSeededBlogPosts(Array.from(byId.values()));
             setBlogPosts(resolvedPosts);
           }
           writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.blogPosts, resolvedPosts);
@@ -2018,6 +2047,52 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
       };
     },
     [resolveAdminAuthHeader, activeActorEmail, parseAdminApiJson]
+  );
+
+  const submitIndexNowPing: AdvisoryContextValue['submitIndexNowPing'] = useCallback(
+    async (urls?: string[]) => {
+      const authHeader = await resolveAdminAuthHeader();
+      if (!authHeader) {
+        throw new Error('Sign in to the Admin Console before submitting URLs to IndexNow.');
+      }
+      const resp = await fetch('/api/admin/seo/indexnow-ping', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: authHeader,
+        },
+        body: JSON.stringify(urls && urls.length > 0 ? { urls } : {}),
+      });
+      const payload = await parseAdminApiJson<{
+        ok?: boolean;
+        status?: number;
+        submittedCount?: number;
+        host?: string;
+        keyLocation?: string;
+        submittedUrls?: string[];
+        message?: string;
+        error?: string;
+      }>(resp);
+      if (!resp.ok && !payload.submittedCount) {
+        throw new Error(
+          payload.error || 'Could not submit URLs to IndexNow.'
+        );
+      }
+      return {
+        ok: Boolean(payload.ok),
+        status: payload.status,
+        submittedCount: payload.submittedCount ?? 0,
+        host: payload.host ?? 'tiyaso.com',
+        keyLocation: payload.keyLocation ?? 'https://tiyaso.com/indexnow-key.txt',
+        submittedUrls: Array.isArray(payload.submittedUrls) ? payload.submittedUrls : [],
+        message:
+          payload.message ||
+          (payload.ok
+            ? 'Successfully notified IndexNow.'
+            : 'IndexNow request completed with warnings.'),
+      };
+    },
+    [resolveAdminAuthHeader, parseAdminApiJson]
   );
 
   const dispatchServerLeadEmail = useCallback(
@@ -3606,6 +3681,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     resetAdminPasswordWithGoogle,
     fetchAdminEmailStatus,
     sendTestAdminEmail,
+    submitIndexNowPing,
     completeMfaChallenge,
     enableMfaWithCode,
     disableMfa,

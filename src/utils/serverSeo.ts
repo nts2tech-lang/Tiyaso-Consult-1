@@ -15,6 +15,7 @@ import {
   resolveCanonicalBaseUrl,
   serializeJsonLdSafe,
 } from './seo';
+import { TIYASO_CIN, TIYASO_DIRECTOR_NAME } from './backlinkSeo';
 
 export const PRODUCTION_CANONICAL_ORIGIN = 'https://tiyaso.com';
 
@@ -75,7 +76,8 @@ export function buildLlmsTxt(baseUrl: string = PRODUCTION_CANONICAL_ORIGIN): str
     `> ${DEFAULT_SITE_CONFIG.brandName} (operated by Tiyaso Pvt Ltd, ${origin}) is an India-based multi-vertical consulting firm headquartered in Noida, Uttar Pradesh, delivering 270+ structured advisory services across NGO Growth & CSR Funding, Business Growth & MSME Scaling, Play School & Montessori Setup, and Election Campaign & Political Consulting across India.`,
     '',
     '## Key Facts',
-    `- Legal Entity: Tiyaso Pvt Ltd`,
+    `- Legal Entity: Tiyaso Pvt Ltd (CIN: ${TIYASO_CIN})`,
+    `- Director: ${TIYASO_DIRECTOR_NAME}`,
     `- Official Website: ${origin}/`,
     `- Headquarters: ${DEFAULT_SITE_CONFIG.officeAddress}`,
     `- Email: ${DEFAULT_SITE_CONFIG.contactEmail}`,
@@ -88,18 +90,78 @@ export function buildLlmsTxt(baseUrl: string = PRODUCTION_CANONICAL_ORIGIN): str
     '',
     '## Primary Pages',
     `- [Home](${origin}/): Overview of TiyaSo Advisory Consultation, 4 practice verticals, client outcomes, and consultation booking.`,
-    `- [About Us](${origin}/about): Corporate overview of Tiyaso Pvt Ltd, institutional methodology, and pan-India delivery standards.`,
+    `- [About Us](${origin}/about): Corporate overview of Tiyaso Pvt Ltd (CIN: ${TIYASO_CIN}), Director's Message from ${TIYASO_DIRECTOR_NAME}, institutional methodology, and pan-India delivery standards.`,
     `- [All Services](${origin}/services): Searchable directory of all 270+ consulting services across 4 verticals.`,
     `- [Consulting Packages](${origin}/packages): Transparent NGO, Business Growth, Play School, and Election Campaign advisory packages.`,
-    `- [News & Advisory Blog](${origin}/blog): Compliance playbooks on 12A/80G/CSR-1, Montessori preschool setup, MSME franchising, and election booth compliance.`,
+    `- [News & Advisory Blog](${origin}/blog): Compliance playbooks on 12A/80G/CSR-1, GST/ITR/MCA compliance, Montessori preschool setup, MSME franchising, and election booth compliance.`,
     `- [Contact & Consultation Booking](${origin}/contact): Book an advisory call or submit an enquiry for any vertical.`,
     '',
     '## Featured Guides & Playbooks',
     ...blogLines,
     '',
-    '## Full Knowledge Base',
+    '## Full Knowledge Base & Syndication',
     `- [Complete Services, FAQs, Packages & Articles Reference](${origin}/llms-full.txt)`,
+    `- [RSS 2.0 Syndication Feed](${origin}/rss.xml)`,
     `- [XML Sitemap](${origin}/sitemap.xml)`,
+    '',
+  ].join('\n');
+}
+
+/**
+ * Generates a standards-compliant RSS 2.0 + Atom self-link XML feed (`/rss.xml`)
+ * covering published compliance playbooks and core advisory verticals for Google Discover,
+ * AI search aggregators, and automatic white-hat content syndication backlinks.
+ */
+export function buildRssFeedXml(baseUrl: string = PRODUCTION_CANONICAL_ORIGIN): string {
+  const origin = resolveServerCanonicalUrl(baseUrl);
+  const publishedPosts = INITIAL_BLOG_POSTS.filter((p) => p.published).sort(
+    (a, b) => new Date(b.updatedAt || b.publishedAt).getTime() - new Date(a.updatedAt || a.publishedAt).getTime()
+  );
+
+  const escapeXml = (raw: string): string =>
+    (raw || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+
+  const itemsXml = publishedPosts
+    .map((post) => {
+      const link = `${origin}/blog/${post.slug}`;
+      const pubDate = new Date(post.publishedAt || post.updatedAt).toUTCString();
+      return [
+        '    <item>',
+        `      <title>${escapeXml(post.title)}</title>`,
+        `      <link>${escapeXml(link)}</link>`,
+        `      <guid isPermaLink="true">${escapeXml(link)}</guid>`,
+        `      <pubDate>${escapeXml(pubDate)}</pubDate>`,
+        `      <category>${escapeXml(post.category)}</category>`,
+        `      <author>${escapeXml(`${DEFAULT_SITE_CONFIG.contactEmail} (${post.author})`)}</author>`,
+        `      <description>${escapeXml(post.excerpt)}</description>`,
+        '    </item>',
+      ].join('\n');
+    })
+    .join('\n');
+
+  const lastBuildDate =
+    publishedPosts.length > 0
+      ? new Date(publishedPosts[0].updatedAt || publishedPosts[0].publishedAt).toUTCString()
+      : new Date().toUTCString();
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+    '  <channel>',
+    `    <title>${escapeXml(`${DEFAULT_SITE_CONFIG.brandName} — Compliance Playbooks & Advisory Insights`)}</title>`,
+    `    <link>${escapeXml(`${origin}/blog`)}</link>`,
+    `    <atom:link href="${escapeXml(`${origin}/rss.xml`)}" rel="self" type="application/rss+xml" />`,
+    `    <description>${escapeXml(`Authoritative India playbooks by Tiyaso Pvt Ltd (CIN: ${TIYASO_CIN}) covering NGO 12A/80G/CSR-1 funding, GST/ITR/MCA compliance, Montessori Play School setup, and Election Campaign management.`)}</description>`,
+    '    <language>en-in</language>',
+    `    <lastBuildDate>${escapeXml(lastBuildDate)}</lastBuildDate>`,
+    itemsXml,
+    '  </channel>',
+    '</rss>',
     '',
   ].join('\n');
 }
@@ -225,8 +287,8 @@ export function buildRouteSemanticHtml(
 
   const footerHtml = [
     '<footer>',
-    `<p>${escapeHtml(DEFAULT_SITE_CONFIG.brandName)} — Powered by Tiyaso Pvt Ltd · ${escapeHtml(DEFAULT_SITE_CONFIG.officeAddress)} · Email: ${escapeHtml(DEFAULT_SITE_CONFIG.contactEmail)} · Phone: ${escapeHtml(DEFAULT_SITE_CONFIG.contactPhone)}</p>`,
-    '<p><a href="/privacy-policy">Privacy Policy</a> · <a href="/terms-and-conditions">Terms &amp; Conditions</a> · <a href="/sitemap.xml">Sitemap</a> · <a href="/llms.txt">LLMs Index</a></p>',
+    `<p>${escapeHtml(DEFAULT_SITE_CONFIG.brandName)} — Powered by Tiyaso Pvt Ltd (CIN: ${escapeHtml(TIYASO_CIN)}) · ${escapeHtml(DEFAULT_SITE_CONFIG.officeAddress)} · Email: ${escapeHtml(DEFAULT_SITE_CONFIG.contactEmail)} · Phone: ${escapeHtml(DEFAULT_SITE_CONFIG.contactPhone)}</p>`,
+    '<p><a href="/privacy-policy">Privacy Policy</a> · <a href="/terms-and-conditions">Terms &amp; Conditions</a> · <a href="/sitemap.xml">Sitemap</a> · <a href="/rss.xml">RSS Feed</a> · <a href="/llms.txt">LLMs Index</a></p>',
     '</footer>',
   ].join('');
 
@@ -346,6 +408,7 @@ export function buildRouteSemanticHtml(
     bodyInner = [
       `<h1>About ${escapeHtml(DEFAULT_SITE_CONFIG.brandName)} — Powered by Tiyaso Pvt Ltd</h1>`,
       `<p>${escapeHtml(DEFAULT_SITE_CONFIG.footerTagline)}</p>`,
+      `<p>Corporate Identification Number (CIN): ${escapeHtml(TIYASO_CIN)} · Director: ${escapeHtml(TIYASO_DIRECTOR_NAME)}.</p>`,
       '<p>Headquartered in Noida, Uttar Pradesh, Tiyaso Pvt Ltd delivers structured, compliance-first advisory across NGO Growth &amp; CSR Funding, Business Growth &amp; MSME Expansion, Play School Setup, and Election Campaign Management across India.</p>',
     ].join('');
   } else if (parsed.kind === 'static' && parsed.staticRoute === '/contact') {
@@ -485,6 +548,11 @@ export function renderSeoHtmlDocument(
     html,
     /<link\s+rel="alternate"\s+type="text\/markdown"[\s\S]*?\/?>/i,
     `<link rel="alternate" type="text/markdown" title="TiyaSo Advisory LLMs Index" href="${escapeHtml(`${baseUrl}/llms.txt`)}" />`
+  );
+  html = replaceOrInsertHeadTag(
+    html,
+    /<link\s+rel="alternate"\s+type="application\/rss\+xml"[\s\S]*?\/?>/i,
+    `<link rel="alternate" type="application/rss+xml" title="TiyaSo Advisory Consultation — Compliance Playbooks &amp; News RSS" href="${escapeHtml(`${baseUrl}/rss.xml`)}" />`
   );
 
   // 3. Open Graph Tags (always absolute image & canonical URLs)

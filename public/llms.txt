@@ -3,7 +3,8 @@
 > TiyaSo Advisory Consultation (operated by Tiyaso Pvt Ltd, https://tiyaso.com) is an India-based multi-vertical consulting firm headquartered in Noida, Uttar Pradesh, delivering 270+ structured advisory services across NGO Growth & CSR Funding, Business Growth & MSME Scaling, Play School & Montessori Setup, and Election Campaign & Political Consulting across India.
 
 ## Key Facts
-- Legal Entity: Tiyaso Pvt Ltd
+- Legal Entity: Tiyaso Pvt Ltd (CIN: U70200DC2026PTC472567)
+- Director: Sudama (Ankit)
 - Official Website: https://tiyaso.com/
 - Headquarters: Suite 604, Pinnacle Corporate Chambers, Sector 16B, Noida, Uttar Pradesh 201301, India
 - Email: advisory@tiyaso.com
@@ -19,10 +20,10 @@
 
 ## Primary Pages
 - [Home](https://tiyaso.com/): Overview of TiyaSo Advisory Consultation, 4 practice verticals, client outcomes, and consultation booking.
-- [About Us](https://tiyaso.com/about): Corporate overview of Tiyaso Pvt Ltd, institutional methodology, and pan-India delivery standards.
+- [About Us](https://tiyaso.com/about): Corporate overview of Tiyaso Pvt Ltd (CIN: U70200DC2026PTC472567), Director's Message from Sudama (Ankit), institutional methodology, and pan-India delivery standards.
 - [All Services](https://tiyaso.com/services): Searchable directory of all 270+ consulting services across 4 verticals.
 - [Consulting Packages](https://tiyaso.com/packages): Transparent NGO, Business Growth, Play School, and Election Campaign advisory packages.
-- [News & Advisory Blog](https://tiyaso.com/blog): Compliance playbooks on 12A/80G/CSR-1, Montessori preschool setup, MSME franchising, and election booth compliance.
+- [News & Advisory Blog](https://tiyaso.com/blog): Compliance playbooks on 12A/80G/CSR-1, GST/ITR/MCA compliance, Montessori preschool setup, MSME franchising, and election booth compliance.
 - [Contact & Consultation Booking](https://tiyaso.com/contact): Book an advisory call or submit an enquiry for any vertical.
 
 ## Featured Guides & Playbooks
@@ -30,7 +31,10 @@
 - [How to Plan a High-Trust Montessori Play School Campus in 90 Days](https://tiyaso.com/blog/plan-montessori-play-school-90-days): From catchment feasibility and child-safe furniture spacing to Montessori kit curation and pre-launch parent outreach that fills your inaugural batch.
 - [Converting a Profitable Single-Unit MSME Into a Scalable Franchise Model](https://tiyaso.com/blog/converting-msme-into-franchise-model): Unit-economics validation, SOP codification, brand governance, and CRM automation required before onboarding your first five franchise partners.
 - [Data-Disciplined Booth Management & Statutory Compliance in Modern Campaigns](https://tiyaso.com/blog/booth-management-statutory-compliance): How structured pre-election surveys, constituency development reports, and transparent war-room coordination strengthen civic outreach within electoral norms.
+- [GST, ITR & MCA ROC Compliance Calendar for Indian Startups and MSMEs (2026–27)](https://tiyaso.com/blog/gst-itr-mca-compliance-calendar-indian-startups-msmes-2026): A complete monthly, quarterly, and annual compliance guide covering GSTR-1/3B, TDS/TCS, ITR-1 to ITR-6, MCA AOC-4/MGT-7, DIR-3 KYC, ISO, and Trademark readiness for Indian businesses.
+- [NGO Registration in India: Trust vs Society vs Section 8 + 12A, 80G & CSR-1 Guide](https://tiyaso.com/blog/ngo-registration-india-trust-society-section-8-guide): Compare Public Charitable Trust, Society, and Section 8 Company structures in India—and follow the exact registration order for DARPAN, 12A, 80G, ITR-7, and MCA CSR-1 funding eligibility.
 
-## Full Knowledge Base
+## Full Knowledge Base & Syndication
 - [Complete Services, FAQs, Packages & Articles Reference](https://tiyaso.com/llms-full.txt)
+- [RSS 2.0 Syndication Feed](https://tiyaso.com/rss.xml)
 - [XML Sitemap](https://tiyaso.com/sitemap.xml)

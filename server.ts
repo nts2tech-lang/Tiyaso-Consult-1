@@ -16,10 +16,15 @@ import {
   adminUpdateCredentialsSchema,
 } from './src/utils/adminAuthPolicy.ts';
 import { generateRobotsTxt, ROBOTS_CONFIG } from './robots.config.ts';
-import { generateSitemapXml } from './sitemap.config.ts';
+import { crawlAppRoutes, generateSitemapXml } from './sitemap.config.ts';
+import {
+  buildIndexNowPayload,
+  INDEXNOW_DEFAULT_KEY,
+} from './src/utils/backlinkSeo.ts';
 import {
   buildLlmsFullTxt,
   buildLlmsTxt,
+  buildRssFeedXml,
   renderSeoHtmlDocument,
   resolveServerCanonicalUrl,
 } from './src/utils/serverSeo.ts';
@@ -661,6 +666,75 @@ async function startServer() {
     res.setHeader('Cache-Control', 'public, max-age=3600');
     res.setHeader('X-Robots-Tag', 'index, follow');
     res.send(buildLlmsFullTxt(canonicalSiteUrl));
+  });
+
+  // RSS 2.0 Syndication Feed (Google Discover, Flipboard, Medium Import, AI Aggregators)
+  const serveRssFeed = (_req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'application/rss+xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('X-Robots-Tag', 'index, follow');
+    res.send(buildRssFeedXml(canonicalSiteUrl));
+  };
+  app.get('/rss.xml', serveRssFeed);
+  app.get('/feed.xml', serveRssFeed);
+
+  // IndexNow Ownership Verification Key (Instant Indexing for Bing, ChatGPT Search, Yandex & Naver)
+  const indexNowKey =
+    (process.env.INDEXNOW_KEY || '').trim().replace(/[^a-zA-Z0-9-]/g, '') ||
+    INDEXNOW_DEFAULT_KEY;
+  const serveIndexNowKey = (_req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.send(indexNowKey);
+  };
+  app.get(`/${indexNowKey}.txt`, serveIndexNowKey);
+  app.get('/indexnow-key.txt', serveIndexNowKey);
+
+  // Authenticated Admin IndexNow Instant-Ping Endpoint
+  app.post('/api/admin/seo/indexnow-ping', requireAdminSession, async (req, res) => {
+    try {
+      const customUrls = Array.isArray((req.body as { urls?: unknown })?.urls)
+        ? ((req.body as { urls: unknown[] }).urls.filter((u): u is string => typeof u === 'string'))
+        : [];
+      const routes = crawlAppRoutes(__dirname);
+      const defaultUrls = routes.map((r) =>
+        r.path === '/' ? `${canonicalSiteUrl}/` : `${canonicalSiteUrl}${r.path}`
+      );
+      const payload = buildIndexNowPayload(
+        canonicalSiteUrl,
+        customUrls.length > 0 ? customUrls : defaultUrls,
+        indexNowKey
+      );
+
+      const pingResp = await fetch('https://api.indexnow.org/indexnow', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const ok = pingResp.status === 200 || pingResp.status === 202;
+      res.json({
+        ok,
+        status: pingResp.status,
+        submittedCount: payload.urlList.length,
+        host: payload.host,
+        keyLocation: payload.keyLocation,
+        submittedUrls: payload.urlList,
+        message: ok
+          ? `Successfully notified IndexNow (Bing, ChatGPT Search, Yandex) of ${payload.urlList.length} canonical URLs.`
+          : `IndexNow returned HTTP ${pingResp.status}. Verify ${payload.keyLocation} is publicly reachable on ${payload.host}.`,
+      });
+    } catch (err) {
+      res.status(502).json({
+        ok: false,
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Unable to reach IndexNow API from this environment.',
+      });
+    }
   });
 
   // Harden all admin auth API responses

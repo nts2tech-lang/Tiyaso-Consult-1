@@ -767,6 +767,123 @@ Equally critical is institutional compliance: every digital advertisement, publi
       },
     ],
   },
+  {
+    id: 'blog-5',
+    slug: 'gst-itr-mca-compliance-calendar-indian-startups-msmes-2026',
+    title: 'GST, ITR & MCA ROC Compliance Calendar for Indian Startups and MSMEs (2026–27)',
+    category: 'Business Growth',
+    author: 'TiyaSo Tax & Corporate Compliance Desk',
+    authorRole: 'GST, Income Tax & ROC Advisory Team',
+    excerpt:
+      'A complete monthly, quarterly, and annual compliance guide covering GSTR-1/3B, TDS/TCS, ITR-1 to ITR-6, MCA AOC-4/MGT-7, DIR-3 KYC, ISO, and Trademark readiness for Indian businesses.',
+    content: `Staying compliant with Indian tax and corporate filings is the single strongest foundation for bank loan approvals, government tender eligibility (GeM), and institutional funding. Missing routine GST or ROC deadlines triggers cascading late fees, ITC mismatches, and DIN deactivation.
+
+## Monthly & Quarterly GST Compliance (GSTR-1, GSTR-3B & ITC Reconciliation)
+
+Regular GST-registered businesses must reconcile purchase invoices against GSTR-2B before filing GSTR-3B each month (or quarterly under QRMP/IFF). Timely ITC reconciliation prevents Section 73/74 mismatch notices and keeps cash-ledger refunds unobstructed for exporters filing LUT.
+
+- GSTR-1 / IFF outward supply reporting by the 11th / 13th of the following month
+- GSTR-3B summary return & tax payment by the 20th (or 22nd/24th under QRMP)
+- Quarterly TDS/TCS return filing and Form 16/16A certificate issuance
+- Monthly EPF & ESI payroll compliance filings where employee thresholds apply
+
+## Annual Income Tax (ITR-1 to ITR-6) & Tax Audit Readiness
+
+Choosing the accurate ITR form—ITR-3/ITR-4 for proprietors and professionals, ITR-5 for Partnerships and LLPs, ITR-6 for Private Limited and One Person Companies, and ITR-7 for Trusts, Societies, and Section 8 NGOs—ensures clean assessment and faster TDS refunds. Businesses crossing statutory turnover limits should finalize audited Balance Sheets, Profit & Loss accounts, and CMA/DSCR projections well ahead of filing deadlines.
+
+## MCA / ROC Filings, DIR-3 KYC & Intellectual Property Protection
+
+Every Private Limited Company, OPC, and LLP must complete annual statutory filings—including DIR-3 KYC for all active directors, ADT-1 auditor appointment, DPT-3 return of deposits, and annual financial statements (AOC-4 & MGT-7 / Form 8 & Form 11 for LLPs). Pairing clean ROC compliance with Trademark Registration, MSME Udyam, FSSAI/IEC licensing, and ISO 9001:2015 or ISO 27001 certification dramatically elevates enterprise trust with banks and corporate buyers.`,
+    coverImage: IMG_BUSINESS,
+    coverAlt: 'Indian business advisors reviewing GST, Income Tax, and MCA ROC annual compliance schedules in an executive boardroom',
+    readTimeMinutes: 6,
+    published: true,
+    publishedAt: '2026-11-22T10:00:00.000Z',
+    updatedAt: '2026-12-01T10:00:00.000Z',
+    relatedVertical: 'business-growth',
+    references: [
+      'Central Board of Indirect Taxes and Customs (CBIC) — GST Portal Return Filing Rules',
+      'Income Tax Department of India — ITR-1 to ITR-7 & Section 44AB Audit Guidelines',
+      'Ministry of Corporate Affairs (MCA V3) — Annual ROC Filing & DIR-3 KYC Norms',
+    ],
+    faqs: [
+      {
+        question: 'Which ITR form applies to Private Limited Companies, LLPs, and NGOs in India?',
+        answer:
+          'Private Limited Companies and One Person Companies (OPC) file ITR-6, Partnerships and LLPs file ITR-5, individuals/proprietors file ITR-1 to ITR-4 depending on income streams, and charitable Trusts, Societies, and Section 8 NGOs file ITR-7.',
+      },
+      {
+        question: 'What happens if DIR-3 KYC or annual ROC filings (AOC-4, MGT-7) are delayed?',
+        answer:
+          'Late DIR-3 KYC temporarily deactivates a director’s DIN until regularized with penalty, while delayed AOC-4 and MGT-7 filings attract per-day statutory additional fees on the MCA portal and can block bank credit or tender participation.',
+      },
+      {
+        question: 'Does TiyaSo Advisory handle GST notices, appeals (APL-01), and ITC reconciliation?',
+        answer:
+          'Yes. Our Business Growth & Compliance practice delivers end-to-end GSTR-1/3B filings, ITC reconciliation, ASMT-10 notice replies, GST appeals (APL-01), cancellation revocations, and CA-certified financial reports across India.',
+      },
+    ],
+  },
+  {
+    id: 'blog-6',
+    slug: 'ngo-registration-india-trust-society-section-8-guide',
+    title: 'NGO Registration in India: Trust vs Society vs Section 8 + 12A, 80G & CSR-1 Guide',
+    category: 'NGO Growth',
+    author: 'Sudama (Ankit)',
+    authorRole: 'Director, TiyaSo Advisory Consultation (Tiyaso Pvt Ltd)',
+    excerpt:
+      'Compare Public Charitable Trust, Society, and Section 8 Company structures in India—and follow the exact registration order for DARPAN, 12A, 80G, ITR-7, and MCA CSR-1 funding eligibility.',
+    content: `Choosing the right legal entity at inception determines how smoothly your nonprofit secures corporate CSR grants, government funding, and donor trust over the next decade. Before drafting your deed or memorandum, founders should evaluate governance structure, national scale, and regulatory upkeep.
+
+## Comparing Trust, Society, and Section 8 Company in India
+
+- Public Charitable Trust: Ideal for founder-led or family philanthropic initiatives with quick state-level deed registration and streamlined board governance.
+- Registered Society: Suited for membership-based community, educational, or district-level welfare organizations (typically requiring 7 founding members).
+- Section 8 Company (MCA): Incorporated under the Companies Act, 2013; preferred by corporate CSR committees, institutional foundations, and pan-India impact programs because of standardized national MCA governance.
+
+## Mandatory Registrations After NGO Incorporation
+
+Once your Trust Deed, Society Certificate, or Section 8 Certificate of Incorporation is issued, complete these statutory filings in sequence:
+
+- NGO PAN, TAN & Dedicated Current Bank Account
+- NITI Aayog NGO DARPAN Unique ID (mandatory for Central/State E-Anudaan grants)
+- Income Tax 12A Registration (exempts surplus charitable income from tax) and 80G Approval (grants tax deduction benefits to Indian donors)
+- MCA Form CSR-1 Registration (mandatory for receiving Section 135 Corporate CSR funds)
+- Annual ITR-7 Filing, Audited Balance Sheets & Form 10BD/10BE Donor Statements
+
+## Preparing for Corporate CSR & Government Grants
+
+Registrations unlock eligibility, while documentation wins funding. Corporate CSR boards expect a Schedule VII-aligned Detailed Project Report (DPR), baseline beneficiary data, milestone budgets, transparent utilization certificates, and clear third-party impact reporting. TiyaSo Advisory Consultation guides Indian NGOs end to end across all 74 social-sector services—from incorporation to donor outreach.`,
+    coverImage: IMG_NGO,
+    coverAlt: 'Indian nonprofit founders and CSR consultants reviewing Trust, Society, Section 8, and 12A/80G registration documents',
+    readTimeMinutes: 6,
+    published: true,
+    publishedAt: '2026-11-28T10:00:00.000Z',
+    updatedAt: '2026-12-03T10:00:00.000Z',
+    relatedVertical: 'ngo-growth',
+    references: [
+      'Ministry of Corporate Affairs — Companies (CSR Policy) Rules & Section 8 Incorporation',
+      'Income Tax Act, 1961 — Sections 12AB, 80G, Form 10BD & ITR-7 Compliance',
+      'NITI Aayog — NGO DARPAN Portal & Central Ministry E-Anudaan Grant Framework',
+    ],
+    faqs: [
+      {
+        question: 'Which NGO structure is best for receiving Corporate CSR funding in India?',
+        answer:
+          'All three structures (Trust, Society, and Section 8 Company) are eligible for CSR funding once they hold valid 12A, 80G, and MCA CSR-1 registrations, though Section 8 Companies are frequently favored by large national CSR boards for their standardized MCA governance.',
+      },
+      {
+        question: 'Is NGO DARPAN mandatory before applying for government grants?',
+        answer:
+          'Yes. A valid NITI Aayog NGO DARPAN Unique ID is mandatory for applying to Central and State ministry grants including E-Anudaan schemes.',
+      },
+      {
+        question: 'Can a newly registered NGO apply for 12A, 80G, and CSR-1 immediately?',
+        answer:
+          'Yes. Newly registered Trusts, Societies, and Section 8 Companies can apply for provisional 12A and 80G registration immediately after incorporation and PAN issuance, followed by MCA Form CSR-1.',
+      },
+    ],
+  },
 ];
 
 export const TESTIMONIALS: Testimonial[] = [

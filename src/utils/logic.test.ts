@@ -392,7 +392,7 @@ test('SEO routing, unique metadata, robots policy, JSON-LD @graph, sitemap, and 
     '/privacy-policy',
     '/terms-and-conditions',
   ];
-  assert.equal(publicRoutes.length, 16);
+  assert.equal(publicRoutes.length, 18);
 
   const titles = new Set<string>();
   const descriptions = new Set<string>();
@@ -1876,7 +1876,7 @@ test('sitemap.config.ts automatically crawls static & published blog routes and 
   assert.ok(paths.includes('/privacy-policy'));
   assert.ok(paths.includes('/terms-and-conditions'));
   assert.ok(!paths.includes('/admin'), 'Sitemap must exclude private /admin route');
-  assert.equal(entries.length, 16);
+  assert.equal(entries.length, 18);
 
   const xml = generateSitemapXml({
     siteUrl: 'https://tiyaso.com/',
@@ -3133,6 +3133,136 @@ test('Google tag GTM-WCS76FXV is placed immediately after <head> exactly once ac
     const rendered = renderSeoHtmlDocument(templateHtml, route);
     const matches = rendered.html.match(/googletagmanager\.com\/(?:gtm|gtag)\.js/g) ?? [];
     assert.equal(matches.length, 1, `Expected exactly 1 Google tag on ${route}, found ${matches.length}`);
+  }
+});
+
+test('Advanced SEO, AI Search & White-Hat Backlink infrastructure (E-E-A-T, HowTo, Speakable, RSS 2.0, IndexNow, Citations & UTM)', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const {
+    buildCitationSnippets,
+    buildIndexNowPayload,
+    buildOfficialNapProfile,
+    buildUtmBacklinkUrl,
+    HIGH_AUTHORITY_BACKLINK_DIRECTORY,
+    INDEXNOW_DEFAULT_KEY,
+    TIYASO_CIN,
+    TIYASO_DIRECTOR_NAME,
+  } = await import('./backlinkSeo');
+  const { buildStructuredDataGraph } = await import('./seo');
+  const { buildLlmsTxt, buildRssFeedXml, renderSeoHtmlDocument } = await import('./serverSeo');
+  const { generateSitemapXml } = await import('../../sitemap.config');
+  const {
+    DEFAULT_SITE_CONFIG,
+    INITIAL_BLOG_POSTS,
+    INITIAL_SERVICES,
+  } = await import('../data/catalog');
+  const { INITIAL_FAQS } = await import('../data/faqs');
+
+  // 1. IndexNow payload validates host, deduplicates URLs, and rejects foreign domains
+  const indexNow = buildIndexNowPayload(
+    'https://tiyaso.com',
+    [
+      '/',
+      '/services/ngo-growth',
+      'https://tiyaso.com/services/ngo-growth',
+      'https://evil.example.com/spam',
+    ],
+    INDEXNOW_DEFAULT_KEY
+  );
+  assert.equal(indexNow.host, 'tiyaso.com');
+  assert.equal(indexNow.keyLocation, `https://tiyaso.com/${INDEXNOW_DEFAULT_KEY}.txt`);
+  assert.deepEqual(indexNow.urlList, [
+    'https://tiyaso.com/',
+    'https://tiyaso.com/services/ngo-growth',
+  ]);
+
+  // 2. Editorial Citation & Share snippets
+  const snippets = buildCitationSnippets({
+    title: 'NGO Registration Guide in India',
+    url: 'https://tiyaso.com/blog/ngo-registration-india-trust-society-section-8-guide',
+    author: TIYASO_DIRECTOR_NAME,
+    publishedYear: 2026,
+  });
+  assert.ok(snippets.htmlLink.includes('href="https://tiyaso.com/blog/ngo-registration-india-trust-society-section-8-guide"'));
+  assert.ok(snippets.markdownLink.startsWith('[NGO Registration Guide in India'));
+  assert.ok(snippets.plainReference.includes(TIYASO_DIRECTOR_NAME));
+  assert.ok(snippets.linkedinShareUrl.includes('linkedin.com/sharing'));
+
+  // 3. UTM Backlink URL sanitizer
+  const utmUrl = buildUtmBacklinkUrl({
+    targetUrl: 'https://tiyaso.com/services/ngo-growth',
+    source: 'IndiaMART Listing',
+    medium: 'Directory',
+    campaign: 'Q2 Authority 2026',
+  });
+  assert.equal(
+    utmUrl,
+    'https://tiyaso.com/services/ngo-growth?utm_source=indiamart-listing&utm_medium=directory&utm_campaign=q2-authority-2026'
+  );
+
+  // 4. Official NAP + CIN entity profile & directory list
+  const nap = buildOfficialNapProfile(DEFAULT_SITE_CONFIG, 'https://tiyaso.com');
+  assert.ok(nap.includes(TIYASO_CIN));
+  assert.ok(nap.includes(TIYASO_DIRECTOR_NAME));
+  assert.ok(nap.includes('https://tiyaso.com/rss.xml'));
+  assert.ok(HIGH_AUTHORITY_BACKLINK_DIRECTORY.length >= 10);
+
+  // 5. RSS 2.0 Syndication Feed includes new high-intent playbooks & Atom self link
+  const rss = buildRssFeedXml('https://tiyaso.com');
+  assert.ok(rss.includes('<rss version="2.0"'));
+  assert.ok(rss.includes('href="https://tiyaso.com/rss.xml" rel="self"'));
+  assert.ok(rss.includes('gst-itr-mca-compliance-calendar-indian-startups-msmes-2026'));
+  assert.ok(rss.includes('ngo-registration-india-trust-society-section-8-guide'));
+
+  // 6. E-E-A-T JSON-LD includes Organization CIN identifier, Director Person node, HowTo & SpeakableSpecification
+  const ngoGraph = buildStructuredDataGraph('/services/ngo-growth', {
+    siteConfig: DEFAULT_SITE_CONFIG,
+    services: INITIAL_SERVICES,
+    faqs: INITIAL_FAQS,
+    blogPosts: INITIAL_BLOG_POSTS,
+    baseUrl: 'https://tiyaso.com',
+  })['@graph'] as Array<Record<string, unknown>>;
+
+  const orgNode = ngoGraph.find((n) => n['@id'] === 'https://tiyaso.com/#organization');
+  const directorNode = ngoGraph.find((n) => n['@id'] === 'https://tiyaso.com/#director-sudama-ankit');
+  const howToNode = ngoGraph.find((n) => n['@type'] === 'HowTo');
+  const webPageNode = ngoGraph.find((n) => n['@type'] === 'WebPage');
+
+  assert.ok(orgNode, 'Organization node must exist');
+  assert.ok(JSON.stringify(orgNode).includes(TIYASO_CIN), 'Organization schema must carry CIN identifier');
+  assert.ok(directorNode, 'Director Person node must exist for E-E-A-T');
+  assert.equal(directorNode?.name, TIYASO_DIRECTOR_NAME);
+  assert.ok(howToNode, 'NGO vertical must emit HowTo schema for rich snippets');
+  assert.ok(webPageNode?.speakable, 'Vertical page must declare SpeakableSpecification');
+
+  // 7. Sitemap, llms.txt, SSR RSS autodiscovery, and static /public files stay in sync
+  const sitemapXml = generateSitemapXml({ siteUrl: 'https://tiyaso.com' });
+  assert.ok(sitemapXml.includes('gst-itr-mca-compliance-calendar-indian-startups-msmes-2026'));
+  assert.ok(sitemapXml.includes('ngo-registration-india-trust-society-section-8-guide'));
+
+  const llmsTxt = buildLlmsTxt('https://tiyaso.com');
+  assert.ok(llmsTxt.includes(TIYASO_CIN));
+  assert.ok(llmsTxt.includes(TIYASO_DIRECTOR_NAME));
+  assert.ok(llmsTxt.includes('https://tiyaso.com/rss.xml'));
+
+  const templateHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf-8');
+  const renderedAbout = renderSeoHtmlDocument(templateHtml, '/about');
+  assert.ok(renderedAbout.html.includes('application/rss+xml'));
+  assert.ok(renderedAbout.html.includes(TIYASO_CIN));
+
+  for (const staticFile of [
+    'public/sitemap.xml',
+    'public/robots.txt',
+    'public/rss.xml',
+    'public/llms.txt',
+    'public/llms-full.txt',
+    `public/${INDEXNOW_DEFAULT_KEY}.txt`,
+  ]) {
+    assert.ok(
+      fs.existsSync(path.resolve(process.cwd(), staticFile)),
+      `Expected static SEO artifact missing: ${staticFile}`
+    );
   }
 });
 

@@ -5,6 +5,7 @@ import {
   CalendarCheck2,
   Download,
   FileText,
+  Globe2,
   HelpCircle,
   KeyRound,
   Layers,
@@ -79,9 +80,15 @@ const AdminCredentialsPanel = lazy(() =>
     default: m.AdminCredentialsPanel,
   }))
 );
+const SeoBacklinkHubPanel = lazy(() =>
+  import('../components/admin/SeoBacklinkHubPanel').then((m) => ({
+    default: m.SeoBacklinkHubPanel,
+  }))
+);
 
 type AdminTab =
   | 'analytics'
+  | 'seo'
   | 'packages'
   | 'services'
   | 'faqs'
@@ -180,6 +187,7 @@ export function AdminDashboardPage() {
 
   const navItems: { id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'analytics', label: 'Analytics & Reports', icon: BarChart3 },
+    { id: 'seo', label: 'SEO, AI & Backlinks', icon: Globe2 },
     { id: 'packages', label: 'Package Management', icon: Layers },
     { id: 'services', label: 'Services Manager', icon: Briefcase },
     { id: 'faqs', label: 'Vertical FAQs & SEO', icon: HelpCircle },
@@ -411,6 +419,7 @@ export function AdminDashboardPage() {
                   </div>
                 }
               >
+                {activeTab === 'seo' && <SeoBacklinkHubPanel />}
                 {activeTab === 'packages' && <PackageManagementPanel />}
                 {activeTab === 'services' && <ServicesManagerPanel />}
                 {activeTab === 'faqs' && <FaqManagerPanel />}

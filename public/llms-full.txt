@@ -3,7 +3,8 @@
 > TiyaSo Advisory Consultation (operated by Tiyaso Pvt Ltd, https://tiyaso.com) is an India-based multi-vertical consulting firm headquartered in Noida, Uttar Pradesh, delivering 270+ structured advisory services across NGO Growth & CSR Funding, Business Growth & MSME Scaling, Play School & Montessori Setup, and Election Campaign & Political Consulting across India.
 
 ## Key Facts
-- Legal Entity: Tiyaso Pvt Ltd
+- Legal Entity: Tiyaso Pvt Ltd (CIN: U70200DC2026PTC472567)
+- Director: Sudama (Ankit)
 - Official Website: https://tiyaso.com/
 - Headquarters: Suite 604, Pinnacle Corporate Chambers, Sector 16B, Noida, Uttar Pradesh 201301, India
 - Email: advisory@tiyaso.com
@@ -19,10 +20,10 @@
 
 ## Primary Pages
 - [Home](https://tiyaso.com/): Overview of TiyaSo Advisory Consultation, 4 practice verticals, client outcomes, and consultation booking.
-- [About Us](https://tiyaso.com/about): Corporate overview of Tiyaso Pvt Ltd, institutional methodology, and pan-India delivery standards.
+- [About Us](https://tiyaso.com/about): Corporate overview of Tiyaso Pvt Ltd (CIN: U70200DC2026PTC472567), Director's Message from Sudama (Ankit), institutional methodology, and pan-India delivery standards.
 - [All Services](https://tiyaso.com/services): Searchable directory of all 270+ consulting services across 4 verticals.
 - [Consulting Packages](https://tiyaso.com/packages): Transparent NGO, Business Growth, Play School, and Election Campaign advisory packages.
-- [News & Advisory Blog](https://tiyaso.com/blog): Compliance playbooks on 12A/80G/CSR-1, Montessori preschool setup, MSME franchising, and election booth compliance.
+- [News & Advisory Blog](https://tiyaso.com/blog): Compliance playbooks on 12A/80G/CSR-1, GST/ITR/MCA compliance, Montessori preschool setup, MSME franchising, and election booth compliance.
 - [Contact & Consultation Booking](https://tiyaso.com/contact): Book an advisory call or submit an enquiry for any vertical.
 
 ## Featured Guides & Playbooks
@@ -30,9 +31,12 @@
 - [How to Plan a High-Trust Montessori Play School Campus in 90 Days](https://tiyaso.com/blog/plan-montessori-play-school-90-days): From catchment feasibility and child-safe furniture spacing to Montessori kit curation and pre-launch parent outreach that fills your inaugural batch.
 - [Converting a Profitable Single-Unit MSME Into a Scalable Franchise Model](https://tiyaso.com/blog/converting-msme-into-franchise-model): Unit-economics validation, SOP codification, brand governance, and CRM automation required before onboarding your first five franchise partners.
 - [Data-Disciplined Booth Management & Statutory Compliance in Modern Campaigns](https://tiyaso.com/blog/booth-management-statutory-compliance): How structured pre-election surveys, constituency development reports, and transparent war-room coordination strengthen civic outreach within electoral norms.
+- [GST, ITR & MCA ROC Compliance Calendar for Indian Startups and MSMEs (2026–27)](https://tiyaso.com/blog/gst-itr-mca-compliance-calendar-indian-startups-msmes-2026): A complete monthly, quarterly, and annual compliance guide covering GSTR-1/3B, TDS/TCS, ITR-1 to ITR-6, MCA AOC-4/MGT-7, DIR-3 KYC, ISO, and Trademark readiness for Indian businesses.
+- [NGO Registration in India: Trust vs Society vs Section 8 + 12A, 80G & CSR-1 Guide](https://tiyaso.com/blog/ngo-registration-india-trust-society-section-8-guide): Compare Public Charitable Trust, Society, and Section 8 Company structures in India—and follow the exact registration order for DARPAN, 12A, 80G, ITR-7, and MCA CSR-1 funding eligibility.
 
-## Full Knowledge Base
+## Full Knowledge Base & Syndication
 - [Complete Services, FAQs, Packages & Articles Reference](https://tiyaso.com/llms-full.txt)
+- [RSS 2.0 Syndication Feed](https://tiyaso.com/rss.xml)
 - [XML Sitemap](https://tiyaso.com/sitemap.xml)
 
 ---
@@ -503,3 +507,62 @@ Equally critical is institutional compliance: every digital advertisement, publi
 
 - **Q: What does booth-level campaign management include?** Booth-level management structures ward and polling-station priority mapping, volunteer training and shift scheduling, voter grievance feedback tracking, and compliant local outreach coordination.
 - **Q: Are TiyaSo Advisory’s election consulting services aligned with election laws?** Yes. All election campaign strategy, branding, and digital outreach services strictly operate within applicable Indian electoral laws, the Model Code of Conduct, advertising rules, data privacy norms, and required permissions.
+
+### GST, ITR & MCA ROC Compliance Calendar for Indian Startups and MSMEs (2026–27) (https://tiyaso.com/blog/gst-itr-mca-compliance-calendar-indian-startups-msmes-2026)
+- Category: Business Growth | Author: TiyaSo Tax & Corporate Compliance Desk | Updated: 2026-12-01
+
+A complete monthly, quarterly, and annual compliance guide covering GSTR-1/3B, TDS/TCS, ITR-1 to ITR-6, MCA AOC-4/MGT-7, DIR-3 KYC, ISO, and Trademark readiness for Indian businesses.
+
+Staying compliant with Indian tax and corporate filings is the single strongest foundation for bank loan approvals, government tender eligibility (GeM), and institutional funding. Missing routine GST or ROC deadlines triggers cascading late fees, ITC mismatches, and DIN deactivation.
+
+## Monthly & Quarterly GST Compliance (GSTR-1, GSTR-3B & ITC Reconciliation)
+
+Regular GST-registered businesses must reconcile purchase invoices against GSTR-2B before filing GSTR-3B each month (or quarterly under QRMP/IFF). Timely ITC reconciliation prevents Section 73/74 mismatch notices and keeps cash-ledger refunds unobstructed for exporters filing LUT.
+
+- GSTR-1 / IFF outward supply reporting by the 11th / 13th of the following month
+- GSTR-3B summary return & tax payment by the 20th (or 22nd/24th under QRMP)
+- Quarterly TDS/TCS return filing and Form 16/16A certificate issuance
+- Monthly EPF & ESI payroll compliance filings where employee thresholds apply
+
+## Annual Income Tax (ITR-1 to ITR-6) & Tax Audit Readiness
+
+Choosing the accurate ITR form—ITR-3/ITR-4 for proprietors and professionals, ITR-5 for Partnerships and LLPs, ITR-6 for Private Limited and One Person Companies, and ITR-7 for Trusts, Societies, and Section 8 NGOs—ensures clean assessment and faster TDS refunds. Businesses crossing statutory turnover limits should finalize audited Balance Sheets, Profit & Loss accounts, and CMA/DSCR projections well ahead of filing deadlines.
+
+## MCA / ROC Filings, DIR-3 KYC & Intellectual Property Protection
+
+Every Private Limited Company, OPC, and LLP must complete annual statutory filings—including DIR-3 KYC for all active directors, ADT-1 auditor appointment, DPT-3 return of deposits, and annual financial statements (AOC-4 & MGT-7 / Form 8 & Form 11 for LLPs). Pairing clean ROC compliance with Trademark Registration, MSME Udyam, FSSAI/IEC licensing, and ISO 9001:2015 or ISO 27001 certification dramatically elevates enterprise trust with banks and corporate buyers.
+
+- **Q: Which ITR form applies to Private Limited Companies, LLPs, and NGOs in India?** Private Limited Companies and One Person Companies (OPC) file ITR-6, Partnerships and LLPs file ITR-5, individuals/proprietors file ITR-1 to ITR-4 depending on income streams, and charitable Trusts, Societies, and Section 8 NGOs file ITR-7.
+- **Q: What happens if DIR-3 KYC or annual ROC filings (AOC-4, MGT-7) are delayed?** Late DIR-3 KYC temporarily deactivates a director’s DIN until regularized with penalty, while delayed AOC-4 and MGT-7 filings attract per-day statutory additional fees on the MCA portal and can block bank credit or tender participation.
+- **Q: Does TiyaSo Advisory handle GST notices, appeals (APL-01), and ITC reconciliation?** Yes. Our Business Growth & Compliance practice delivers end-to-end GSTR-1/3B filings, ITC reconciliation, ASMT-10 notice replies, GST appeals (APL-01), cancellation revocations, and CA-certified financial reports across India.
+
+### NGO Registration in India: Trust vs Society vs Section 8 + 12A, 80G & CSR-1 Guide (https://tiyaso.com/blog/ngo-registration-india-trust-society-section-8-guide)
+- Category: NGO Growth | Author: Sudama (Ankit) | Updated: 2026-12-03
+
+Compare Public Charitable Trust, Society, and Section 8 Company structures in India—and follow the exact registration order for DARPAN, 12A, 80G, ITR-7, and MCA CSR-1 funding eligibility.
+
+Choosing the right legal entity at inception determines how smoothly your nonprofit secures corporate CSR grants, government funding, and donor trust over the next decade. Before drafting your deed or memorandum, founders should evaluate governance structure, national scale, and regulatory upkeep.
+
+## Comparing Trust, Society, and Section 8 Company in India
+
+- Public Charitable Trust: Ideal for founder-led or family philanthropic initiatives with quick state-level deed registration and streamlined board governance.
+- Registered Society: Suited for membership-based community, educational, or district-level welfare organizations (typically requiring 7 founding members).
+- Section 8 Company (MCA): Incorporated under the Companies Act, 2013; preferred by corporate CSR committees, institutional foundations, and pan-India impact programs because of standardized national MCA governance.
+
+## Mandatory Registrations After NGO Incorporation
+
+Once your Trust Deed, Society Certificate, or Section 8 Certificate of Incorporation is issued, complete these statutory filings in sequence:
+
+- NGO PAN, TAN & Dedicated Current Bank Account
+- NITI Aayog NGO DARPAN Unique ID (mandatory for Central/State E-Anudaan grants)
+- Income Tax 12A Registration (exempts surplus charitable income from tax) and 80G Approval (grants tax deduction benefits to Indian donors)
+- MCA Form CSR-1 Registration (mandatory for receiving Section 135 Corporate CSR funds)
+- Annual ITR-7 Filing, Audited Balance Sheets & Form 10BD/10BE Donor Statements
+
+## Preparing for Corporate CSR & Government Grants
+
+Registrations unlock eligibility, while documentation wins funding. Corporate CSR boards expect a Schedule VII-aligned Detailed Project Report (DPR), baseline beneficiary data, milestone budgets, transparent utilization certificates, and clear third-party impact reporting. TiyaSo Advisory Consultation guides Indian NGOs end to end across all 74 social-sector services—from incorporation to donor outreach.
+
+- **Q: Which NGO structure is best for receiving Corporate CSR funding in India?** All three structures (Trust, Society, and Section 8 Company) are eligible for CSR funding once they hold valid 12A, 80G, and MCA CSR-1 registrations, though Section 8 Companies are frequently favored by large national CSR boards for their standardized MCA governance.
+- **Q: Is NGO DARPAN mandatory before applying for government grants?** Yes. A valid NITI Aayog NGO DARPAN Unique ID is mandatory for applying to Central and State ministry grants including E-Anudaan schemes.
+- **Q: Can a newly registered NGO apply for 12A, 80G, and CSR-1 immediately?** Yes. Newly registered Trusts, Societies, and Section 8 Companies can apply for provisional 12A and 80G registration immediately after incorporation and PAN issuance, followed by MCA Form CSR-1.

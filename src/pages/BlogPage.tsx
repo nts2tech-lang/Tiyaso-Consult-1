@@ -1,5 +1,16 @@
 import { useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Calendar, Search } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Calendar,
+  Check,
+  Code2,
+  Copy,
+  Link2,
+  Rss,
+  Search,
+  Share2,
+} from 'lucide-react';
 import { FadeInUp, getStaggerDelay } from '../components/MotionPrimitives';
 import { HeroImageLoader } from '../components/HeroImageLoader';
 import { ReadTimeBadge } from '../components/ReadTimeBadge';
@@ -9,6 +20,7 @@ import { useAdvisory } from '../context/AdvisoryContext';
 import { useLanguage } from '../context/LanguageContext';
 import { VERTICALS } from '../data/catalog';
 import type { BlogPost, RoutePath } from '../types/advisory';
+import { buildCitationSnippets } from '../utils/backlinkSeo';
 import { estimateBlogPostReadTime, estimateReadTime } from '../utils/readTime';
 
 interface BlogPageProps {
@@ -16,7 +28,18 @@ interface BlogPageProps {
 }
 
 function renderStructuredContent(content: string) {
-  const blocks = content.split('\n\n').map((b) => b.trim()).filter(Boolean);
+  const rawBlocks = content.split('\n\n').map((b) => b.trim()).filter(Boolean);
+  const blocks: string[] = [];
+  for (const raw of rawBlocks) {
+    const nlIdx = raw.indexOf('\n');
+    if (nlIdx !== -1 && (raw.startsWith('## ') || raw.startsWith('### '))) {
+      blocks.push(raw.slice(0, nlIdx).trim());
+      const rest = raw.slice(nlIdx + 1).trim();
+      if (rest) blocks.push(rest);
+    } else {
+      blocks.push(raw);
+    }
+  }
   return blocks.map((block, idx) => {
     if (block.startsWith('## ')) {
       return (
@@ -68,7 +91,20 @@ export function BlogPage({ activeSlug }: BlogPageProps) {
   const { t } = useLanguage();
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [query, setQuery] = useState('');
+  const [copiedCitationKey, setCopiedCitationKey] = useState<string | null>(null);
   const articleBodyRef = useRef<HTMLElement>(null);
+
+  const handleCopySnippet = async (key: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedCitationKey(key);
+      window.setTimeout(() => {
+        setCopiedCitationKey((prev) => (prev === key ? null : prev));
+      }, 2200);
+    } catch {
+      // Fallback no-op in restricted clipboard environments
+    }
+  };
 
   const publishedPosts = useMemo(
     () => blogPosts.filter((p) => p.published),
@@ -255,6 +291,137 @@ export function BlogPage({ activeSlug }: BlogPageProps) {
               </ul>
             </section>
           )}
+
+          {/* Share & Cite This Guide — Editorial Backlink & Syndication Attribution */}
+          {(() => {
+            const canonicalArticleUrl = `https://tiyaso.com/blog/${activePost.slug}`;
+            const citation = buildCitationSnippets({
+              title: activePost.title,
+              url: canonicalArticleUrl,
+              author: activePost.author,
+              publishedYear: new Date(activePost.publishedAt).getFullYear(),
+            });
+            return (
+              <section
+                data-toc-ignore="true"
+                aria-label="Share and Cite This Advisory Guide"
+                className="bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="space-y-0.5">
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#A37010] dark:text-[#E0A82E]">
+                      <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Share &amp; Cite This Guide</span>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                      Reference this TiyaSo advisory playbook on your blog, NGO portal, newsletter, or research deck with clean attribution.
+                    </p>
+                  </div>
+                  <a
+                    href="/rss.xml"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-[#C8921F] transition-colors shrink-0"
+                  >
+                    <Rss className="w-3.5 h-3.5 text-[#C8921F]" aria-hidden="true" />
+                    <span>RSS Feed</span>
+                  </a>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                  {[
+                    {
+                      id: 'html',
+                      label: 'Copy HTML Backlink',
+                      value: citation.htmlLink,
+                      icon: Code2,
+                    },
+                    {
+                      id: 'markdown',
+                      label: 'Copy Markdown Link',
+                      value: citation.markdownLink,
+                      icon: Copy,
+                    },
+                    {
+                      id: 'plain',
+                      label: 'Copy Press Citation',
+                      value: citation.plainReference,
+                      icon: Copy,
+                    },
+                    {
+                      id: 'url',
+                      label: 'Copy Canonical URL',
+                      value: citation.canonicalUrl,
+                      icon: Link2,
+                    },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    const isCopied = copiedCitationKey === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => void handleCopySnippet(item.id, item.value)}
+                        className={`inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-colors ${
+                          isCopied
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200 dark:border-slate-700 text-[#0B2559] dark:text-slate-100 hover:border-[#C8921F]'
+                        }`}
+                      >
+                        {isCopied ? (
+                          <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        )}
+                        <span className="truncate">
+                          {isCopied ? 'Copied!' : item.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-3">
+                  <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
+                    Embeddable HTML Attribution Snippet
+                  </div>
+                  <code className="block text-[11px] font-mono text-slate-700 dark:text-slate-300 break-all select-all">
+                    {citation.htmlLink}
+                  </code>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">
+                    Share guide:
+                  </span>
+                  <a
+                    href={citation.linkedinShareUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium hover:text-[#0B2559] dark:hover:text-[#E0A82E] transition-colors"
+                  >
+                    LinkedIn
+                  </a>
+                  <a
+                    href={citation.twitterShareUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium hover:text-[#0B2559] dark:hover:text-[#E0A82E] transition-colors"
+                  >
+                    X / Twitter
+                  </a>
+                  <a
+                    href={citation.whatsappShareUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium hover:text-[#0B2559] dark:hover:text-[#E0A82E] transition-colors"
+                  >
+                    WhatsApp
+                  </a>
+                </div>
+              </section>
+            );
+          })()}
 
           {/* Contextual Related Service CTA */}
           <div

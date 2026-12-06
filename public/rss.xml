@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>TiyaSo Advisory Consultation — Compliance Playbooks &amp; Advisory Insights</title>
+    <link>https://tiyaso.com/blog</link>
+    <atom:link href="https://tiyaso.com/rss.xml" rel="self" type="application/rss+xml" />
+    <description>Authoritative India playbooks by Tiyaso Pvt Ltd (CIN: U70200DC2026PTC472567) covering NGO 12A/80G/CSR-1 funding, GST/ITR/MCA compliance, Montessori Play School setup, and Election Campaign management.</description>
+    <language>en-in</language>
+    <lastBuildDate>Thu, 03 Dec 2026 10:00:00 GMT</lastBuildDate>
+    <item>
+      <title>NGO Registration in India: Trust vs Society vs Section 8 + 12A, 80G &amp; CSR-1 Guide</title>
+      <link>https://tiyaso.com/blog/ngo-registration-india-trust-society-section-8-guide</link>
+      <guid isPermaLink="true">https://tiyaso.com/blog/ngo-registration-india-trust-society-section-8-guide</guid>
+      <pubDate>Sat, 28 Nov 2026 10:00:00 GMT</pubDate>
+      <category>NGO Growth</category>
+      <author>advisory@tiyaso.com (Sudama (Ankit))</author>
+      <description>Compare Public Charitable Trust, Society, and Section 8 Company structures in India—and follow the exact registration order for DARPAN, 12A, 80G, ITR-7, and MCA CSR-1 funding eligibility.</description>
+    </item>
+    <item>
+      <title>GST, ITR &amp; MCA ROC Compliance Calendar for Indian Startups and MSMEs (2026–27)</title>
+      <link>https://tiyaso.com/blog/gst-itr-mca-compliance-calendar-indian-startups-msmes-2026</link>
+      <guid isPermaLink="true">https://tiyaso.com/blog/gst-itr-mca-compliance-calendar-indian-startups-msmes-2026</guid>
+      <pubDate>Sun, 22 Nov 2026 10:00:00 GMT</pubDate>
+      <category>Business Growth</category>
+      <author>advisory@tiyaso.com (TiyaSo Tax &amp; Corporate Compliance Desk)</author>
+      <description>A complete monthly, quarterly, and annual compliance guide covering GSTR-1/3B, TDS/TCS, ITR-1 to ITR-6, MCA AOC-4/MGT-7, DIR-3 KYC, ISO, and Trademark readiness for Indian businesses.</description>
+    </item>
+    <item>
+      <title>CSR-1, 12A, and 80G Readiness Checklist for Indian Nonprofits in 2026</title>
+      <link>https://tiyaso.com/blog/csr-1-12a-80g-readiness-checklist</link>
+      <guid isPermaLink="true">https://tiyaso.com/blog/csr-1-12a-80g-readiness-checklist</guid>
+      <pubDate>Wed, 18 Nov 2026 10:00:00 GMT</pubDate>
+      <category>NGO Growth</category>
+      <author>advisory@tiyaso.com (Ananya Verma)</author>
+      <description>A practical compliance roadmap covering DARPAN registration, audited utilization certificates, and DPR budgeting standards expected by corporate CSR boards.</description>
+    </item>
+    <item>
+      <title>How to Plan a High-Trust Montessori Play School Campus in 90 Days</title>
+      <link>https://tiyaso.com/blog/plan-montessori-play-school-90-days</link>
+      <guid isPermaLink="true">https://tiyaso.com/blog/plan-montessori-play-school-90-days</guid>
+      <pubDate>Thu, 12 Nov 2026 10:00:00 GMT</pubDate>
+      <category>Play School Setup</category>
+      <author>advisory@tiyaso.com (Rajeshwari Kulkarni)</author>
+      <description>From catchment feasibility and child-safe furniture spacing to Montessori kit curation and pre-launch parent outreach that fills your inaugural batch.</description>
+    </item>
+    <item>
+      <title>Converting a Profitable Single-Unit MSME Into a Scalable Franchise Model</title>
+      <link>https://tiyaso.com/blog/converting-msme-into-franchise-model</link>
+      <guid isPermaLink="true">https://tiyaso.com/blog/converting-msme-into-franchise-model</guid>
+      <pubDate>Fri, 06 Nov 2026 10:00:00 GMT</pubDate>
+      <category>Business Growth</category>
+      <author>advisory@tiyaso.com (Vikramaditya Mehta)</author>
+      <description>Unit-economics validation, SOP codification, brand governance, and CRM automation required before onboarding your first five franchise partners.</description>
+    </item>
+    <item>
+      <title>Data-Disciplined Booth Management &amp; Statutory Compliance in Modern Campaigns</title>
+      <link>https://tiyaso.com/blog/booth-management-statutory-compliance</link>
+      <guid isPermaLink="true">https://tiyaso.com/blog/booth-management-statutory-compliance</guid>
+      <pubDate>Mon, 02 Nov 2026 10:00:00 GMT</pubDate>
+      <category>Election Campaign</category>
+      <author>advisory@tiyaso.com (Siddharth Rao)</author>
+      <description>How structured pre-election surveys, constituency development reports, and transparent war-room coordination strengthen civic outreach within electoral norms.</description>
+    </item>
+  </channel>
+</rss>

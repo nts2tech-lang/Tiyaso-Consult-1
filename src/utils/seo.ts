@@ -1,4 +1,10 @@
 import { VERTICALS, VERTICAL_LIST } from '../data/catalog';
+import {
+  TIYASO_CIN,
+  TIYASO_DIRECTOR_NAME,
+  TIYASO_DIRECTOR_PORTRAIT,
+  TIYASO_DIRECTOR_ROLE,
+} from './backlinkSeo';
 import type {
   AdvisoryPackage,
   BlogPost,
@@ -816,6 +822,7 @@ export function buildStructuredDataGraph(
   });
 
   const orgId = `${baseUrl}/#organization`;
+  const directorId = `${baseUrl}/#director-sudama-ankit`;
   const websiteId = `${baseUrl}/#website`;
   const pageId = `${meta.canonicalUrl}#webpage`;
 
@@ -828,12 +835,37 @@ export function buildStructuredDataGraph(
     gbpProfileUrl,
   ].filter((u): u is string => Boolean(u && /^https?:\/\//i.test(u)));
 
+  const directorPersonNode: Record<string, unknown> = {
+    '@type': 'Person',
+    '@id': directorId,
+    name: TIYASO_DIRECTOR_NAME,
+    alternateName: ['Sudama', 'Ankit'],
+    jobTitle: TIYASO_DIRECTOR_ROLE,
+    image: toAbsoluteUrl(baseUrl, TIYASO_DIRECTOR_PORTRAIT),
+    url: toAbsoluteUrl(baseUrl, '/about'),
+    worksFor: { '@id': orgId },
+    knowsAbout: [
+      'NGO CSR Funding & 12A/80G/CSR-1 Compliance in India',
+      'Indian Startup, MSME, GST, ITR & MCA/ROC Corporate Structuring',
+      'Montessori Play School Setup & Early Childhood Franchising',
+      'Constituency Research & Election Campaign Consulting',
+    ],
+  };
+
   const organizationNode: Record<string, unknown> = {
     '@type': ['Organization', 'ProfessionalService'],
     '@id': orgId,
     name: siteConfig.brandName,
     alternateName: ['TiyaSo', 'Tiyaso Pvt Ltd', 'TiyaSo Advisory'],
     legalName: 'Tiyaso Pvt Ltd',
+    identifier: {
+      '@type': 'PropertyValue',
+      propertyID: 'CIN',
+      name: 'Corporate Identification Number (MCA, India)',
+      value: TIYASO_CIN,
+    },
+    founder: { '@id': directorId },
+    employee: { '@id': directorId },
     url: baseUrl,
     logo: {
       '@type': 'ImageObject',
@@ -867,9 +899,12 @@ export function buildStructuredDataGraph(
       },
     ],
     knowsAbout: [
-      'NGO Registration, 12A/80G, CSR-1, FCRA & Government Grants',
-      'Business Growth & Development Consulting',
-      'MSME, Startup India & Franchise Advisory',
+      'NGO Registration, Trust, Society, Section 8, 12A/80G, DARPAN, CSR-1, FCRA & Government Grants',
+      'Business Growth & Development Consulting in India',
+      'GST Filings, ITC Reconciliation, GST Appeals & Income Tax (ITR-1 to ITR-7)',
+      'MCA/ROC Annual Compliance, OPC, LLP, Partnership & Private Limited Incorporation',
+      'ISO 9001/14001/22001/27001/45001, Trademark, FSSAI, IEC, GeM, ONDC & EPF/ESI Licensing',
+      'MSME Udyam, Startup India, CMA Reports & Franchise Advisory',
       'Play School & Montessori Preschool Setup',
       'Election Campaign Research & Political Consulting',
     ],
@@ -945,10 +980,25 @@ export function buildStructuredDataGraph(
     isPartOf: { '@id': websiteId },
     about: { '@id': orgId },
     inLanguage: 'en-IN',
+    ...(parsed.kind === 'static' && parsed.staticRoute === '/about'
+      ? { mainEntity: { '@id': directorId } }
+      : {}),
+    ...(parsed.kind === 'blog-post' ||
+    (parsed.kind === 'static' &&
+      parsed.staticRoute &&
+      parsed.staticRoute.startsWith('/services/'))
+      ? {
+          speakable: {
+            '@type': 'SpeakableSpecification',
+            cssSelector: ['h1', 'header p', 'blockquote'],
+          },
+        }
+      : {}),
   };
 
   const graph: Record<string, unknown>[] = [
     organizationNode,
+    directorPersonNode,
     websiteNode,
     webPageNode,
   ];
@@ -1027,6 +1077,89 @@ export function buildStructuredDataGraph(
               text: item.answer.trim(),
             },
           })),
+        });
+      }
+
+      // HowTo Structured Data for step-by-step Google Rich Results & AI Search Answers
+      if (slug === 'ngo-growth') {
+        graph.push({
+          '@type': 'HowTo',
+          '@id': `${meta.canonicalUrl}#howto`,
+          name: 'How to Register an NGO and Unlock CSR Funding in India',
+          description:
+            'Step-by-step statutory roadmap from Trust, Society, or Section 8 incorporation to 12A, 80G, DARPAN, MCA CSR-1, and corporate CSR proposals.',
+          step: [
+            {
+              '@type': 'HowToStep',
+              position: 1,
+              name: 'Incorporate Legal Entity (Trust, Society, or Section 8)',
+              text: 'Choose the right nonprofit structure, draft the Trust Deed or MoA/AoA aligned with Schedule VII, and obtain NGO PAN and bank account.',
+            },
+            {
+              '@type': 'HowToStep',
+              position: 2,
+              name: 'Register on NITI Aayog NGO DARPAN',
+              text: 'Complete NGO DARPAN portal registration to obtain your Unique ID required for government grants and institutional credibility.',
+            },
+            {
+              '@type': 'HowToStep',
+              position: 3,
+              name: 'Obtain Income Tax 12A & 80G Approvals',
+              text: 'File Form 10A/10AB for 12A tax exemption and 80G donor deduction certification along with ITR-7 annual compliance.',
+            },
+            {
+              '@type': 'HowToStep',
+              position: 4,
+              name: 'Complete MCA Form CSR-1 Registration',
+              text: 'Register with the Ministry of Corporate Affairs (Form CSR-1) to become eligible for Section 135 corporate CSR implementation funding.',
+            },
+            {
+              '@type': 'HowToStep',
+              position: 5,
+              name: 'Submit Bankable DPR & CSR Proposals',
+              text: 'Prepare outcome-based Detailed Project Reports (DPR), budgets, and utilization frameworks for corporate CSR boards and E-Anudaan grants.',
+            },
+          ],
+        });
+      } else if (slug === 'business-growth') {
+        graph.push({
+          '@type': 'HowTo',
+          '@id': `${meta.canonicalUrl}#howto`,
+          name: 'How to Register and Scale a Compliant Business or Startup in India',
+          description:
+            'Structured launch and compliance roadmap covering entity incorporation, GST, MSME Udyam, Income Tax, ISO, Trademark, and funding readiness.',
+          step: [
+            {
+              '@type': 'HowToStep',
+              position: 1,
+              name: 'Select & Register Entity (Pvt Ltd, LLP, OPC, or Partnership)',
+              text: 'Reserve company name via MCA RUN, complete DSC/DIN KYC, and obtain Certificate of Incorporation, PAN, and TAN.',
+            },
+            {
+              '@type': 'HowToStep',
+              position: 2,
+              name: 'Activate GST, MSME Udyam & Startup India DPIIT',
+              text: 'Complete GST registration, Udyam MSME certificate, and DPIIT Startup India recognition for tax and tender eligibility.',
+            },
+            {
+              '@type': 'HowToStep',
+              position: 3,
+              name: 'Secure Core Licenses & Intellectual Property',
+              text: 'Apply for Trademark protection, ISO 9001/27001/22001 certifications, FSSAI, IEC, Shop Act, GeM, or ONDC onboarding as applicable.',
+            },
+            {
+              '@type': 'HowToStep',
+              position: 4,
+              name: 'Maintain Monthly GST, Quarterly TDS & Annual ITR/ROC Filings',
+              text: 'File GSTR-1/GSTR-3B, quarterly TDS/TCS, ITR-1 to ITR-6, and MCA AOC-4/MGT-7 returns with CA-certified financial statements.',
+            },
+            {
+              '@type': 'HowToStep',
+              position: 5,
+              name: 'Scale With Bankable CMA Reports, Pitch Decks & Franchise SOPs',
+              text: 'Prepare CMA/DSCR bank loan reports, investor pitch decks, digital lead funnels, and franchise expansion manuals.',
+            },
+          ],
         });
       }
     }

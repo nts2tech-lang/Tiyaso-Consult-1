@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { CheckCircle2, Download, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { useAdvisory } from '../../context/AdvisoryContext';
 import {
   DEFAULT_LOGO_PATH,
@@ -17,6 +17,7 @@ import {
   resolveGoogleSheetsWebhookUrl,
   sendLeadToGoogleSheets,
 } from '../../utils/googleSheets';
+import { resolveBrandLogoSrc } from '../../utils/brandLogo';
 import { hasPermission } from '../../utils/rbac';
 import { BrandLogo } from '../BrandLogo';
 import { Image } from '../Image';
@@ -892,6 +893,24 @@ export function BrandHeaderFooterPanel() {
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400">
                 Transparent Navy/Gold on light · White/Yellow on dark header &amp; footer · Max 400 KB
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                <a
+                  href={resolveBrandLogoSrc(logoPreview, 'light')}
+                  download="tiyaso-logo-light.png"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#C8921F] text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#0B2559] dark:text-[#E0A82E]" />
+                  <span>Download Light Logo (PNG)</span>
+                </a>
+                <a
+                  href={resolveBrandLogoSrc(logoPreview, 'dark')}
+                  download="tiyaso-logo-dark.png"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-[#061229] hover:border-[#E0A82E] text-xs font-medium text-white transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#E0A82E]" />
+                  <span>Download Dark Logo (PNG)</span>
+                </a>
               </div>
             </div>
           </div>
