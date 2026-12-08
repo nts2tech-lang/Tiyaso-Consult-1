@@ -1,5 +1,13 @@
-import React, { useMemo, useState } from 'react';
-import { CheckCircle2, Download, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Download,
+  Plus,
+  RotateCcw,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import { useAdvisory } from '../../context/AdvisoryContext';
 import {
   DEFAULT_LOGO_PATH,
@@ -10,6 +18,7 @@ import {
   VERTICAL_LIST,
 } from '../../data/catalog';
 import type { VerticalSlug } from '../../types/advisory';
+import { SITE_CONFIG_MAX_LENGTHS } from '../../utils/firestoreSanitizers';
 import {
   GOOGLE_APPS_SCRIPT_TEMPLATE,
   buildTestLeadSheetPayload,
@@ -36,7 +45,9 @@ export function ServicesManagerPanel() {
   const [subCategory, setSubCategory] = useState('');
   const [title, setTitle] = useState('');
   const [summary, setSummary] = useState('');
+  const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const visibleServices = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -53,21 +64,47 @@ export function ServicesManagerPanel() {
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canEdit) return;
+    setFeedback(null);
+    setErrorMsg(null);
     if (title.trim().length < 3 || summary.trim().length < 5) {
-      setFeedback('Please enter a service title (3+ chars) and short description.');
+      setErrorMsg('Please enter a service title (3+ chars) and short description.');
       return;
     }
-    const created = await addService({
-      vertical,
-      subCategory: subCategory.trim() || undefined,
-      title,
-      summary,
-      featured: true,
-    });
-    setTitle('');
-    setSubCategory('');
-    setSummary('');
-    setFeedback(`Added "${created.title}" to ${created.vertical}. It is now live on the website.`);
+    setSaving(true);
+    try {
+      const created = await addService({
+        vertical,
+        subCategory: subCategory.trim() || undefined,
+        title,
+        summary,
+        featured: true,
+      });
+      setTitle('');
+      setSubCategory('');
+      setSummary('');
+      setFeedback(
+        `Added "${created.title}" to ${created.vertical} and synced to Cloud Firestore.`
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Unable to save service right now.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteService = async (id: string, svcTitle: string) => {
+    setFeedback(null);
+    setErrorMsg(null);
+    try {
+      await deleteService(id);
+      setFeedback(`Removed "${svcTitle}" from Cloud Firestore.`);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Unable to remove service right now.'
+      );
+    }
   };
 
   return (
@@ -148,9 +185,20 @@ export function ServicesManagerPanel() {
             />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            {feedback ? (
-              <p className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5" />
+            {errorMsg ? (
+              <p
+                role="alert"
+                className="text-xs text-rose-700 dark:text-rose-400 flex items-center gap-1.5"
+              >
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{errorMsg}</span>
+              </p>
+            ) : feedback ? (
+              <p
+                role="status"
+                className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{feedback}</span>
               </p>
             ) : (
@@ -158,10 +206,11 @@ export function ServicesManagerPanel() {
             )}
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] text-xs font-semibold"
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] text-xs font-semibold disabled:opacity-60"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Service to Catalog</span>
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{saving ? 'Saving...' : 'Add Service to Catalog'}</span>
             </button>
           </div>
         </form>
@@ -243,11 +292,11 @@ export function ServicesManagerPanel() {
                     {canEdit && (
                       <button
                         type="button"
-                        onClick={() => void deleteService(svc.id)}
+                        onClick={() => void handleDeleteService(svc.id, svc.title)}
                         aria-label={`Delete ${svc.title}`}
                         className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 hover:underline"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Remove</span>
                       </button>
                     )}
@@ -279,29 +328,72 @@ export function BlogCmsPanel() {
   const [content, setContent] = useState('');
   const [coverImage, setCoverImage] = useState(IMG_BUSINESS);
   const [published, setPublished] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canEdit) return;
+    setFeedback(null);
+    setErrorMsg(null);
     if (title.trim().length < 4 || content.trim().length < 20) {
-      setFeedback('Please provide a headline (4+ chars) and article body (20+ chars).');
+      setErrorMsg('Please provide a headline (4+ chars) and article body (20+ chars).');
       return;
     }
-    const created = await addBlogPost({
-      title,
-      category,
-      author,
-      excerpt: excerpt.trim() || content.trim().slice(0, 160),
-      content,
-      coverImage,
-      readTimeMinutes: Math.max(2, Math.ceil(content.split(/\s+/).length / 180)),
-      published,
-    });
-    setTitle('');
-    setExcerpt('');
-    setContent('');
-    setFeedback(`"${created.title}" saved (${created.published ? 'Published live' : 'Draft'}).`);
+    setSaving(true);
+    try {
+      const created = await addBlogPost({
+        title,
+        category,
+        author,
+        excerpt: excerpt.trim() || content.trim().slice(0, 160),
+        content,
+        coverImage,
+        readTimeMinutes: Math.max(2, Math.ceil(content.split(/\s+/).length / 180)),
+        published,
+      });
+      setTitle('');
+      setExcerpt('');
+      setContent('');
+      setFeedback(
+        `"${created.title}" saved to Cloud Firestore (${created.published ? 'Published live' : 'Draft'}).`
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Unable to save blog post right now.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleBlog = async (id: string) => {
+    setFeedback(null);
+    setErrorMsg(null);
+    try {
+      await toggleBlogPublish(id);
+      setFeedback('Blog publication status updated in Cloud Firestore.');
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Unable to update blog publication status.'
+      );
+    }
+  };
+
+  const handleDeleteBlog = async (id: string, postTitle: string) => {
+    setFeedback(null);
+    setErrorMsg(null);
+    try {
+      await deleteBlogPost(id);
+      setFeedback(`Deleted "${postTitle}" from Cloud Firestore.`);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Unable to delete blog post.'
+      );
+    }
   };
 
   return (
@@ -415,15 +507,29 @@ export function BlogCmsPanel() {
             </label>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] text-xs font-semibold"
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] text-xs font-semibold disabled:opacity-60"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Save Blog Post</span>
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{saving ? 'Saving...' : 'Save Blog Post'}</span>
             </button>
           </div>
+          {errorMsg && (
+            <p
+              role="alert"
+              className="text-xs text-rose-700 dark:text-rose-400 flex items-center gap-1.5"
+            >
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{errorMsg}</span>
+            </p>
+          )}
           {feedback && (
-            <p className="text-xs text-emerald-700 dark:text-emerald-400">
-              {feedback}
+            <p
+              role="status"
+              className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{feedback}</span>
             </p>
           )}
         </form>
@@ -468,14 +574,14 @@ export function BlogCmsPanel() {
                     <>
                       <button
                         type="button"
-                        onClick={() => void toggleBlogPublish(post.id)}
+                        onClick={() => void handleToggleBlog(post.id)}
                         className="text-[#0B2559] dark:text-[#E0A82E] hover:underline font-medium"
                       >
                         {post.published ? 'Unpublish' : 'Publish'}
                       </button>
                       <button
                         type="button"
-                        onClick={() => void deleteBlogPost(post.id)}
+                        onClick={() => void handleDeleteBlog(post.id, post.title)}
                         className="text-rose-600 dark:text-rose-400 hover:underline font-medium"
                       >
                         Delete
@@ -513,37 +619,86 @@ export function ContactEditorPanel() {
   const [showAppsScript, setShowAppsScript] = useState(false);
   const [testingSheet, setTestingSheet] = useState(false);
   const [sheetStatusMsg, setSheetStatusMsg] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Keep form fields synchronized whenever live Firestore `siteConfig/main` hydrates
+  useEffect(() => {
+    setContactEmail(siteConfig.contactEmail);
+    setContactPhone(siteConfig.contactPhone);
+    setWhatsappNumber(siteConfig.whatsappNumber);
+    setOfficeAddress(siteConfig.officeAddress);
+    setWorkingHours(siteConfig.workingHours);
+    setRegionalOffices(siteConfig.regionalOffices);
+    setLinkedinUrl(siteConfig.linkedinUrl);
+    setTwitterUrl(siteConfig.twitterUrl);
+    setFacebookUrl(siteConfig.facebookUrl);
+    setInstagramUrl(siteConfig.instagramUrl);
+    setYoutubeUrl(siteConfig.youtubeUrl);
+    setGoogleSheetsWebhookUrl(
+      resolveGoogleSheetsWebhookUrl(siteConfig.googleSheetsWebhookUrl)
+    );
+  }, [
+    siteConfig.updatedAt,
+    siteConfig.contactEmail,
+    siteConfig.contactPhone,
+    siteConfig.whatsappNumber,
+    siteConfig.officeAddress,
+    siteConfig.workingHours,
+    siteConfig.regionalOffices,
+    siteConfig.linkedinUrl,
+    siteConfig.twitterUrl,
+    siteConfig.facebookUrl,
+    siteConfig.instagramUrl,
+    siteConfig.youtubeUrl,
+    siteConfig.googleSheetsWebhookUrl,
+  ]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canEdit) return;
+    setSavedMsg(null);
+    setErrorMsg(null);
     const urls = [linkedinUrl, twitterUrl, facebookUrl, instagramUrl, youtubeUrl];
     if (urls.some((u) => !validateSafeUrl(u))) {
-      setSavedMsg('Social URLs must start with https:// or http://.');
+      setErrorMsg('Social URLs must start with https:// or http://.');
       return;
     }
     if (!isValidGoogleSheetsWebhookUrl(googleSheetsWebhookUrl)) {
-      setSavedMsg(
+      setErrorMsg(
         'Google Sheets Webhook URL must be a valid https://script.google.com/macros/s/.../exec URL (or left blank to disable).'
       );
       return;
     }
-    await updateSiteConfig({
-      contactEmail,
-      contactPhone,
-      whatsappNumber,
-      officeAddress,
-      workingHours,
-      regionalOffices,
-      linkedinUrl,
-      twitterUrl,
-      facebookUrl,
-      instagramUrl,
-      youtubeUrl,
-      googleSheetsWebhookUrl: googleSheetsWebhookUrl.trim(),
-    });
-    setSavedMsg('Contact Us details and Google Sheets Lead Sync updated live.');
+    setSaving(true);
+    try {
+      await updateSiteConfig({
+        contactEmail,
+        contactPhone,
+        whatsappNumber,
+        officeAddress,
+        workingHours,
+        regionalOffices,
+        linkedinUrl,
+        twitterUrl,
+        facebookUrl,
+        instagramUrl,
+        youtubeUrl,
+        googleSheetsWebhookUrl: googleSheetsWebhookUrl.trim(),
+      });
+      setSavedMsg(
+        'Contact Us details and Google Sheets Lead Sync saved to Cloud Firestore and updated live.'
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Unable to save contact details right now.'
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleSendTestLead = async () => {
@@ -764,10 +919,22 @@ export function ContactEditorPanel() {
           )}
         </div>
 
-        <div className="flex items-center justify-between pt-2">
-          {savedMsg ? (
-            <p className="text-xs text-emerald-700 dark:text-emerald-400">
-              {savedMsg}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          {errorMsg ? (
+            <p
+              role="alert"
+              className="text-xs text-rose-700 dark:text-rose-400 flex items-center gap-1.5"
+            >
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{errorMsg}</span>
+            </p>
+          ) : savedMsg ? (
+            <p
+              role="status"
+              className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{savedMsg}</span>
             </p>
           ) : (
             <span />
@@ -775,9 +942,10 @@ export function ContactEditorPanel() {
           {canEdit && (
             <button
               type="submit"
-              className="px-5 py-2 rounded-lg bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] text-xs font-semibold"
+              disabled={saving}
+              className="px-5 py-2 rounded-lg bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] text-xs font-semibold disabled:opacity-60"
             >
-              Save Contact Details
+              {saving ? 'Saving...' : 'Save Contact Details'}
             </button>
           )}
         </div>
@@ -807,17 +975,44 @@ export function BrandHeaderFooterPanel() {
   const [logoPreview, setLogoPreview] = useState(
     siteConfig.logoDataUrl || DEFAULT_LOGO_PATH
   );
+  const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Sync form fields whenever live Firestore `siteConfig/main` finishes hydrating
+  useEffect(() => {
+    setBrandName(siteConfig.brandName);
+    setPoweredBy(siteConfig.poweredBy);
+    setHeaderCtaLabel(siteConfig.headerCtaLabel);
+    setShowAnnouncement(siteConfig.showAnnouncement);
+    setAnnouncementText(siteConfig.announcementText);
+    setFooterTagline(siteConfig.footerTagline);
+    setNewsletterHeading(siteConfig.newsletterHeading);
+    setCopyrightText(siteConfig.copyrightText);
+    setLogoPreview(siteConfig.logoDataUrl || DEFAULT_LOGO_PATH);
+  }, [
+    siteConfig.updatedAt,
+    siteConfig.brandName,
+    siteConfig.poweredBy,
+    siteConfig.headerCtaLabel,
+    siteConfig.showAnnouncement,
+    siteConfig.announcementText,
+    siteConfig.footerTagline,
+    siteConfig.newsletterHeading,
+    siteConfig.copyrightText,
+    siteConfig.logoDataUrl,
+  ]);
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setErrorMsg(null);
     if (!file.type.startsWith('image/')) {
-      setStatusMsg('Please upload a valid PNG, JPG, SVG, or WebP image file.');
+      setErrorMsg('Please upload a valid PNG, JPG, SVG, or WebP image file.');
       return;
     }
     if (file.size > 400_000) {
-      setStatusMsg('Logo file must be under 400 KB for fast page loading.');
+      setErrorMsg('Logo file must be under 400 KB for fast page loading.');
       return;
     }
     const reader = new FileReader();
@@ -833,18 +1028,37 @@ export function BrandHeaderFooterPanel() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canEdit) return;
-    await updateSiteConfig({
-      brandName,
-      poweredBy,
-      logoDataUrl: logoPreview,
-      headerCtaLabel,
-      showAnnouncement,
-      announcementText,
-      footerTagline,
-      newsletterHeading,
-      copyrightText,
-    });
-    setStatusMsg('Logo, Header, and Footer customization saved live across the site.');
+    setStatusMsg(null);
+    setErrorMsg(null);
+    if (brandName.trim().length < 2) {
+      setErrorMsg('Brand Name must be at least 2 characters.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await updateSiteConfig({
+        brandName,
+        poweredBy,
+        logoDataUrl: logoPreview,
+        headerCtaLabel,
+        showAnnouncement,
+        announcementText,
+        footerTagline,
+        newsletterHeading,
+        copyrightText,
+      });
+      setStatusMsg(
+        'Logo, Header, and Footer customization saved to Cloud Firestore and synced live across the site.'
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Unable to save branding and layout settings right now.'
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -955,6 +1169,7 @@ export function BrandHeaderFooterPanel() {
               <input
                 id="hdr-brand"
                 type="text"
+                maxLength={SITE_CONFIG_MAX_LENGTHS.brandName}
                 disabled={!canEdit}
                 value={brandName}
                 onChange={(e) => setBrandName(e.target.value)}
@@ -968,6 +1183,7 @@ export function BrandHeaderFooterPanel() {
               <input
                 id="hdr-powered"
                 type="text"
+                maxLength={SITE_CONFIG_MAX_LENGTHS.poweredBy}
                 disabled={!canEdit}
                 value={poweredBy}
                 onChange={(e) => setPoweredBy(e.target.value)}
@@ -981,6 +1197,7 @@ export function BrandHeaderFooterPanel() {
               <input
                 id="hdr-cta"
                 type="text"
+                maxLength={SITE_CONFIG_MAX_LENGTHS.headerCtaLabel}
                 disabled={!canEdit}
                 value={headerCtaLabel}
                 onChange={(e) => setHeaderCtaLabel(e.target.value)}
@@ -1003,6 +1220,7 @@ export function BrandHeaderFooterPanel() {
               <input
                 type="text"
                 aria-label="Announcement text"
+                maxLength={SITE_CONFIG_MAX_LENGTHS.announcementText}
                 disabled={!canEdit}
                 value={announcementText}
                 onChange={(e) => setAnnouncementText(e.target.value)}
@@ -1024,6 +1242,7 @@ export function BrandHeaderFooterPanel() {
             <textarea
               id="ftr-tagline"
               rows={2}
+              maxLength={SITE_CONFIG_MAX_LENGTHS.footerTagline}
               disabled={!canEdit}
               value={footerTagline}
               onChange={(e) => setFooterTagline(e.target.value)}
@@ -1038,6 +1257,7 @@ export function BrandHeaderFooterPanel() {
               <input
                 id="ftr-news"
                 type="text"
+                maxLength={SITE_CONFIG_MAX_LENGTHS.newsletterHeading}
                 disabled={!canEdit}
                 value={newsletterHeading}
                 onChange={(e) => setNewsletterHeading(e.target.value)}
@@ -1051,6 +1271,7 @@ export function BrandHeaderFooterPanel() {
               <input
                 id="ftr-copy"
                 type="text"
+                maxLength={SITE_CONFIG_MAX_LENGTHS.copyrightText}
                 disabled={!canEdit}
                 value={copyrightText}
                 onChange={(e) => setCopyrightText(e.target.value)}
@@ -1060,10 +1281,22 @@ export function BrandHeaderFooterPanel() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between pt-2">
-          {statusMsg ? (
-            <p className="text-xs text-emerald-700 dark:text-emerald-400">
-              {statusMsg}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          {errorMsg ? (
+            <p
+              role="alert"
+              className="text-xs text-rose-700 dark:text-rose-400 flex items-center gap-1.5"
+            >
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{errorMsg}</span>
+            </p>
+          ) : statusMsg ? (
+            <p
+              role="status"
+              className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{statusMsg}</span>
             </p>
           ) : (
             <span />
@@ -1071,9 +1304,10 @@ export function BrandHeaderFooterPanel() {
           {canEdit && (
             <button
               type="submit"
-              className="px-5 py-2 rounded-lg bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] text-xs font-semibold"
+              disabled={saving}
+              className="px-5 py-2 rounded-lg bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] text-xs font-semibold disabled:opacity-60"
             >
-              Save Branding &amp; Layout
+              {saving ? 'Saving...' : 'Save Branding & Layout'}
             </button>
           )}
         </div>
@@ -1092,7 +1326,9 @@ export function FaqManagerPanel() {
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const visibleFaqs = useMemo(() => {
     return faqs
@@ -1103,25 +1339,48 @@ export function FaqManagerPanel() {
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canEdit) return;
+    setFeedback(null);
+    setErrorMsg(null);
     const errs = validateFaqInput({ topic, question, answer });
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
-      setFeedback(null);
       return;
     }
-    const created = await addFaq({
-      vertical,
-      topic,
-      question,
-      answer,
-    });
-    setTopic('');
-    setQuestion('');
-    setAnswer('');
-    setErrors({});
-    setFeedback(
-      `Published FAQ under ${created.vertical} and updated live Schema.org FAQPage JSON-LD.`
-    );
+    setSaving(true);
+    try {
+      const created = await addFaq({
+        vertical,
+        topic,
+        question,
+        answer,
+      });
+      setTopic('');
+      setQuestion('');
+      setAnswer('');
+      setErrors({});
+      setFeedback(
+        `Published FAQ under ${created.vertical} to Cloud Firestore and updated live Schema.org FAQPage JSON-LD.`
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Unable to save FAQ entry right now.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteFaq = async (id: string) => {
+    setFeedback(null);
+    setErrorMsg(null);
+    try {
+      await deleteFaq(id);
+      setFeedback('Removed FAQ from Cloud Firestore.');
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Unable to remove FAQ right now.'
+      );
+    }
   };
 
   return (
@@ -1250,9 +1509,20 @@ export function FaqManagerPanel() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            {feedback ? (
-              <p className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+            {errorMsg ? (
+              <p
+                role="alert"
+                className="text-xs text-rose-700 dark:text-rose-400 flex items-center gap-1.5"
+              >
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{errorMsg}</span>
+              </p>
+            ) : feedback ? (
+              <p
+                role="status"
+                className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{feedback}</span>
               </p>
             ) : (
@@ -1260,10 +1530,11 @@ export function FaqManagerPanel() {
             )}
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] text-xs font-semibold"
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] text-xs font-semibold disabled:opacity-60"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Add FAQ to Vertical</span>
+              <span>{saving ? 'Saving...' : 'Add FAQ to Vertical'}</span>
             </button>
           </div>
         </form>
@@ -1326,7 +1597,7 @@ export function FaqManagerPanel() {
               {canEdit && (
                 <button
                   type="button"
-                  onClick={() => void deleteFaq(faq.id)}
+                  onClick={() => void handleDeleteFaq(faq.id)}
                   aria-label={`Delete FAQ ${faq.question}`}
                   className="inline-flex items-center gap-1 text-xs text-rose-600 dark:text-rose-400 hover:underline shrink-0"
                 >

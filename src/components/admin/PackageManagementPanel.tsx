@@ -177,6 +177,37 @@ export function PackageManagementPanel() {
       'Explore structured Business Growth, NGO Growth, Play School Setup, and Election Campaign advisory packages by TiyaSo Advisory Consultation (Tiyaso Pvt Ltd), delivered 99% online across India.'
   );
 
+  useEffect(() => {
+    setPageEyebrow(siteConfig.packagesPageEyebrow || 'OUR PACKAGES');
+    setPageHeading(
+      siteConfig.packagesPageHeading || 'Choose the Right Solution for Your Growth'
+    );
+    setPageDescription(
+      siteConfig.packagesPageDescription ||
+        'Structured advisory packages crafted for Indian businesses, NGOs, play school founders, and election campaign teams — tailored to your stage of growth and delivered with executive rigor.'
+    );
+    setDeliveryNote(
+      siteConfig.packagesDeliveryNote ||
+        '99% Online Advisory Delivery · Pan-India Remote Consultation & Documentation Support'
+    );
+    setPageSeoTitle(
+      siteConfig.packagesPageSeoTitle ||
+        'Premium Business, NGO, Preschool & Election Campaign Packages | TiyaSo'
+    );
+    setPageSeoDescription(
+      siteConfig.packagesPageSeoDescription ||
+        'Explore structured Business Growth, NGO Growth, Play School Setup, and Election Campaign advisory packages by TiyaSo Advisory Consultation (Tiyaso Pvt Ltd), delivered 99% online across India.'
+    );
+  }, [
+    siteConfig.updatedAt,
+    siteConfig.packagesPageEyebrow,
+    siteConfig.packagesPageHeading,
+    siteConfig.packagesPageDescription,
+    siteConfig.packagesDeliveryNote,
+    siteConfig.packagesPageSeoTitle,
+    siteConfig.packagesPageSeoDescription,
+  ]);
+
   // Enquiry filter state
   const [enqStatusFilter, setEnqStatusFilter] = useState<
     'all' | PackageEnquiryStatus

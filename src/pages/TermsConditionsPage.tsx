@@ -79,7 +79,7 @@ export function TermsConditionsPage() {
       index: '09',
       title: 'Governing Law, Jurisdiction & Revisions',
       paragraphs: [
-        'These Terms & Conditions are governed by and construed in accordance with the laws of India. Any disputes arising in connection with this website or these terms shall be subject to the exclusive jurisdiction of the competent courts in Noida, Uttar Pradesh, India.',
+        `These Terms & Conditions are governed by and construed in accordance with the laws of India. Any disputes arising in connection with this website or these terms shall be subject to the exclusive jurisdiction of the competent courts having jurisdiction over our registered corporate office (${siteConfig.officeAddress}).`,
         'Tiyaso Pvt Ltd reserves the right to revise these Terms & Conditions at any time. Continued use of tiyaso.com following updates constitutes acceptance of the revised terms.',
       ],
     },

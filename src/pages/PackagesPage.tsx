@@ -63,7 +63,7 @@ export function PackagesPage() {
       );
       if (matched) return matched.id;
     }
-    return 'business-growth';
+    return publicCategories[0]?.id ?? 'ngo-growth';
   });
   const [viewMode, setViewMode] = useState<'tabbed' | 'all'>('tabbed');
   const [detailsPkg, setDetailsPkg] = useState<{
@@ -498,7 +498,15 @@ export function PackagesPage() {
                     </button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-7 items-stretch">
+                  <div
+                    className={
+                      catPackages.length === 1
+                        ? 'grid grid-cols-1 max-w-xl mx-auto gap-6 items-stretch'
+                        : catPackages.length === 2 || catPackages.length === 4
+                          ? 'grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-7 items-stretch'
+                          : 'grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-7 items-stretch'
+                    }
+                  >
                     {catPackages.map((pkg, pkgIdx) => {
                       const isSelected = compareIds.includes(pkg.id);
                       const isLimitFull =
@@ -614,7 +622,7 @@ export function PackagesPage() {
                                 className="py-3.5 px-4 text-slate-700 dark:text-slate-300 align-top"
                               >
                                 <ul className="space-y-1.5">
-                                  {pkg.features.slice(0, 4).map((f) => (
+                                  {pkg.features.slice(0, 8).map((f) => (
                                     <li key={f.id} className="flex items-start gap-1.5">
                                       <Check
                                         className="w-3.5 h-3.5 text-[#C8921F] shrink-0 mt-0.5"
@@ -623,6 +631,11 @@ export function PackagesPage() {
                                       <span>{f.text}</span>
                                     </li>
                                   ))}
+                                  {pkg.features.length > 8 && (
+                                    <li className="text-[11px] font-medium text-[#9A6A0C] dark:text-[#E8BA4C] pt-0.5">
+                                      +{pkg.features.length - 8} more deliverables included
+                                    </li>
+                                  )}
                                 </ul>
                               </td>
                             ))}

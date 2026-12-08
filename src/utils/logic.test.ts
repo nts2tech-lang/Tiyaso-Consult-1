@@ -611,16 +611,21 @@ test('Lazy chunk loader retries transient failures and deduplicates idempotent p
   assert.equal(b.default, Dummy);
 });
 
-test('Packages catalog ships 4 categories and 12 honest Contact-for-Price packages with full pure helpers & SEO schema', async () => {
-  const { INITIAL_PACKAGES, INITIAL_PACKAGE_CATEGORIES } = await import(
-    '../data/packages'
-  );
+test('Packages catalog ships NGO (4), Business (3), and Election Contact-for-Details (1) packages with full pure helpers & SEO schema', async () => {
+  const {
+    INITIAL_PACKAGES,
+    INITIAL_PACKAGE_CATEGORIES,
+    LEGACY_SAMPLE_PACKAGE_IDS,
+    LEGACY_SAMPLE_SEED_TS,
+  } = await import('../data/packages');
   const {
     duplicatePackageDraft,
     formatPackagePrice,
     getCategoryPackageCountWarnings,
     getPublicCategories,
     getPublicPackagesByCategory,
+    isLegacySampleCategoryCatalog,
+    isLegacySamplePackageCatalog,
     reorderList,
     validateCategoryInput,
     validatePackageEnquiryInput,
@@ -631,20 +636,63 @@ test('Packages catalog ships 4 categories and 12 honest Contact-for-Price packag
     await import('../data/catalog');
   const { INITIAL_FAQS } = await import('../data/faqs');
 
-  // 4 active categories, 12 packages total (3 per category), zero fabricated numeric prices
+  // 3 active categories (NGO Service, Business, Election), 8 packages total, 0 Play School packages
   const activeCats = getPublicCategories(INITIAL_PACKAGE_CATEGORIES);
-  assert.equal(activeCats.length, 4);
-  assert.equal(INITIAL_PACKAGES.length, 12);
-  for (const cat of activeCats) {
-    const catPkgs = getPublicPackagesByCategory(INITIAL_PACKAGES, cat.id);
-    assert.equal(catPkgs.length, 3, `Expected exactly 3 packages for ${cat.id}`);
-    assert.ok(
-      catPkgs.every((p) => p.pricingType === 'contact' && p.price === null),
-      `Initial packages for ${cat.id} must default to Contact for Price without fake prices`
-    );
-  }
+  assert.equal(activeCats.length, 3);
+  assert.deepEqual(
+    activeCats.map((c) => c.id),
+    ['ngo-growth', 'business-growth', 'election-campaign']
+  );
+  assert.equal(INITIAL_PACKAGES.length, 8);
+  assert.equal(getPublicPackagesByCategory(INITIAL_PACKAGES, 'ngo-growth').length, 4);
+  assert.equal(getPublicPackagesByCategory(INITIAL_PACKAGES, 'business-growth').length, 3);
+  assert.equal(getPublicPackagesByCategory(INITIAL_PACKAGES, 'election-campaign').length, 1);
+  assert.equal(getPublicPackagesByCategory(INITIAL_PACKAGES, 'play-school').length, 0);
 
-  // Zero category balance warnings initially; warning triggers when 1 package is unpublished
+  // Verify exact requested package names & deliverable counts
+  const expectedCounts: Record<string, number> = {
+    'New NGO Starter Package': 6,
+    'New NGO Starter Pro Package': 17,
+    'NGO Booster Package': 6,
+    'NGO Booster Pro Package': 9,
+    'Business Starter Package': 7,
+    'Business Starter Pro Package': 19,
+    'Business Starter Pro Max Package': 20,
+    'Election Campaign Packages': 1,
+  };
+  for (const pkg of INITIAL_PACKAGES) {
+    assert.equal(
+      pkg.features.length,
+      expectedCounts[pkg.name],
+      `Unexpected feature count for ${pkg.name}`
+    );
+    assert.equal(pkg.pricingType, 'contact');
+    assert.equal(pkg.price, null);
+    assert.equal(pkg.isDraftSample, false);
+  }
+  const electionPkg = getPublicPackagesByCategory(INITIAL_PACKAGES, 'election-campaign')[0];
+  assert.equal(electionPkg.ctaText, 'Contact for Details');
+  assert.equal(electionPkg.ctaType, 'contact');
+
+  // Legacy untouched template seed detection
+  assert.equal(isLegacySamplePackageCatalog(INITIAL_PACKAGES), false);
+  assert.equal(isLegacySampleCategoryCatalog(INITIAL_PACKAGE_CATEGORIES), false);
+  const legacySampleDocs = LEGACY_SAMPLE_PACKAGE_IDS.map((id, idx) => ({
+    ...INITIAL_PACKAGES[idx % INITIAL_PACKAGES.length],
+    id,
+    isDraftSample: true,
+    updatedAt: LEGACY_SAMPLE_SEED_TS,
+  }));
+  assert.equal(isLegacySamplePackageCatalog(legacySampleDocs), true);
+  assert.equal(
+    isLegacySamplePackageCatalog([
+      ...legacySampleDocs.slice(0, 1),
+      { ...legacySampleDocs[1], isDraftSample: false },
+    ]),
+    false
+  );
+
+  // Zero category balance warnings initially; warning triggers when an active category has 0 published packages
   const initialSummaries = getCategoryPackageCountWarnings(
     INITIAL_PACKAGE_CATEGORIES,
     INITIAL_PACKAGES
@@ -652,15 +700,15 @@ test('Packages catalog ships 4 categories and 12 honest Contact-for-Price packag
   assert.ok(initialSummaries.every((s) => s.isBalanced && s.warningMessage === null));
 
   const modified = INITIAL_PACKAGES.map((p) =>
-    p.id === 'pkg-business-starter' ? { ...p, isPublished: false } : p
+    p.categoryId === 'election-campaign' ? { ...p, isPublished: false } : p
   );
   const warnings = getCategoryPackageCountWarnings(
     INITIAL_PACKAGE_CATEGORIES,
     modified
   ).filter((s) => s.warningMessage !== null);
   assert.equal(warnings.length, 1);
-  assert.equal(warnings[0].categoryId, 'business-growth');
-  assert.equal(getPublicPackagesByCategory(modified, 'business-growth').length, 2);
+  assert.equal(warnings[0].categoryId, 'election-campaign');
+  assert.equal(getPublicPackagesByCategory(modified, 'election-campaign').length, 0);
 
   // Price formatting (contact, fixed + auto discount %, starting_from + manual label)
   assert.deepEqual(
@@ -705,10 +753,10 @@ test('Packages catalog ships 4 categories and 12 honest Contact-for-Price packag
   const dup = duplicatePackageDraft(
     INITIAL_PACKAGES[0],
     INITIAL_PACKAGES,
-    'pkg-business-copy-1'
+    'pkg-ngo-copy-1'
   );
   assert.equal(dup.isPublished, false);
-  assert.equal(dup.displayOrder, 4);
+  assert.equal(dup.displayOrder, 5);
   assert.notEqual(dup.slug, INITIAL_PACKAGES[0].slug);
 
   // Validators match blueprint bounds
@@ -830,16 +878,16 @@ test('Packages catalog ships 4 categories and 12 honest Contact-for-Price packag
     ).length,
     0
   );
-  assert.equal(getMissingDefaultPackages([], INITIAL_PACKAGES).length, 12);
+  assert.equal(getMissingDefaultPackages([], INITIAL_PACKAGES).length, 8);
   assert.equal(
     getMissingDefaultPackages([INITIAL_PACKAGES[0].id], INITIAL_PACKAGES).length,
-    11
+    7
   );
   for (const pkg of INITIAL_PACKAGES) {
     assert.ok(pkg.id && pkg.slug && pkg.categoryId && pkg.name);
     assert.equal(typeof pkg.isRecommended, 'boolean');
     assert.equal(typeof pkg.isFeatured, 'boolean');
-    assert.ok(Array.isArray(pkg.features) && pkg.features.length >= 4);
+    assert.ok(Array.isArray(pkg.features) && pkg.features.length >= 1);
     assert.ok(Array.isArray(pkg.additionalBenefits));
     assert.ok(pkg.seoTitle.length >= 10 && pkg.seoDescription.length >= 20);
   }
@@ -868,7 +916,7 @@ test('Package Comparison helpers enforce max 3 selection and build deduplicated 
   assert.equal(step3.limitReached, false);
 
   // 4th package is strictly rejected with limitReached: true
-  const step4 = toggleComparePackageSelection(step3.nextIds, INITIAL_PACKAGES[8].id);
+  const step4 = toggleComparePackageSelection(step3.nextIds, INITIAL_PACKAGES[6].id);
   assert.equal(step4.limitReached, true);
   assert.deepEqual(step4.nextIds, step3.nextIds);
 
@@ -3450,7 +3498,155 @@ test('Google Search snippet, 4-services SiteNavigationElement schema, static #ro
   assert.ok(htaccess.includes('X-Robots-Tag "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"'));
 });
 
+test('Firestore sanitizers, firebase-blueprint.json parity, and real-time admin-to-client sync guards are intact', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const {
+    SITE_CONFIG_ALLOWED_KEYS,
+    SITE_CONFIG_MAX_LENGTHS,
+    BLOG_POST_ALLOWED_KEYS,
+    SERVICE_ITEM_ALLOWED_KEYS,
+    FAQ_ITEM_ALLOWED_KEYS,
+    mergeRemoteSiteConfig,
+    sanitizeSiteConfigPayload,
+    sanitizeBlogPostPayload,
+    sanitizeServiceItemPayload,
+    sanitizeFaqItemPayload,
+    formatAdminFirestoreWriteError,
+  } = await import('./firestoreSanitizers');
+  const { DEFAULT_SITE_CONFIG, INITIAL_BLOG_POSTS, INITIAL_SERVICES } = await import('../data/catalog');
+  const { INITIAL_FAQS } = await import('../data/faqs');
 
+  const rootDir = process.cwd();
+  const blueprint = JSON.parse(
+    fs.readFileSync(path.resolve(rootDir, 'firebase-blueprint.json'), 'utf-8')
+  ) as { entities: Record<string, { properties: Record<string, unknown> }> };
 
+  // 1. Blueprint entity property parity (1:1 match with sanitizer allowlists)
+  assert.deepEqual(
+    [...SITE_CONFIG_ALLOWED_KEYS].sort(),
+    Object.keys(blueprint.entities.SiteConfig.properties).sort(),
+    'SITE_CONFIG_ALLOWED_KEYS must match firebase-blueprint.json SiteConfig properties'
+  );
+  assert.deepEqual(
+    [...BLOG_POST_ALLOWED_KEYS].sort(),
+    Object.keys(blueprint.entities.BlogPost.properties).sort(),
+    'BLOG_POST_ALLOWED_KEYS must match firebase-blueprint.json BlogPost properties'
+  );
+  assert.deepEqual(
+    [...SERVICE_ITEM_ALLOWED_KEYS].sort(),
+    Object.keys(blueprint.entities.ServiceItem.properties).sort(),
+    'SERVICE_ITEM_ALLOWED_KEYS must match firebase-blueprint.json ServiceItem properties'
+  );
+  assert.deepEqual(
+    [...FAQ_ITEM_ALLOWED_KEYS].sort(),
+    Object.keys(blueprint.entities.FaqItem.properties).sort(),
+    'FAQ_ITEM_ALLOWED_KEYS must match firebase-blueprint.json FaqItem properties'
+  );
 
+  // 2. sanitizeSiteConfigPayload strips unknown keys, clamps lengths, and enforces brandName >= 2
+  const dirtyPatch = {
+    id: 'wrong-id',
+    brandName: 'A',
+    headerCtaLabel: 'X'.repeat(SITE_CONFIG_MAX_LENGTHS.headerCtaLabel + 40),
+    announcementText: 'Y'.repeat(SITE_CONFIG_MAX_LENGTHS.announcementText + 50),
+    officeAddress: 'Corporate Chambers - Uttam Nagar, New Delhi - 110059',
+    legacyUnusedKey: 'should-be-stripped',
+  } as unknown as Partial<typeof DEFAULT_SITE_CONFIG>;
 
+  const cleanConfig = sanitizeSiteConfigPayload(
+    DEFAULT_SITE_CONFIG,
+    dirtyPatch,
+    '2026-12-08T00:00:00.000Z'
+  );
+  assert.equal(cleanConfig.id, 'main');
+  assert.equal(cleanConfig.brandName, DEFAULT_SITE_CONFIG.brandName);
+  assert.equal(cleanConfig.headerCtaLabel.length, SITE_CONFIG_MAX_LENGTHS.headerCtaLabel);
+  assert.equal(cleanConfig.announcementText.length, SITE_CONFIG_MAX_LENGTHS.announcementText);
+  assert.equal(cleanConfig.officeAddress, 'Corporate Chambers - Uttam Nagar, New Delhi - 110059');
+  assert.equal('legacyUnusedKey' in cleanConfig, false);
+  for (const key of Object.keys(cleanConfig)) {
+    assert.ok(
+      (SITE_CONFIG_ALLOWED_KEYS as readonly string[]).includes(key),
+      `Unexpected SiteConfig key: ${key}`
+    );
+  }
+
+  // 3. mergeRemoteSiteConfig authoritatively overlays live remote Firestore edits over code defaults
+  const mergedRemote = mergeRemoteSiteConfig(DEFAULT_SITE_CONFIG, {
+    officeAddress: 'Corporate Chambers - Uttam Nagar, New Delhi - 110059',
+    contactPhone: '+91 9576906711',
+    contactEmail: 'advisory@tiyaso.in',
+    regionalOffices: 'New Delhi · Gaya Bihar · Patna · Gonda Up',
+    updatedAt: '2026-11-30T18:21:10.734Z',
+  });
+  assert.equal(mergedRemote.officeAddress, 'Corporate Chambers - Uttam Nagar, New Delhi - 110059');
+  assert.equal(mergedRemote.contactPhone, '+91 9576906711');
+  assert.equal(mergedRemote.contactEmail, 'advisory@tiyaso.in');
+  assert.equal(mergedRemote.regionalOffices, 'New Delhi · Gaya Bihar · Patna · Gonda Up');
+  assert.equal(mergedRemote.updatedAt, '2026-11-30T18:21:10.734Z');
+
+  // 4. Every seeded blog post, service, and FAQ sanitizes strictly within allowed keys & rule bounds
+  for (const post of INITIAL_BLOG_POSTS) {
+    const clean = sanitizeBlogPostPayload(post);
+    for (const key of Object.keys(clean)) {
+      assert.ok(
+        (BLOG_POST_ALLOWED_KEYS as readonly string[]).includes(key),
+        `Unexpected BlogPost key on ${post.id}: ${key}`
+      );
+    }
+    assert.ok(clean.title.length >= 4 && clean.title.length <= 200);
+    assert.ok(clean.readTimeMinutes >= 1 && clean.readTimeMinutes <= 60);
+    assert.ok(!clean.references || clean.references.length <= 12);
+    assert.ok(!clean.faqs || clean.faqs.length <= 10);
+  }
+  for (const svc of INITIAL_SERVICES) {
+    const clean = sanitizeServiceItemPayload(svc);
+    for (const key of Object.keys(clean)) {
+      assert.ok(
+        (SERVICE_ITEM_ALLOWED_KEYS as readonly string[]).includes(key),
+        `Unexpected ServiceItem key on ${svc.id}: ${key}`
+      );
+    }
+  }
+  for (const faq of INITIAL_FAQS) {
+    const clean = sanitizeFaqItemPayload(faq);
+    for (const key of Object.keys(clean)) {
+      assert.ok(
+        (FAQ_ITEM_ALLOWED_KEYS as readonly string[]).includes(key),
+        `Unexpected FaqItem key on ${faq.id}: ${key}`
+      );
+    }
+  }
+
+  // 5. Actionable admin Firestore write error formatting
+  assert.match(
+    formatAdminFirestoreWriteError(new Error('permission-denied: Missing or insufficient permissions'), 'site configuration'),
+    /permission denied/i
+  );
+  assert.match(
+    formatAdminFirestoreWriteError(new Error('Quota exceeded for free daily write units'), 'blog post'),
+    /quota exceeded/i
+  );
+  assert.match(
+    formatAdminFirestoreWriteError(new Error('Failed to get document because the client is offline'), 'service item'),
+    /internet connection/i
+  );
+
+  // 6. Real-time siteConfig onSnapshot listener & non-hardcoded client bindings
+  const contextSrc = fs.readFileSync(path.resolve(rootDir, 'src/context/AdvisoryContext.tsx'), 'utf-8');
+  const termsSrc = fs.readFileSync(path.resolve(rootDir, 'src/pages/TermsConditionsPage.tsx'), 'utf-8');
+  const navbarSrc = fs.readFileSync(path.resolve(rootDir, 'src/components/Navbar.tsx'), 'utf-8');
+  assert.ok(
+    contextSrc.includes("doc(db, 'siteConfig', 'main')") && contextSrc.includes('onSnapshot('),
+    'AdvisoryContext must subscribe to siteConfig/main via onSnapshot'
+  );
+  const rulesSrc = fs.readFileSync(path.resolve(rootDir, 'firestore.rules'), 'utf-8');
+  assert.ok(
+    rulesSrc.includes('data.references[0] is string'),
+    'firestore.rules must validate BlogPost.references as a string list matching BlogPost schema'
+  );
+  assert.ok(contextSrc.includes('assertFirebaseCloudWriteSession'), 'AdvisoryContext must guard admin writes against silent local-only credential skips');
+  assert.ok(!termsSrc.includes('Noida, Uttar Pradesh, India'), 'TermsConditionsPage must use dynamic siteConfig.officeAddress');
+  assert.ok(!navbarSrc.includes('hidden lg:block bg-navy-950'), 'Navbar announcement bar must be visible across mobile and desktop viewports');
+});

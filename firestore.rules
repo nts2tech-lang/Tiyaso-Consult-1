@@ -109,7 +109,11 @@ service cloud.firestore {
 
     function isValidBlogPost(data) {
       return data.keys().hasAll(['id', 'title', 'category', 'author', 'excerpt', 'content', 'published', 'publishedAt', 'updatedAt']) &&
-        data.keys().hasOnly(['id', 'title', 'slug', 'category', 'author', 'excerpt', 'content', 'coverImage', 'readTimeMinutes', 'published', 'publishedAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'title', 'slug', 'category', 'author', 'authorRole', 'excerpt', 'content',
+          'coverImage', 'coverAlt', 'seoTitle', 'seoDescription', 'relatedVertical',
+          'references', 'faqs', 'readTimeMinutes', 'published', 'publishedAt', 'updatedAt'
+        ]) &&
         isValidId(data.id) &&
         data.title is string && data.title.size() >= 4 && data.title.size() <= 200 &&
         data.category is string && data.category.size() <= 80 &&
@@ -120,8 +124,15 @@ service cloud.firestore {
         data.publishedAt is string && data.publishedAt.size() <= 64 &&
         data.updatedAt is string && data.updatedAt.size() <= 64 &&
         (!('slug' in data) || (data.slug is string && data.slug.size() <= 160)) &&
+        (!('authorRole' in data) || (data.authorRole is string && data.authorRole.size() <= 120)) &&
         (!('coverImage' in data) || (data.coverImage is string && data.coverImage.size() <= 500)) &&
-        (!('readTimeMinutes' in data) || data.readTimeMinutes is number);
+        (!('coverAlt' in data) || (data.coverAlt is string && data.coverAlt.size() <= 260)) &&
+        (!('seoTitle' in data) || (data.seoTitle is string && data.seoTitle.size() <= 180)) &&
+        (!('seoDescription' in data) || (data.seoDescription is string && data.seoDescription.size() <= 360)) &&
+        (!('relatedVertical' in data) || isValidVertical(data.relatedVertical)) &&
+        (!('references' in data) || (data.references is list && data.references.size() <= 12 && (data.references.size() == 0 || data.references[0] is string))) &&
+        (!('faqs' in data) || (data.faqs is list && data.faqs.size() <= 10 && (data.faqs.size() == 0 || data.faqs[0] is map))) &&
+        (!('readTimeMinutes' in data) || (data.readTimeMinutes is number && data.readTimeMinutes >= 1 && data.readTimeMinutes <= 60));
     }
 
     function isValidAppointment(data) {

@@ -260,10 +260,10 @@ export const TRANSLATIONS = {
     'home.contactOffice': 'Contact Office',
 
     // Featured Packages on Home
-    'featuredPkg.eyebrow': 'Structured Advisory Packages · 3 Tiers Per Service Vertical',
-    'featuredPkg.heading': 'Compare Our Three Service Packages & Choose Your Roadmap',
+    'featuredPkg.eyebrow': 'Structured Service Packages · NGO, Business & Election',
+    'featuredPkg.heading': 'Explore Our Service Packages & Choose Your Roadmap',
     'featuredPkg.description':
-      'Select a consulting vertical below to preview its Starter, Growth, and Enterprise packages, then jump directly into full deliverables and side-by-side comparison.',
+      'Select a vertical below to preview our NGO Service Packages, Business Packages, and Election Packages, then view complete deliverables and compare options.',
     'featuredPkg.viewAll': 'View All Advisory Packages',
     'featuredPkg.openCategory': 'Open {name} Packages',
     'featuredPkg.viewDetailsAndCompare': 'View Full Package & Compare',
@@ -431,10 +431,10 @@ export const TRANSLATIONS = {
     'home.contactOffice': 'कार्यालय से संपर्क करें',
 
     // Featured Packages on Home
-    'featuredPkg.eyebrow': 'संरचित परामर्श पैकेज · प्रत्येक प्रभाग में 3 विकल्प',
-    'featuredPkg.heading': 'हमारे तीन सेवा पैकेज की तुलना करें और सही रोडमैप चुनें',
+    'featuredPkg.eyebrow': 'संरचित सेवा पैकेज · NGO, बिज़नेस और चुनाव',
+    'featuredPkg.heading': 'हमारे सेवा पैकेज देखें और सही रोडमैप चुनें',
     'featuredPkg.description':
-      'स्टार्टर, ग्रोथ और एंटरप्राइज़ पैकेज देखने के लिए नीचे कोई भी परामर्श प्रभाग चुनें, और संपूर्ण विवरण व तुलना के लिए आगे बढ़ें।',
+      'NGO सेवा पैकेज, बिज़नेस पैकेज और चुनाव पैकेज देखने के लिए नीचे श्रेणी चुनें और संपूर्ण सेवाओं की तुलना करें।',
     'featuredPkg.viewAll': 'सभी परामर्श पैकेज देखें',
     'featuredPkg.openCategory': '{name} पैकेज खोलें',
     'featuredPkg.viewDetailsAndCompare': 'पूरा पैकेज देखें और तुलना करें',

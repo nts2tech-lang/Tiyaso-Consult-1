@@ -36,11 +36,17 @@ export function PackageCard({
   onToggleCompare,
 }: PackageCardProps) {
   const [expandedDesc, setExpandedDesc] = useState(false);
+  const [showAllFeatures, setShowAllFeatures] = useState(false);
   const priceDisplay = formatPackagePrice(pkg);
   const isNavy = pkg.cardTheme === 'navy';
   const isGold = pkg.cardTheme === 'gold';
   const highlightedTier = pkg.isRecommended || isNavy;
-  const visibleFeatures = pkg.features.slice(0, 6);
+  const collapseThreshold = 9;
+  const shouldCollapse = pkg.features.length > collapseThreshold;
+  const visibleFeatures =
+    shouldCollapse && !showAllFeatures
+      ? pkg.features.slice(0, 8)
+      : pkg.features;
   const remainingCount = Math.max(0, pkg.features.length - visibleFeatures.length);
   const hasFullDescription =
     Boolean(pkg.fullDescription?.trim()) &&
@@ -250,11 +256,11 @@ export function PackageCard({
           >
             Included Advisory Scope ({pkg.features.length})
           </div>
-          <ul className="space-y-2.5">
-            {visibleFeatures.map((feature) => (
+          <ol className="space-y-2">
+            {visibleFeatures.map((feature, featIdx) => (
               <li key={feature.id} className="flex items-start gap-2.5">
                 <span
-                  className={`mt-0.5 w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
+                  className={`mt-0.5 min-w-[20px] h-5 px-1 rounded-md text-[10px] font-semibold font-mono tabular-nums flex items-center justify-center shrink-0 ${
                     feature.highlighted
                       ? isNavy
                         ? 'bg-[#C8921F] text-[#061229]'
@@ -264,7 +270,7 @@ export function PackageCard({
                         : 'bg-slate-100 dark:bg-slate-800 text-[#0B2559] dark:text-[#E0A82E]'
                   }`}
                 >
-                  <Check className="w-2.5 h-2.5 stroke-[3]" aria-hidden="true" />
+                  {featIdx + 1}
                 </span>
                 <div className="min-w-0">
                   <div
@@ -288,19 +294,32 @@ export function PackageCard({
                 </div>
               </li>
             ))}
-          </ul>
+          </ol>
 
-          {remainingCount > 0 && (
+          {shouldCollapse && (
             <button
               type="button"
-              onClick={() => onViewDetails(pkg)}
-              className={`mt-3 text-xs font-medium underline underline-offset-4 ${
+              aria-expanded={showAllFeatures}
+              onClick={() => setShowAllFeatures((prev) => !prev)}
+              className={`mt-3 inline-flex items-center gap-1.5 text-xs font-semibold underline underline-offset-4 ${
                 isNavy
                   ? 'text-[#E8BA4C] hover:text-white'
                   : 'text-[#0B2559] dark:text-[#E0A82E] hover:opacity-80'
               }`}
             >
-              +{remainingCount} more deliverables — view full scope
+              {showAllFeatures ? (
+                <>
+                  <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Show fewer deliverables</span>
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>
+                    Show all {pkg.features.length} deliverables (+{remainingCount} more)
+                  </span>
+                </>
+              )}
             </button>
           )}
 

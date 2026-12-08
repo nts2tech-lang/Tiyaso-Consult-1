@@ -149,7 +149,7 @@ export function Navbar() {
     <>
       <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#081021]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
         {siteConfig.showAnnouncement && siteConfig.announcementText && (
-          <div className="hidden lg:block bg-[#0B2559] dark:bg-[#12264D] text-white text-xs py-1.5 px-4 text-center truncate">
+          <div className="block bg-[#0B2559] dark:bg-[#12264D] text-white text-[11px] sm:text-xs py-1.5 px-3 sm:px-4 text-center line-clamp-2 lg:truncate">
             {siteConfig.announcementText}
           </div>
         )}

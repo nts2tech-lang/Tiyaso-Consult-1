@@ -5,6 +5,10 @@ import type {
   PackageFeatureItem,
   VerticalSlug,
 } from '../types/advisory';
+import {
+  LEGACY_SAMPLE_PACKAGE_IDS,
+  LEGACY_SAMPLE_SEED_TS,
+} from '../data/packages';
 import { validatePackageEnquiryWithZod } from './enquirySchemas';
 import { slugify, validateSafeUrl } from './validators';
 
@@ -133,7 +137,7 @@ export interface CategoryPackageCountSummary {
 
 /**
  * Computes category-wise package counts and warns admins whenever any active category
- * does not have exactly 3 published+active packages.
+ * has zero published+active packages.
  */
 export function getCategoryPackageCountWarnings(
   categories: PackageCategory[],
@@ -145,12 +149,10 @@ export function getCategoryPackageCountWarnings(
     .map((cat) => {
       const catPackages = packages.filter((p) => p.categoryId === cat.id);
       const publishedActive = catPackages.filter((p) => p.isPublished && p.isActive);
-      const isBalanced = !cat.isActive || publishedActive.length === EXPECTED_PACKAGES_PER_CATEGORY;
+      const isBalanced = !cat.isActive || publishedActive.length >= 1;
       let warningMessage: string | null = null;
-      if (cat.isActive && publishedActive.length !== EXPECTED_PACKAGES_PER_CATEGORY) {
-        warningMessage = `${cat.displayTitle} currently has ${publishedActive.length} published active package${
-          publishedActive.length === 1 ? '' : 's'
-        } (recommended: exactly ${EXPECTED_PACKAGES_PER_CATEGORY}).`;
+      if (cat.isActive && publishedActive.length === 0) {
+        warningMessage = `${cat.displayTitle} is active but currently has 0 published active packages.`;
       }
       return {
         categoryId: cat.id,
@@ -474,5 +476,41 @@ export function buildComparisonFeatureRows(
   }
   return rows;
 }
+
+const LEGACY_ID_SET = new Set<string>(LEGACY_SAMPLE_PACKAGE_IDS);
+
+/**
+ * Returns true when a remote or cached package list consists strictly of the
+ * untouched legacy 2026-11-26 auto-seeded template sample packages (`isDraftSample: true`).
+ * Used to replace old samples with the updated catalog immediately and auto-migrate
+ * Cloud Firestore on the next verified admin sign-in.
+ */
+export function isLegacySamplePackageCatalog(
+  remotePackages: readonly AdvisoryPackage[]
+): boolean {
+  if (!Array.isArray(remotePackages) || remotePackages.length === 0) {
+    return false;
+  }
+  return remotePackages.every(
+    (pkg) =>
+      pkg.isDraftSample === true &&
+      LEGACY_ID_SET.has(pkg.id) &&
+      pkg.updatedAt === LEGACY_SAMPLE_SEED_TS
+  );
+}
+
+/**
+ * Returns true when remote or cached package categories are strictly untouched
+ * legacy 2026-11-26 template seed categories.
+ */
+export function isLegacySampleCategoryCatalog(
+  remoteCategories: readonly PackageCategory[]
+): boolean {
+  if (!Array.isArray(remoteCategories) || remoteCategories.length === 0) {
+    return false;
+  }
+  return remoteCategories.every((cat) => cat.updatedAt === LEGACY_SAMPLE_SEED_TS);
+}
+
 
 

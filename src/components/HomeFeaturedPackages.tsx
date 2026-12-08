@@ -29,12 +29,16 @@ export function HomeFeaturedPackages({
   const { t, isHindi, getVerticalCopy } = useLanguage();
 
   const publicCategories = useMemo(
-    () => getPublicCategories(packageCategories),
-    [packageCategories]
+    () =>
+      getPublicCategories(packageCategories).filter(
+        (cat) => getPublicPackagesByCategory(packages, cat.id).length > 0
+      ),
+    [packageCategories, packages]
   );
 
-  const [activeCategoryId, setActiveCategoryId] =
-    useState<VerticalSlug>('business-growth');
+  const [activeCategoryId, setActiveCategoryId] = useState<VerticalSlug>(
+    () => publicCategories[0]?.id ?? 'ngo-growth'
+  );
   const tablistRef = useRef<HTMLDivElement | null>(null);
 
   const activeCategory = useMemo(
@@ -65,7 +69,7 @@ export function HomeFeaturedPackages({
 
   const featuredThreePackages = useMemo(() => {
     if (!activeCategory) return [];
-    return getPublicPackagesByCategory(packages, activeCategory.id).slice(0, 3);
+    return getPublicPackagesByCategory(packages, activeCategory.id).slice(0, 4);
   }, [packages, activeCategory]);
 
   const showSkeleton =
@@ -193,11 +197,20 @@ export function HomeFeaturedPackages({
           </a>
         </div>
 
-        {/* Three Service Packages Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch">
+        {/* Service Packages Grid */}
+        <div
+          className={
+            featuredThreePackages.length === 1
+              ? 'grid grid-cols-1 max-w-xl mx-auto gap-5 sm:gap-6 items-stretch'
+              : featuredThreePackages.length === 2 || featuredThreePackages.length === 4
+                ? 'grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-stretch'
+                : 'grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch'
+          }
+        >
           {featuredThreePackages.map((pkg, idx) => {
             const priceInfo = formatPackagePrice(pkg);
-            const isHighlighted = pkg.isRecommended || pkg.isPopular || idx === 1;
+            const isHighlighted =
+              pkg.isRecommended || pkg.isPopular || (featuredThreePackages.length === 1 && pkg.cardTheme === 'navy');
             const tierIndex = String(idx + 1).padStart(2, '0');
 
             return (

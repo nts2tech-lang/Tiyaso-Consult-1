@@ -27,6 +27,7 @@ import {
   getDoc,
   getDocFromServer,
   getDocs,
+  onSnapshot,
   query,
   setDoc,
   updateDoc,
@@ -105,7 +106,11 @@ import {
   resolveGoogleSheetsWebhookUrl,
   sendLeadToGoogleSheets,
 } from '../utils/googleSheets';
-import { duplicatePackageDraft } from '../utils/packages';
+import {
+  duplicatePackageDraft,
+  isLegacySampleCategoryCatalog,
+  isLegacySamplePackageCatalog,
+} from '../utils/packages';
 import { normalizePathname, parseAppRoute } from '../utils/seo';
 import {
   THEME_STORAGE_KEY,
@@ -127,6 +132,14 @@ import {
   readSessionCache,
   writeSessionCache,
 } from '../utils/sessionCache';
+import {
+  formatAdminFirestoreWriteError,
+  mergeRemoteSiteConfig,
+  sanitizeBlogPostPayload,
+  sanitizeFaqItemPayload,
+  sanitizeServiceItemPayload,
+  sanitizeSiteConfigPayload,
+} from '../utils/firestoreSanitizers';
 import { generateReferenceCode, slugify } from '../utils/validators';
 
 const STORAGE_KEYS = {
@@ -144,8 +157,8 @@ const STORAGE_KEYS = {
   backups: 'tiyaso_backups_v1',
   mfaSecret: 'tiyaso_mfa_secret_v1',
   mfaEnabled: 'tiyaso_mfa_enabled_v1',
-  packageCategories: 'tiyaso_package_categories_v1',
-  packages: 'tiyaso_packages_v1',
+  packageCategories: 'tiyaso_package_categories_v2',
+  packages: 'tiyaso_packages_v2',
   packageEnquiries: 'tiyaso_package_enquiries_v1',
   testimonials: 'tiyaso_testimonials_v1',
 };
@@ -564,17 +577,27 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
       categories: PackageCategory[];
       packages: AdvisoryPackage[];
     }>(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
-    return (
-      cached?.categories ??
-      loadLocal(STORAGE_KEYS.packageCategories, INITIAL_PACKAGE_CATEGORIES)
+    if (cached?.categories && !isLegacySampleCategoryCatalog(cached.categories)) {
+      return cached.categories;
+    }
+    const local = loadLocal(
+      STORAGE_KEYS.packageCategories,
+      INITIAL_PACKAGE_CATEGORIES
     );
+    return isLegacySampleCategoryCatalog(local)
+      ? INITIAL_PACKAGE_CATEGORIES
+      : local;
   });
   const [packages, setPackages] = useState<AdvisoryPackage[]>(() => {
     const cached = readSessionCache<{
       categories: PackageCategory[];
       packages: AdvisoryPackage[];
     }>(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
-    return cached?.packages ?? loadLocal(STORAGE_KEYS.packages, INITIAL_PACKAGES);
+    if (cached?.packages && !isLegacySamplePackageCatalog(cached.packages)) {
+      return cached.packages;
+    }
+    const local = loadLocal(STORAGE_KEYS.packages, INITIAL_PACKAGES);
+    return isLegacySamplePackageCatalog(local) ? INITIAL_PACKAGES : local;
   });
   const [packageEnquiries, setPackageEnquiries] = useState<PackageEnquiry[]>(() =>
     loadLocal(STORAGE_KEYS.packageEnquiries, INITIAL_PACKAGE_ENQUIRIES)
@@ -721,12 +744,42 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     applyThemeToDocument(darkMode ? 'dark' : 'light');
   }, [darkMode]);
 
-  // Keep theme synchronized across open browser tabs via localStorage events
+  // Keep theme and admin CMS edits synchronized across open browser tabs via localStorage events
   // and follow live OS theme changes when no explicit preference is saved
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
+      if (!event.newValue) return;
       if (event.key === THEME_STORAGE_KEY && isValidThemeMode(event.newValue)) {
         setDarkMode(event.newValue === 'dark');
+        return;
+      }
+      try {
+        if (event.key === STORAGE_KEYS.siteConfig) {
+          const parsed = JSON.parse(event.newValue) as Partial<SiteConfig>;
+          const merged = mergeRemoteSiteConfig(DEFAULT_SITE_CONFIG, parsed);
+          setSiteConfig(merged);
+          writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.siteConfig, merged);
+        } else if (event.key === STORAGE_KEYS.services) {
+          const parsed = JSON.parse(event.newValue) as ServiceItem[];
+          if (Array.isArray(parsed)) setServices(mergeSeededServices(parsed));
+        } else if (event.key === STORAGE_KEYS.faqs) {
+          const parsed = JSON.parse(event.newValue) as FaqItem[];
+          if (Array.isArray(parsed)) setFaqs(parsed);
+        } else if (event.key === STORAGE_KEYS.blogs) {
+          const parsed = JSON.parse(event.newValue) as BlogPost[];
+          if (Array.isArray(parsed)) setBlogPosts(mergeSeededBlogPosts(parsed));
+        } else if (event.key === STORAGE_KEYS.packageCategories) {
+          const parsed = JSON.parse(event.newValue) as PackageCategory[];
+          if (Array.isArray(parsed)) setPackageCategories(parsed);
+        } else if (event.key === STORAGE_KEYS.packages) {
+          const parsed = JSON.parse(event.newValue) as AdvisoryPackage[];
+          if (Array.isArray(parsed)) setPackages(parsed);
+        } else if (event.key === STORAGE_KEYS.testimonials) {
+          const parsed = JSON.parse(event.newValue) as Testimonial[];
+          if (Array.isArray(parsed)) setTestimonials(parsed);
+        }
+      } catch {
+        // Ignore malformed cross-tab storage payloads
       }
     };
     window.addEventListener('storage', handleStorage);
@@ -841,8 +894,9 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     testimonials,
   };
 
-  // Load public siteConfig & advisory catalog from Firestore in parallel,
-  // serving fresh sessionStorage cache hits first to prevent redundant API calls.
+  // Load public siteConfig & advisory catalog from Firestore in parallel using
+  // stale-while-revalidate: paint sessionStorage immediately, then always verify
+  // against live Cloud Firestore so admin text edits appear on client pages immediately.
   const hydratePublicFirestore = useCallback(async (forceRefresh = false) => {
     if (forceRefresh) {
       clearAdvisorySessionCache();
@@ -854,26 +908,28 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           const cached = readSessionCache<SiteConfig>(
             ADVISORY_SESSION_CACHE_KEYS.siteConfig
           );
-          if (cached) {
-            if (isMountedRef.current) setSiteConfig(cached);
-            return;
+          if (cached && isMountedRef.current) {
+            setSiteConfig(mergeRemoteSiteConfig(DEFAULT_SITE_CONFIG, cached));
           }
         }
         try {
           const configSnap = await getDoc(doc(db, 'siteConfig', 'main'));
           if (!isMountedRef.current) return;
           const resolvedConfig = configSnap.exists()
-            ? {
-                ...publicDataRef.current.siteConfig,
-                ...(configSnap.data() as SiteConfig),
-              }
-            : publicDataRef.current.siteConfig;
+            ? mergeRemoteSiteConfig(
+                DEFAULT_SITE_CONFIG,
+                configSnap.data() as Partial<SiteConfig>
+              )
+            : mergeRemoteSiteConfig(
+                DEFAULT_SITE_CONFIG,
+                publicDataRef.current.siteConfig
+              );
           if (configSnap.exists()) {
             setSiteConfig(resolvedConfig);
           }
           writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.siteConfig, resolvedConfig);
-        } catch {
-          // Public config not created yet or offline; fallback stays active
+        } catch (err) {
+          handleFirestoreError(err, OperationType.GET, 'siteConfig/main', false);
         }
       })(),
       (async () => {
@@ -881,13 +937,9 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           const cached = readSessionCache<ServiceItem[]>(
             ADVISORY_SESSION_CACHE_KEYS.services
           );
-          if (cached) {
-            const mergedCached = mergeSeededServices(cached);
-            if (isMountedRef.current) {
-              setServices(mergedCached);
-              setServicesLoading(false);
-            }
-            return;
+          if (cached && isMountedRef.current) {
+            setServices(mergeSeededServices(cached));
+            setServicesLoading(false);
           }
         }
         try {
@@ -900,7 +952,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           let resolvedServices = mergeSeededServices(publicDataRef.current.services);
           if (!svcSnap.empty) {
             const remote = svcSnap.docs.map((d) => d.data() as ServiceItem);
-            const byId = new Map(resolvedServices.map((s) => [s.id, s]));
+            const byId = new Map(INITIAL_SERVICES.map((s) => [s.id, s]));
             remote.forEach((r) => byId.set(r.id, r));
             resolvedServices = mergeSeededServices(Array.from(byId.values()));
             setServices(resolvedServices);
@@ -917,9 +969,8 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           const cached = readSessionCache<FaqItem[]>(
             ADVISORY_SESSION_CACHE_KEYS.faqs
           );
-          if (cached) {
-            if (isMountedRef.current) setFaqs(cached);
-            return;
+          if (cached && isMountedRef.current) {
+            setFaqs(cached);
           }
         }
         try {
@@ -932,7 +983,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           let resolvedFaqs = publicDataRef.current.faqs;
           if (!faqSnap.empty) {
             const remote = faqSnap.docs.map((d) => d.data() as FaqItem);
-            const byId = new Map(resolvedFaqs.map((f) => [f.id, f]));
+            const byId = new Map(INITIAL_FAQS.map((f) => [f.id, f]));
             remote.forEach((r) => byId.set(r.id, r));
             resolvedFaqs = Array.from(byId.values()).sort((a, b) => a.order - b.order);
             setFaqs(resolvedFaqs);
@@ -947,13 +998,9 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           const cached = readSessionCache<BlogPost[]>(
             ADVISORY_SESSION_CACHE_KEYS.blogPosts
           );
-          if (cached) {
-            const mergedCached = mergeSeededBlogPosts(cached);
-            if (isMountedRef.current) {
-              setBlogPosts(mergedCached);
-              setBlogPostsLoading(false);
-            }
-            return;
+          if (cached && isMountedRef.current) {
+            setBlogPosts(mergeSeededBlogPosts(cached));
+            setBlogPostsLoading(false);
           }
         }
         try {
@@ -966,7 +1013,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           let resolvedPosts = mergeSeededBlogPosts(publicDataRef.current.blogPosts);
           if (!blogSnap.empty) {
             const remote = blogSnap.docs.map((d) => d.data() as BlogPost);
-            const byId = new Map(resolvedPosts.map((b) => [b.id, b]));
+            const byId = new Map(INITIAL_BLOG_POSTS.map((b) => [b.id, b]));
             remote.forEach((r) => byId.set(r.id, r));
             resolvedPosts = mergeSeededBlogPosts(Array.from(byId.values()));
             setBlogPosts(resolvedPosts);
@@ -984,14 +1031,16 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
             categories: PackageCategory[];
             packages: AdvisoryPackage[];
           }>(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
-          if (cached) {
-            if (isMountedRef.current) {
-              setPackageCategories(cached.categories);
-              setPackages(cached.packages);
-              setPackagesError(null);
-              setPackagesLoading(false);
-            }
-            return;
+          if (
+            cached &&
+            isMountedRef.current &&
+            !isLegacySamplePackageCatalog(cached.packages) &&
+            !isLegacySampleCategoryCatalog(cached.categories)
+          ) {
+            setPackageCategories(cached.categories);
+            setPackages(cached.packages);
+            setPackagesError(null);
+            setPackagesLoading(false);
           }
         }
         try {
@@ -1011,24 +1060,24 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
             ),
           ]);
           if (!isMountedRef.current) return;
-          let resolvedCategories = publicDataRef.current.packageCategories;
+          let resolvedCategories = INITIAL_PACKAGE_CATEGORIES;
           if (!catSnap.empty) {
-            const remote = catSnap.docs.map((d) => d.data() as PackageCategory);
-            const byId = new Map(resolvedCategories.map((c) => [c.id, c]));
-            remote.forEach((r) => byId.set(r.id, r));
-            resolvedCategories = Array.from(byId.values()).sort(
-              (a, b) => a.displayOrder - b.displayOrder
-            );
+            const remoteCats = catSnap.docs
+              .map((d) => d.data() as PackageCategory)
+              .sort((a, b) => a.displayOrder - b.displayOrder);
+            resolvedCategories = isLegacySampleCategoryCatalog(remoteCats)
+              ? INITIAL_PACKAGE_CATEGORIES
+              : remoteCats;
             setPackageCategories(resolvedCategories);
           }
-          let resolvedPackages = publicDataRef.current.packages;
+          let resolvedPackages = INITIAL_PACKAGES;
           if (!pkgSnap.empty) {
-            const remote = pkgSnap.docs.map((d) => d.data() as AdvisoryPackage);
-            const byId = new Map(resolvedPackages.map((p) => [p.id, p]));
-            remote.forEach((r) => byId.set(r.id, r));
-            resolvedPackages = Array.from(byId.values()).sort(
-              (a, b) => a.displayOrder - b.displayOrder
-            );
+            const remotePkgs = pkgSnap.docs
+              .map((d) => d.data() as AdvisoryPackage)
+              .sort((a, b) => a.displayOrder - b.displayOrder);
+            resolvedPackages = isLegacySamplePackageCatalog(remotePkgs)
+              ? INITIAL_PACKAGES
+              : remotePkgs;
             setPackages(resolvedPackages);
           }
           setPackagesError(null);
@@ -1047,12 +1096,9 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           const cached = readSessionCache<Testimonial[]>(
             ADVISORY_SESSION_CACHE_KEYS.testimonials
           );
-          if (cached) {
-            if (isMountedRef.current) {
-              setTestimonials(cached);
-              setTestimonialsLoading(false);
-            }
-            return;
+          if (cached && isMountedRef.current) {
+            setTestimonials(cached);
+            setTestimonialsLoading(false);
           }
         }
         try {
@@ -1106,6 +1152,31 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void hydratePublicFirestore(false);
   }, [hydratePublicFirestore]);
+
+  // Real-time Firestore listener for `siteConfig/main` so admin edits to header,
+  // footer, branding, contact info, packages headings, or testimonials headings
+  // reflect immediately on all open client pages without a manual refresh.
+  useEffect(() => {
+    const configRef = doc(db, 'siteConfig', 'main');
+    const unsubscribe = onSnapshot(
+      configRef,
+      (snap) => {
+        if (!isMountedRef.current || !snap.exists()) return;
+        const resolvedConfig = mergeRemoteSiteConfig(
+          DEFAULT_SITE_CONFIG,
+          snap.data() as Partial<SiteConfig>
+        );
+        setSiteConfig(resolvedConfig);
+        writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.siteConfig, resolvedConfig);
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.GET, 'siteConfig/main', false);
+      }
+    );
+    return () => {
+      unsubscribe();
+    };
+  }, []);
 
   const suppressFirebaseAutoLoginRef = useRef(false);
 
@@ -1250,6 +1321,71 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
       };
 
       await Promise.all([
+        (async () => {
+          try {
+            const configSnap = await getDocFromServer(doc(db, 'siteConfig', 'main'));
+            if (active && configSnap.exists()) {
+              const resolvedConfig = mergeRemoteSiteConfig(
+                DEFAULT_SITE_CONFIG,
+                configSnap.data() as Partial<SiteConfig>
+              );
+              setSiteConfig(resolvedConfig);
+              writeSessionCache(
+                ADVISORY_SESSION_CACHE_KEYS.siteConfig,
+                resolvedConfig
+              );
+            }
+          } catch (err) {
+            handleFirestoreError(err, OperationType.GET, 'siteConfig/main', false);
+          }
+        })(),
+        (async () => {
+          try {
+            const svcSnap = await getDocs(collection(db, 'services'));
+            if (active && !svcSnap.empty) {
+              const remote = svcSnap.docs.map((d) => d.data() as ServiceItem);
+              const byId = new Map(INITIAL_SERVICES.map((s) => [s.id, s]));
+              remote.forEach((r) => byId.set(r.id, r));
+              const merged = mergeSeededServices(Array.from(byId.values()));
+              setServices(merged);
+              writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.services, merged);
+            }
+          } catch (err) {
+            handleFirestoreError(err, OperationType.LIST, 'services', false);
+          }
+        })(),
+        (async () => {
+          try {
+            const faqSnap = await getDocs(collection(db, 'faqs'));
+            if (active && !faqSnap.empty) {
+              const remote = faqSnap.docs.map((d) => d.data() as FaqItem);
+              const byId = new Map(INITIAL_FAQS.map((f) => [f.id, f]));
+              remote.forEach((r) => byId.set(r.id, r));
+              const merged = Array.from(byId.values()).sort(
+                (a, b) => a.order - b.order
+              );
+              setFaqs(merged);
+              writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.faqs, merged);
+            }
+          } catch (err) {
+            handleFirestoreError(err, OperationType.LIST, 'faqs', false);
+          }
+        })(),
+        (async () => {
+          try {
+            const blogSnap = await getDocs(collection(db, 'blogPosts'));
+            if (active && !blogSnap.empty) {
+              const remote = blogSnap.docs.map((d) => d.data() as BlogPost);
+              const byId = new Map(INITIAL_BLOG_POSTS.map((b) => [b.id, b]));
+              remote.forEach((r) => byId.set(r.id, r));
+              const merged = mergeSeededBlogPosts(Array.from(byId.values()));
+              setBlogPosts(merged);
+              writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.blogPosts, merged);
+            }
+          } catch (err) {
+            handleFirestoreError(err, OperationType.LIST, 'blogPosts', false);
+          }
+        })(),
         fetchList<Appointment>('appointments', (remote) =>
           setAppointments((prev) => {
             const map = new Map(prev.map((x) => [x.id, x]));
@@ -1306,7 +1442,8 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           try {
             const catSnap = await getDocs(collection(db, 'packageCategories'));
             if (!active) return;
-            if (catSnap.empty) {
+            const remoteCats = catSnap.docs.map((d) => d.data() as PackageCategory);
+            if (catSnap.empty || isLegacySampleCategoryCatalog(remoteCats)) {
               try {
                 await Promise.all(
                   INITIAL_PACKAGE_CATEGORIES.map((c) =>
@@ -1319,6 +1456,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
                       (a, b) => a.displayOrder - b.displayOrder
                     )
                   );
+                  invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
                 }
               } catch (writeErr) {
                 handleFirestoreError(
@@ -1329,9 +1467,8 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
                 );
               }
             } else {
-              const remote = catSnap.docs.map((d) => d.data() as PackageCategory);
               setPackageCategories(
-                remote.sort((a, b) => a.displayOrder - b.displayOrder)
+                remoteCats.sort((a, b) => a.displayOrder - b.displayOrder)
               );
             }
           } catch (err) {
@@ -1342,24 +1479,30 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           try {
             const pkgSnap = await getDocs(collection(db, 'packages'));
             if (!active) return;
-            if (pkgSnap.empty) {
+            const remotePkgs = pkgSnap.docs.map((d) => d.data() as AdvisoryPackage);
+            if (pkgSnap.empty || isLegacySamplePackageCatalog(remotePkgs)) {
               try {
-                await Promise.all(
-                  INITIAL_PACKAGES.map((p) => setDoc(doc(db, 'packages', p.id), p))
-                );
+                const newIds = new Set(INITIAL_PACKAGES.map((p) => p.id));
+                const staleDeletes = pkgSnap.docs
+                  .filter((d) => !newIds.has(d.id))
+                  .map((d) => deleteDoc(doc(db, 'packages', d.id)));
+                await Promise.all([
+                  ...staleDeletes,
+                  ...INITIAL_PACKAGES.map((p) => setDoc(doc(db, 'packages', p.id), p)),
+                ]);
                 if (active) {
                   setPackages(
                     [...INITIAL_PACKAGES].sort(
                       (a, b) => a.displayOrder - b.displayOrder
                     )
                   );
+                  invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
                 }
               } catch (writeErr) {
                 handleFirestoreError(writeErr, OperationType.WRITE, 'packages', false);
               }
             } else {
-              const remote = pkgSnap.docs.map((d) => d.data() as AdvisoryPackage);
-              setPackages(remote.sort((a, b) => a.displayOrder - b.displayOrder));
+              setPackages(remotePkgs.sort((a, b) => a.displayOrder - b.displayOrder));
             }
           } catch (err) {
             handleFirestoreError(err, OperationType.LIST, 'packages', false);
@@ -2427,22 +2570,43 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
       [subscribers, siteConfig.googleSheetsWebhookUrl]
     );
 
+  const assertFirebaseCloudWriteSession = useCallback(
+    (actionLabel: string) => {
+      if (adminSessionMode !== 'firebase' || !firebaseUser?.emailVerified) {
+        throw new Error(
+          `Cloud Firestore sync is not active to ${actionLabel}. Please click "Connect Google Admin Sync" or sign in with your verified Google Admin account so edits publish live to all website visitors.`
+        );
+      }
+    },
+    [adminSessionMode, firebaseUser]
+  );
+
   const addService: AdvisoryContextValue['addService'] = useCallback(
     async (input) => {
+      assertFirebaseCloudWriteSession('add a consulting service');
       const now = new Date().toISOString();
       const verticalCount = services.filter((s) => s.vertical === input.vertical).length;
-      const item: ServiceItem = {
-        id: `${input.vertical}-custom-${Date.now()}`,
-        vertical: input.vertical,
-        subCategory: input.subCategory?.trim() || 'Custom Advisory Service',
-        number: verticalCount + 1,
-        title: input.title.trim(),
-        summary: input.summary.trim(),
-        featured: Boolean(input.featured),
-        active: true,
-        createdAt: now,
-        updatedAt: now,
-      };
+      const item = sanitizeServiceItemPayload(
+        {
+          id: `${input.vertical}-custom-${Date.now()}`,
+          vertical: input.vertical,
+          subCategory: input.subCategory?.trim() || 'Custom Advisory Service',
+          number: verticalCount + 1,
+          title: input.title.trim(),
+          summary: input.summary.trim(),
+          featured: Boolean(input.featured),
+          active: true,
+          createdAt: now,
+          updatedAt: now,
+        },
+        now
+      );
+      try {
+        await setDoc(doc(db, 'services', item.id), item);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, `services/${item.id}`, false);
+        throw new Error(formatAdminFirestoreWriteError(err, 'new service'));
+      }
       setServices((prev) => [...prev, item]);
       invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.services);
       await appendAuditLog(
@@ -2450,21 +2614,21 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         `services/${item.id}`,
         `Added "${item.title}" under ${item.vertical}`
       );
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await setDoc(doc(db, 'services', item.id), item);
-        } catch (err) {
-          handleFirestoreError(err, OperationType.CREATE, `services/${item.id}`, false);
-        }
-      }
       return item;
     },
-    [services, appendAuditLog, adminSessionMode, firebaseUser]
+    [services, appendAuditLog, assertFirebaseCloudWriteSession]
   );
 
   const deleteService = useCallback(
     async (id: string) => {
+      assertFirebaseCloudWriteSession('delete a consulting service');
       const target = services.find((s) => s.id === id);
+      try {
+        await deleteDoc(doc(db, 'services', id));
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `services/${id}`, false);
+        throw new Error(formatAdminFirestoreWriteError(err, 'service removal'));
+      }
       setServices((prev) => prev.filter((s) => s.id !== id));
       invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.services);
       await appendAuditLog(
@@ -2473,34 +2637,37 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         `Removed service "${target?.title ?? id}"`,
         'warning'
       );
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await deleteDoc(doc(db, 'services', id));
-        } catch (err) {
-          handleFirestoreError(err, OperationType.DELETE, `services/${id}`, false);
-        }
-      }
     },
-    [services, appendAuditLog, adminSessionMode, firebaseUser]
+    [services, appendAuditLog, assertFirebaseCloudWriteSession]
   );
 
   const addFaq: AdvisoryContextValue['addFaq'] = useCallback(
     async (input) => {
+      assertFirebaseCloudWriteSession('publish a vertical FAQ');
       const now = new Date().toISOString();
       const verticalFaqs = faqs.filter((f) => f.vertical === input.vertical);
       const nextOrder =
         verticalFaqs.reduce((max, item) => Math.max(max, item.order), 0) + 1;
-      const item: FaqItem = {
-        id: `faq-${input.vertical}-${Date.now()}`,
-        vertical: input.vertical,
-        topic: input.topic.trim().slice(0, 80),
-        question: input.question.trim().slice(0, 260),
-        answer: input.answer.trim().slice(0, 2000),
-        order: Math.min(500, nextOrder),
-        active: true,
-        createdAt: now,
-        updatedAt: now,
-      };
+      const item = sanitizeFaqItemPayload(
+        {
+          id: `faq-${input.vertical}-${Date.now()}`,
+          vertical: input.vertical,
+          topic: input.topic.trim(),
+          question: input.question.trim(),
+          answer: input.answer.trim(),
+          order: Math.min(500, nextOrder),
+          active: true,
+          createdAt: now,
+          updatedAt: now,
+        },
+        now
+      );
+      try {
+        await setDoc(doc(db, 'faqs', item.id), item);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, `faqs/${item.id}`, false);
+        throw new Error(formatAdminFirestoreWriteError(err, 'FAQ entry'));
+      }
       setFaqs((prev) => [...prev, item]);
       invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.faqs);
       await appendAuditLog(
@@ -2508,21 +2675,21 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         `faqs/${item.id}`,
         `Added FAQ under ${item.vertical}: "${item.question.slice(0, 80)}"`
       );
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await setDoc(doc(db, 'faqs', item.id), item);
-        } catch (err) {
-          handleFirestoreError(err, OperationType.CREATE, `faqs/${item.id}`, false);
-        }
-      }
       return item;
     },
-    [faqs, appendAuditLog, adminSessionMode, firebaseUser]
+    [faqs, appendAuditLog, assertFirebaseCloudWriteSession]
   );
 
   const deleteFaq = useCallback(
     async (id: string) => {
+      assertFirebaseCloudWriteSession('delete a vertical FAQ');
       const target = faqs.find((f) => f.id === id);
+      try {
+        await deleteDoc(doc(db, 'faqs', id));
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `faqs/${id}`, false);
+        throw new Error(formatAdminFirestoreWriteError(err, 'FAQ deletion'));
+      }
       setFaqs((prev) => prev.filter((f) => f.id !== id));
       invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.faqs);
       await appendAuditLog(
@@ -2531,34 +2698,37 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         `Removed FAQ "${target?.question.slice(0, 80) ?? id}"`,
         'warning'
       );
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await deleteDoc(doc(db, 'faqs', id));
-        } catch (err) {
-          handleFirestoreError(err, OperationType.DELETE, `faqs/${id}`, false);
-        }
-      }
     },
-    [faqs, appendAuditLog, adminSessionMode, firebaseUser]
+    [faqs, appendAuditLog, assertFirebaseCloudWriteSession]
   );
 
   const addBlogPost: AdvisoryContextValue['addBlogPost'] = useCallback(
     async (input) => {
+      assertFirebaseCloudWriteSession('save a blog post');
       const now = new Date().toISOString();
-      const post: BlogPost = {
-        id: `blog-${Date.now()}`,
-        title: input.title.trim(),
-        slug: slugify(input.title) || `post-${Date.now()}`,
-        category: input.category,
-        author: input.author.trim() || 'TiyaSo Advisory Desk',
-        excerpt: input.excerpt.trim(),
-        content: input.content.trim(),
-        coverImage: input.coverImage,
-        readTimeMinutes: input.readTimeMinutes || 4,
-        published: input.published,
-        publishedAt: now,
-        updatedAt: now,
-      };
+      const post = sanitizeBlogPostPayload(
+        {
+          id: `blog-${Date.now()}`,
+          title: input.title.trim(),
+          slug: slugify(input.title) || `post-${Date.now()}`,
+          category: input.category,
+          author: input.author.trim() || 'TiyaSo Advisory Desk',
+          excerpt: input.excerpt.trim(),
+          content: input.content.trim(),
+          coverImage: input.coverImage,
+          readTimeMinutes: input.readTimeMinutes || 4,
+          published: input.published,
+          publishedAt: now,
+          updatedAt: now,
+        },
+        now
+      );
+      try {
+        await setDoc(doc(db, 'blogPosts', post.id), post);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, `blogPosts/${post.id}`, false);
+        throw new Error(formatAdminFirestoreWriteError(err, 'blog post'));
+      }
       setBlogPosts((prev) => [post, ...prev]);
       invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.blogPosts);
       await appendAuditLog(
@@ -2566,28 +2736,34 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         `blogPosts/${post.id}`,
         `${post.published ? 'Published' : 'Drafted'} article "${post.title}"`
       );
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await setDoc(doc(db, 'blogPosts', post.id), post);
-        } catch (err) {
-          handleFirestoreError(err, OperationType.CREATE, `blogPosts/${post.id}`, false);
-        }
-      }
       return post;
     },
-    [appendAuditLog, adminSessionMode, firebaseUser]
+    [appendAuditLog, assertFirebaseCloudWriteSession]
   );
 
   const toggleBlogPublish = useCallback(
     async (id: string) => {
+      assertFirebaseCloudWriteSession('update blog publication status');
       const target = blogPosts.find((b) => b.id === id);
       if (!target) return;
       const nextPublished = !target.published;
       const updatedAt = new Date().toISOString();
+      const payload = sanitizeBlogPostPayload(
+        {
+          ...target,
+          published: nextPublished,
+          updatedAt,
+        },
+        updatedAt
+      );
+      try {
+        await setDoc(doc(db, 'blogPosts', id), payload);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `blogPosts/${id}`, false);
+        throw new Error(formatAdminFirestoreWriteError(err, 'blog publication status'));
+      }
       setBlogPosts((prev) =>
-        prev.map((b) =>
-          b.id === id ? { ...b, published: nextPublished, updatedAt } : b
-        )
+        prev.map((b) => (b.id === id ? payload : b))
       );
       invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.blogPosts);
       await appendAuditLog(
@@ -2595,24 +2771,20 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         `blogPosts/${id}`,
         `Set "${target.title}" to ${nextPublished ? 'Published' : 'Draft'}`
       );
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await setDoc(doc(db, 'blogPosts', id), {
-            ...target,
-            published: nextPublished,
-            updatedAt,
-          });
-        } catch (err) {
-          handleFirestoreError(err, OperationType.UPDATE, `blogPosts/${id}`, false);
-        }
-      }
     },
-    [blogPosts, appendAuditLog, adminSessionMode, firebaseUser]
+    [blogPosts, appendAuditLog, assertFirebaseCloudWriteSession]
   );
 
   const deleteBlogPost = useCallback(
     async (id: string) => {
+      assertFirebaseCloudWriteSession('delete a blog post');
       const target = blogPosts.find((b) => b.id === id);
+      try {
+        await deleteDoc(doc(db, 'blogPosts', id));
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `blogPosts/${id}`, false);
+        throw new Error(formatAdminFirestoreWriteError(err, 'blog post deletion'));
+      }
       setBlogPosts((prev) => prev.filter((b) => b.id !== id));
       invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.blogPosts);
       await appendAuditLog(
@@ -2621,25 +2793,16 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         `Deleted blog post "${target?.title ?? id}"`,
         'warning'
       );
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await deleteDoc(doc(db, 'blogPosts', id));
-        } catch (err) {
-          handleFirestoreError(err, OperationType.DELETE, `blogPosts/${id}`, false);
-        }
-      }
     },
-    [blogPosts, appendAuditLog, adminSessionMode, firebaseUser]
+    [blogPosts, appendAuditLog, assertFirebaseCloudWriteSession]
   );
 
   const updateAppointmentStatus = useCallback(
     async (id: string, status: Appointment['status']) => {
+      assertFirebaseCloudWriteSession('update appointment status');
       const target = appointments.find((a) => a.id === id);
       if (!target) return;
       const updatedAt = new Date().toISOString();
-      setAppointments((prev) =>
-        prev.map((a) => (a.id === id ? { ...a, status, updatedAt } : a))
-      );
 
       const notif: EmailNotification = {
         id: `notif-${Date.now()}`,
@@ -2650,6 +2813,23 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         deliveryStatus: 'dispatched',
         createdAt: updatedAt,
       };
+
+      try {
+        await updateDoc(doc(db, 'appointments', id), { status, updatedAt });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `appointments/${id}`, false);
+        throw new Error(formatAdminFirestoreWriteError(err, 'appointment status'));
+      }
+
+      try {
+        await setDoc(doc(db, 'emailNotifications', notif.id), notif);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, `emailNotifications/${notif.id}`, false);
+      }
+
+      setAppointments((prev) =>
+        prev.map((a) => (a.id === id ? { ...a, status, updatedAt } : a))
+      );
       setEmailNotifications((prev) => [notif, ...prev]);
 
       await appendAuditLog(
@@ -2657,21 +2837,19 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         `appointments/${id}`,
         `Updated ${target.referenceCode} (${target.clientName}) to ${status}`
       );
-
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await updateDoc(doc(db, 'appointments', id), { status, updatedAt });
-          await setDoc(doc(db, 'emailNotifications', notif.id), notif);
-        } catch (err) {
-          handleFirestoreError(err, OperationType.UPDATE, `appointments/${id}`, false);
-        }
-      }
     },
-    [appointments, appendAuditLog, adminSessionMode, firebaseUser]
+    [appointments, appendAuditLog, assertFirebaseCloudWriteSession]
   );
 
   const updateInquiryStatus = useCallback(
     async (id: string, status: ContactInquiry['status']) => {
+      assertFirebaseCloudWriteSession('update inquiry status');
+      try {
+        await updateDoc(doc(db, 'inquiries', id), { status });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `inquiries/${id}`, false);
+        throw new Error(formatAdminFirestoreWriteError(err, 'inquiry status'));
+      }
       setInquiries((prev) =>
         prev.map((inq) => (inq.id === id ? { ...inq, status } : inq))
       );
@@ -2680,41 +2858,29 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         `inquiries/${id}`,
         `Marked inquiry ${id} as ${status}`
       );
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await updateDoc(doc(db, 'inquiries', id), { status });
-        } catch (err) {
-          handleFirestoreError(err, OperationType.UPDATE, `inquiries/${id}`, false);
-        }
-      }
     },
-    [appendAuditLog, adminSessionMode, firebaseUser]
+    [appendAuditLog, assertFirebaseCloudWriteSession]
   );
 
   const updateSiteConfig = useCallback(
     async (patch: Partial<SiteConfig>) => {
-      const next: SiteConfig = {
-        ...siteConfig,
-        ...patch,
-        id: 'main',
-        updatedAt: new Date().toISOString(),
-      };
+      assertFirebaseCloudWriteSession('publish website text & branding changes');
+      const next = sanitizeSiteConfigPayload(siteConfig, patch);
+      try {
+        await setDoc(doc(db, 'siteConfig', 'main'), next);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, 'siteConfig/main', false);
+        throw new Error(formatAdminFirestoreWriteError(err, 'website settings'));
+      }
       setSiteConfig(next);
-      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.siteConfig);
+      writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.siteConfig, next);
       await appendAuditLog(
         'SITE_CONFIG_UPDATED',
         'siteConfig/main',
         `Updated site configuration fields: ${Object.keys(patch).join(', ')}`
       );
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await setDoc(doc(db, 'siteConfig', 'main'), next);
-        } catch (err) {
-          handleFirestoreError(err, OperationType.WRITE, 'siteConfig/main', false);
-        }
-      }
     },
-    [siteConfig, appendAuditLog, adminSessionMode, firebaseUser]
+    [siteConfig, appendAuditLog, assertFirebaseCloudWriteSession]
   );
 
   const addTeamMember: AdvisoryContextValue['addTeamMember'] = useCallback(
@@ -3055,15 +3221,12 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         updatedAt: now,
       };
 
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await setDoc(doc(db, 'packages', normalized.id), normalized);
-        } catch (err) {
-          handleFirestoreError(err, OperationType.WRITE, `packages/${normalized.id}`, false);
-          throw new Error(
-            'Unable to persist package changes to Firestore. Verify admin permissions and field values.'
-          );
-        }
+      assertFirebaseCloudWriteSession('save package changes');
+      try {
+        await setDoc(doc(db, 'packages', normalized.id), normalized);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, `packages/${normalized.id}`, false);
+        throw new Error(formatAdminFirestoreWriteError(err, 'package'));
       }
 
       setPackages((prev) => {
@@ -3080,19 +3243,18 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
 
       return normalized;
     },
-    [packages, adminSessionMode, firebaseUser, appendAuditLog]
+    [packages, assertFirebaseCloudWriteSession, appendAuditLog]
   );
 
   const deletePackage = useCallback(
     async (id: string) => {
+      assertFirebaseCloudWriteSession('delete a package');
       const target = packages.find((p) => p.id === id);
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await deleteDoc(doc(db, 'packages', id));
-        } catch (err) {
-          handleFirestoreError(err, OperationType.DELETE, `packages/${id}`, false);
-          throw new Error('Unable to delete package from Firestore.');
-        }
+      try {
+        await deleteDoc(doc(db, 'packages', id));
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `packages/${id}`, false);
+        throw new Error(formatAdminFirestoreWriteError(err, 'package deletion'));
       }
       setPackages((prev) => prev.filter((p) => p.id !== id));
       invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
@@ -3103,7 +3265,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         'warning'
       );
     },
-    [packages, adminSessionMode, firebaseUser, appendAuditLog]
+    [packages, assertFirebaseCloudWriteSession, appendAuditLog]
   );
 
   const duplicatePackage = useCallback(
@@ -3154,7 +3316,13 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
       );
     }
     try {
+      const existingSnap = await getDocs(collection(db, 'packages'));
+      const activeIds = new Set(packages.map((p) => p.id));
+      const staleDeletes = existingSnap.docs
+        .filter((d) => !activeIds.has(d.id))
+        .map((d) => deleteDoc(doc(db, 'packages', d.id)));
       await Promise.all([
+        ...staleDeletes,
         ...packageCategories.map((c) => setDoc(doc(db, 'packageCategories', c.id), c)),
         ...packages.map((p) => setDoc(doc(db, 'packages', p.id), p)),
       ]);
@@ -3162,7 +3330,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
       await appendAuditLog(
         'PACKAGES_CLOUD_SYNCED',
         'packages',
-        `Synchronized ${packageCategories.length} categories and ${packages.length} packages to Cloud Firestore`
+        `Synchronized ${packageCategories.length} categories and ${packages.length} packages to Cloud Firestore (removed ${staleDeletes.length} stale packages)`
       );
       return { categories: packageCategories.length, packages: packages.length };
     } catch (err) {
@@ -3203,16 +3371,15 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         updatedAt: now,
       };
 
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await Promise.all([
-            setDoc(doc(db, 'packages', updatedCurrent.id), updatedCurrent),
-            setDoc(doc(db, 'packages', updatedNeighbor.id), updatedNeighbor),
-          ]);
-        } catch (err) {
-          handleFirestoreError(err, OperationType.UPDATE, `packages/${id}`, false);
-          throw new Error('Unable to persist package order update to Firestore.');
-        }
+      assertFirebaseCloudWriteSession('reorder packages');
+      try {
+        await Promise.all([
+          setDoc(doc(db, 'packages', updatedCurrent.id), updatedCurrent),
+          setDoc(doc(db, 'packages', updatedNeighbor.id), updatedNeighbor),
+        ]);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `packages/${id}`, false);
+        throw new Error(formatAdminFirestoreWriteError(err, 'package display order'));
       }
 
       setPackages((prev) =>
@@ -3233,11 +3400,12 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         `Moved "${current.name}" ${direction} within ${current.categoryId}`
       );
     },
-    [packages, adminSessionMode, firebaseUser, appendAuditLog]
+    [packages, assertFirebaseCloudWriteSession, appendAuditLog]
   );
 
   const savePackageCategory: AdvisoryContextValue['savePackageCategory'] = useCallback(
     async (cat) => {
+      assertFirebaseCloudWriteSession('update package category details');
       const updated: PackageCategory = {
         ...cat,
         name: cat.name.trim().slice(0, 80),
@@ -3248,18 +3416,16 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         updatedAt: new Date().toISOString(),
       };
 
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await setDoc(doc(db, 'packageCategories', updated.id), updated);
-        } catch (err) {
-          handleFirestoreError(
-            err,
-            OperationType.WRITE,
-            `packageCategories/${updated.id}`,
-            false
-          );
-          throw new Error('Unable to save package category to Firestore.');
-        }
+      try {
+        await setDoc(doc(db, 'packageCategories', updated.id), updated);
+      } catch (err) {
+        handleFirestoreError(
+          err,
+          OperationType.WRITE,
+          `packageCategories/${updated.id}`,
+          false
+        );
+        throw new Error(formatAdminFirestoreWriteError(err, 'package category'));
       }
 
       setPackageCategories((prev) =>
@@ -3275,7 +3441,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
       );
       return updated;
     },
-    [adminSessionMode, firebaseUser, appendAuditLog]
+    [assertFirebaseCloudWriteSession, appendAuditLog]
   );
 
   const submitPackageEnquiry: AdvisoryContextValue['submitPackageEnquiry'] = useCallback(
@@ -3368,19 +3534,18 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
 
   const updatePackageEnquiryStatus = useCallback(
     async (id: string, status: PackageEnquiryStatus) => {
+      assertFirebaseCloudWriteSession('update package enquiry status');
       const updatedAt = new Date().toISOString();
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await updateDoc(doc(db, 'packageEnquiries', id), { status, updatedAt });
-        } catch (err) {
-          handleFirestoreError(
-            err,
-            OperationType.UPDATE,
-            `packageEnquiries/${id}`,
-            false
-          );
-          throw new Error('Unable to update package enquiry status in Firestore.');
-        }
+      try {
+        await updateDoc(doc(db, 'packageEnquiries', id), { status, updatedAt });
+      } catch (err) {
+        handleFirestoreError(
+          err,
+          OperationType.UPDATE,
+          `packageEnquiries/${id}`,
+          false
+        );
+        throw new Error(formatAdminFirestoreWriteError(err, 'package enquiry status'));
       }
       setPackageEnquiries((prev) =>
         prev.map((e) => (e.id === id ? { ...e, status, updatedAt } : e))
@@ -3391,23 +3556,22 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         `Marked package enquiry ${id} as ${status}`
       );
     },
-    [adminSessionMode, firebaseUser, appendAuditLog]
+    [assertFirebaseCloudWriteSession, appendAuditLog]
   );
 
   const deletePackageEnquiry = useCallback(
     async (id: string) => {
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await deleteDoc(doc(db, 'packageEnquiries', id));
-        } catch (err) {
-          handleFirestoreError(
-            err,
-            OperationType.DELETE,
-            `packageEnquiries/${id}`,
-            false
-          );
-          throw new Error('Unable to delete package enquiry from Firestore.');
-        }
+      assertFirebaseCloudWriteSession('delete a package enquiry');
+      try {
+        await deleteDoc(doc(db, 'packageEnquiries', id));
+      } catch (err) {
+        handleFirestoreError(
+          err,
+          OperationType.DELETE,
+          `packageEnquiries/${id}`,
+          false
+        );
+        throw new Error(formatAdminFirestoreWriteError(err, 'package enquiry deletion'));
       }
       setPackageEnquiries((prev) => prev.filter((e) => e.id !== id));
       await appendAuditLog(
@@ -3417,11 +3581,12 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         'warning'
       );
     },
-    [adminSessionMode, firebaseUser, appendAuditLog]
+    [assertFirebaseCloudWriteSession, appendAuditLog]
   );
 
   const saveTestimonial: AdvisoryContextValue['saveTestimonial'] = useCallback(
     async (input) => {
+      assertFirebaseCloudWriteSession('save client testimonials');
       const now = new Date().toISOString();
       const existing = input.id
         ? testimonials.find((t) => t.id === input.id)
@@ -3449,20 +3614,16 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         now
       );
 
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await setDoc(doc(db, 'testimonials', normalized.id), normalized);
-        } catch (err) {
-          handleFirestoreError(
-            err,
-            OperationType.WRITE,
-            `testimonials/${normalized.id}`,
-            false
-          );
-          throw new Error(
-            'Unable to save testimonial to Cloud Firestore. Please verify admin permissions and logo/text size limits.'
-          );
-        }
+      try {
+        await setDoc(doc(db, 'testimonials', normalized.id), normalized);
+      } catch (err) {
+        handleFirestoreError(
+          err,
+          OperationType.WRITE,
+          `testimonials/${normalized.id}`,
+          false
+        );
+        throw new Error(formatAdminFirestoreWriteError(err, 'client testimonial'));
       }
 
       setTestimonials((prev) => {
@@ -3481,19 +3642,18 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
 
       return normalized;
     },
-    [testimonials, adminSessionMode, firebaseUser, appendAuditLog]
+    [testimonials, assertFirebaseCloudWriteSession, appendAuditLog]
   );
 
   const deleteTestimonial = useCallback(
     async (id: string) => {
+      assertFirebaseCloudWriteSession('delete a client testimonial');
       const target = testimonials.find((t) => t.id === id);
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await deleteDoc(doc(db, 'testimonials', id));
-        } catch (err) {
-          handleFirestoreError(err, OperationType.DELETE, `testimonials/${id}`, false);
-          throw new Error('Unable to delete testimonial from Cloud Firestore.');
-        }
+      try {
+        await deleteDoc(doc(db, 'testimonials', id));
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `testimonials/${id}`, false);
+        throw new Error(formatAdminFirestoreWriteError(err, 'testimonial deletion'));
       }
       setTestimonials((prev) => prev.filter((t) => t.id !== id));
       invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.testimonials);
@@ -3504,7 +3664,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         'warning'
       );
     },
-    [testimonials, adminSessionMode, firebaseUser, appendAuditLog]
+    [testimonials, assertFirebaseCloudWriteSession, appendAuditLog]
   );
 
   const toggleTestimonialActive = useCallback(
@@ -3521,6 +3681,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
 
   const reorderTestimonial = useCallback(
     async (id: string, direction: 'up' | 'down') => {
+      assertFirebaseCloudWriteSession('reorder client testimonials');
       const sorted = [...testimonials].sort(
         (a, b) => (a.order ?? 999) - (b.order ?? 999)
       );
@@ -3557,16 +3718,14 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         now
       );
 
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await Promise.all([
-            setDoc(doc(db, 'testimonials', updatedCurrent.id), updatedCurrent),
-            setDoc(doc(db, 'testimonials', updatedNeighbor.id), updatedNeighbor),
-          ]);
-        } catch (err) {
-          handleFirestoreError(err, OperationType.UPDATE, `testimonials/${id}`, false);
-          throw new Error('Unable to update testimonial display order in Firestore.');
-        }
+      try {
+        await Promise.all([
+          setDoc(doc(db, 'testimonials', updatedCurrent.id), updatedCurrent),
+          setDoc(doc(db, 'testimonials', updatedNeighbor.id), updatedNeighbor),
+        ]);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `testimonials/${id}`, false);
+        throw new Error(formatAdminFirestoreWriteError(err, 'testimonial display order'));
       }
 
       setTestimonials((prev) =>

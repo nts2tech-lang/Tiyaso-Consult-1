@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowDown,
   ArrowUp,
   CheckCircle2,
@@ -176,6 +177,7 @@ export function TestimonialsManagerPanel() {
   );
   const [sectionSaving, setSectionSaving] = useState(false);
   const [sectionNotice, setSectionNotice] = useState('');
+  const [sectionError, setSectionError] = useState('');
 
   useEffect(() => {
     setEyebrow(siteConfig.testimonialsEyebrow ?? 'Verified Client Outcomes');
@@ -277,6 +279,7 @@ export function TestimonialsManagerPanel() {
     if (!canManage) return;
     setSectionSaving(true);
     setSectionNotice('');
+    setSectionError('');
     try {
       await updateSiteConfig({
         testimonialsEyebrow: eyebrow.trim().slice(0, 120) || 'Verified Client Outcomes',
@@ -284,9 +287,9 @@ export function TestimonialsManagerPanel() {
           heading.trim().slice(0, 180) ||
           'Trusted by Founders, Educators, Trustees & Campaign Teams',
       });
-      setSectionNotice('Carousel heading updated and synced.');
+      setSectionNotice('Carousel heading updated and synced to Cloud Firestore.');
     } catch (err) {
-      setSectionNotice(
+      setSectionError(
         err instanceof Error ? err.message : 'Unable to update carousel heading.'
       );
     } finally {
@@ -528,9 +531,21 @@ export function TestimonialsManagerPanel() {
             </div>
           </div>
 
+          {sectionError && (
+            <p
+              role="alert"
+              className="text-xs text-rose-700 dark:text-rose-400 flex items-center gap-1.5"
+            >
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{sectionError}</span>
+            </p>
+          )}
           {sectionNotice && (
-            <p className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+            <p
+              role="status"
+              className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{sectionNotice}</span>
             </p>
           )}

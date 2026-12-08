@@ -1,5 +1,6 @@
 import { Suspense, lazy, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   BarChart3,
   Briefcase,
   CalendarCheck2,
@@ -105,6 +106,8 @@ type AdminTab =
 export function AdminDashboardPage() {
   const {
     adminSessionMode,
+    firebaseUser,
+    signInWithGoogleAdmin,
     mfaEnabled,
     mfaVerified,
     activeRole,
@@ -121,6 +124,8 @@ export function AdminDashboardPage() {
   } = useAdvisory();
 
   const [activeTab, setActiveTab] = useState<AdminTab>('analytics');
+  const [connectingCloudSync, setConnectingCloudSync] = useState(false);
+  const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
   const adminTablistRef = useRef<HTMLDivElement | null>(null);
 
   const verticalDemand = useMemo(() => {
@@ -240,6 +245,56 @@ export function AdminDashboardPage() {
             </button>
           </div>
         </div>
+
+        {/* Cloud Firestore Live Sync Warning Banner when signed in via local credentials only */}
+        {(adminSessionMode !== 'firebase' || !firebaseUser?.emailVerified) && (
+          <div
+            role="alert"
+            className="mt-4 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <div className="flex items-start gap-2.5 text-xs text-amber-950 dark:text-amber-100">
+              <AlertTriangle
+                className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <div className="space-y-0.5">
+                <p className="font-semibold">
+                  Cloud Firestore Live Sync Not Connected
+                </p>
+                <p className="text-amber-900/90 dark:text-amber-200/90">
+                  You are signed in with server credentials only. Connect your verified Google Admin account so text, branding, contact, package, blog, and testimonial edits publish live to all website visitors.
+                </p>
+                {cloudSyncError && (
+                  <p className="text-rose-700 dark:text-rose-300 font-medium pt-1">
+                    {cloudSyncError}
+                  </p>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={connectingCloudSync}
+              onClick={async () => {
+                setConnectingCloudSync(true);
+                setCloudSyncError(null);
+                try {
+                  await signInWithGoogleAdmin();
+                } catch (err) {
+                  setCloudSyncError(
+                    err instanceof Error
+                      ? err.message
+                      : 'Unable to connect Google Admin account.'
+                  );
+                } finally {
+                  setConnectingCloudSync(false);
+                }
+              }}
+              className="shrink-0 px-4 py-2 rounded-lg bg-[#0B2559] dark:bg-[#C8921F] text-white dark:text-[#061229] text-xs font-semibold hover:opacity-95 disabled:opacity-60"
+            >
+              {connectingCloudSync ? 'Connecting...' : 'Connect Google Admin Sync'}
+            </button>
+          </div>
+        )}
 
         {/* Sidebar (Desktop) / Horizontal Scrollable Tab Strip (Mobile) + Active Panel */}
         <div className="mt-4 sm:mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">

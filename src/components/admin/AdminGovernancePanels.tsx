@@ -56,6 +56,7 @@ export function AppointmentsInquiriesPanel() {
   const [inquiryDeskFilter, setInquiryDeskFilter] = useState<
     'all' | 'csr-donor' | 'general'
   >('all');
+  const [statusError, setStatusError] = useState<string | null>(null);
 
   const visibleApts = useMemo(
     () =>
@@ -90,6 +91,14 @@ export function AppointmentsInquiriesPanel() {
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             Updating a booking status automatically triggers a tracked client email notification.
           </p>
+          {statusError && (
+            <p
+              role="alert"
+              className="mt-2 text-xs text-rose-700 dark:text-rose-400 font-medium"
+            >
+              {statusError}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -158,12 +167,19 @@ export function AppointmentsInquiriesPanel() {
                       <select
                         aria-label={`Status for ${apt.referenceCode}`}
                         value={apt.status}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          setStatusError(null);
                           void updateAppointmentStatus(
                             apt.id,
                             e.target.value as Appointment['status']
-                          )
-                        }
+                          ).catch((err) => {
+                            setStatusError(
+                              err instanceof Error
+                                ? err.message
+                                : 'Unable to update appointment status.'
+                            );
+                          });
+                        }}
                         className="px-2 py-1 text-xs rounded bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white capitalize"
                       >
                         <option value="pending">Pending</option>
@@ -282,12 +298,19 @@ export function AppointmentsInquiriesPanel() {
                         <select
                           aria-label={`Inquiry status for ${inq.name}`}
                           value={inq.status}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            setStatusError(null);
                             void updateInquiryStatus(
                               inq.id,
                               e.target.value as ContactInquiry['status']
-                            )
-                          }
+                            ).catch((err) => {
+                              setStatusError(
+                                err instanceof Error
+                                  ? err.message
+                                  : 'Unable to update inquiry status.'
+                              );
+                            });
+                          }}
                           className="px-2 py-1 text-xs rounded bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
                         >
                           <option value="new">New</option>
