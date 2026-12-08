@@ -3650,3 +3650,99 @@ test('Firestore sanitizers, firebase-blueprint.json parity, and real-time admin-
   assert.ok(!termsSrc.includes('Noida, Uttar Pradesh, India'), 'TermsConditionsPage must use dynamic siteConfig.officeAddress');
   assert.ok(!navbarSrc.includes('hidden lg:block bg-navy-950'), 'Navbar announcement bar must be visible across mobile and desktop viewports');
 });
+
+test('Initial brand logo preloader conceals raw SEO fallback text in JS browsers, respects reduced motion, and preserves crawler HTML', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const {
+    PRELOADER_ELEMENT_ID,
+    PRELOADER_EXIT_DURATION_MS,
+    PRELOADER_MIN_DWELL_MS,
+    computePreloaderRemainingDwellMs,
+    computePreloaderRemovalDelayMs,
+    dismissInitialPreloader,
+  } = await import('./preloader');
+  const { renderSeoHtmlDocument } = await import('./serverSeo');
+
+  // 1. Pure dwell timing logic
+  assert.equal(PRELOADER_ELEMENT_ID, 'tiyaso-preloader');
+  assert.equal(
+    computePreloaderRemainingDwellMs({
+      startedAtMs: 1000,
+      nowMs: 1100,
+      minDwellMs: 420,
+      prefersReducedMotion: true,
+    }),
+    0,
+    'Reduced motion must dismiss preloader immediately with zero artificial dwell'
+  );
+  assert.equal(
+    computePreloaderRemainingDwellMs({
+      startedAtMs: 1000,
+      nowMs: 1120,
+      minDwellMs: 420,
+      prefersReducedMotion: false,
+    }),
+    300,
+    'Fast loads should hold only the remaining dwell time for smooth logo animation'
+  );
+  assert.equal(
+    computePreloaderRemainingDwellMs({
+      startedAtMs: 1000,
+      nowMs: 1900,
+      minDwellMs: 420,
+      prefersReducedMotion: false,
+    }),
+    0,
+    'Slower loads that already exceeded minDwellMs must dismiss immediately'
+  );
+  assert.equal(
+    computePreloaderRemainingDwellMs({
+      startedAtMs: undefined,
+      nowMs: 1900,
+      minDwellMs: PRELOADER_MIN_DWELL_MS,
+    }),
+    0
+  );
+  assert.equal(computePreloaderRemovalDelayMs(true), 0);
+  assert.equal(computePreloaderRemovalDelayMs(false), PRELOADER_EXIT_DURATION_MS + 40);
+
+  // Safe no-op in non-DOM (Node/SSR) environment
+  const cleanup = dismissInitialPreloader();
+  assert.equal(typeof cleanup, 'function');
+  cleanup();
+
+  // 2. index.html contains animated dual-theme logo preloader, JS-only fallback concealment, and noscript override
+  const rootDir = process.cwd();
+  const indexHtml = fs.readFileSync(path.resolve(rootDir, 'index.html'), 'utf-8');
+  assert.ok(indexHtml.includes('id="tiyaso-preloader"'), 'index.html must include #tiyaso-preloader');
+  assert.ok(
+    indexHtml.includes("root.classList.add('tiyaso-js', 'tiyaso-loading')"),
+    'Synchronous head script must tag html with tiyaso-js and tiyaso-loading before body parses'
+  );
+  assert.ok(
+    indexHtml.includes('html.tiyaso-js [data-ssr-fallback]'),
+    'Critical CSS must conceal raw SSR fallback text when JavaScript is active'
+  );
+  assert.ok(
+    indexHtml.includes('/assets/tiyaso-logo-light.png') &&
+      indexHtml.includes('/assets/tiyaso-logo-dark.png'),
+    'Preloader must include both light and dark transparent brand logos'
+  );
+  assert.ok(
+    indexHtml.includes('#tiyaso-preloader {\n          display: none !important;\n        }'),
+    'NoScript fallback must hide #tiyaso-preloader so non-JS crawlers/users see semantic content'
+  );
+  assert.ok(
+    indexHtml.includes('@media (prefers-reduced-motion: reduce)'),
+    'Preloader animations must honor prefers-reduced-motion'
+  );
+
+  // 3. Server SEO rendering preserves single #tiyaso-preloader and single crawlable SSR fallback
+  const rendered = renderSeoHtmlDocument(indexHtml, '/services/ngo-growth');
+  assert.equal(rendered.statusCode, 200);
+  assert.equal((rendered.html.match(/id="tiyaso-preloader"/g) ?? []).length, 1);
+  assert.equal((rendered.html.match(/data-ssr-fallback="tiyaso-seo"/g) ?? []).length, 1);
+  assert.ok(rendered.html.includes('/services/ngo-growth'));
+});
+

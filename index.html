@@ -124,7 +124,7 @@
       />
     </noscript>
 
-    <!-- Synchronous Theme Init (Prevents Theme Flash Before First Paint) -->
+    <!-- Synchronous Theme & Preloader Init (Prevents Theme Flash & Unstyled Fallback Text Before First Paint) -->
     <script>
       (function () {
         try {
@@ -136,13 +136,39 @@
               window.matchMedia('(prefers-color-scheme: dark)').matches);
           var root = document.documentElement;
           root.classList.toggle('dark', isDark);
+          root.classList.add('tiyaso-js', 'tiyaso-loading');
           root.setAttribute('data-theme', isDark ? 'dark' : 'light');
           root.style.colorScheme = isDark ? 'dark' : 'light';
+          window.__TIYASO_LOAD_START__ = Date.now();
+
+          var preloadLink = document.createElement('link');
+          preloadLink.rel = 'preload';
+          preloadLink.as = 'image';
+          preloadLink.href = isDark
+            ? '/assets/tiyaso-logo-dark.png'
+            : '/assets/tiyaso-logo-light.png';
+          preloadLink.setAttribute('fetchpriority', 'high');
+          document.head.appendChild(preloadLink);
+
+          window.__TIYASO_PRELOADER_FAILSAFE__ = window.setTimeout(function () {
+            try {
+              root.classList.remove('tiyaso-loading');
+              var loader = document.getElementById('tiyaso-preloader');
+              if (loader) {
+                loader.classList.add('tiyaso-preloader--exit');
+                window.setTimeout(function () {
+                  if (loader && loader.parentNode) {
+                    loader.parentNode.removeChild(loader);
+                  }
+                }, 380);
+              }
+            } catch (err) {}
+          }, 4500);
         } catch (e) {}
       })();
     </script>
 
-    <!-- Critical Path Inline CSS: Instant First Paint, Above-the-Fold Geometry & Metric-Tuned Fallback Fonts -->
+    <!-- Critical Path Inline CSS: Instant First Paint, Animated Brand Preloader & Metric-Tuned Fallback Fonts -->
     <style id="tiyaso-critical-css">
       @font-face {
         font-family: "Playfair Display Fallback";
@@ -170,6 +196,10 @@
         background-color: #081021;
         color: #f1f5f9;
       }
+      html.tiyaso-loading,
+      html.tiyaso-loading body {
+        overflow: hidden;
+      }
       body {
         margin: 0;
         min-height: 100vh;
@@ -191,7 +221,243 @@
       h1, h2, .font-editorial {
         font-family: "Playfair Display", "Playfair Display Fallback", Georgia, serif;
       }
+
+      /* Conceal raw crawler-only SSR fallback text during JS boot so visitors never see unstyled HTML */
+      html.tiyaso-js [data-ssr-fallback] {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        padding: 0 !important;
+        margin: -1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+        border: 0 !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
+
+      /* Executive Animated Brand Logo Preloader */
+      #tiyaso-preloader {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background-color: #f8fafc;
+        background-image: radial-gradient(circle at 50% 42%, rgba(200, 146, 31, 0.09), transparent 56%);
+        color: #0b2559;
+        opacity: 1;
+        transform: scale(1);
+        transition: opacity 340ms cubic-bezier(0.16, 1, 0.3, 1), transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
+        will-change: opacity, transform;
+      }
+      html.dark #tiyaso-preloader {
+        background-color: #081021;
+        background-image: radial-gradient(circle at 50% 42%, rgba(240, 193, 90, 0.12), transparent 56%);
+        color: #f8fafc;
+      }
+      #tiyaso-preloader.tiyaso-preloader--exit {
+        opacity: 0;
+        transform: scale(1.018);
+        pointer-events: none;
+      }
+      .tiyaso-preloader-topbar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        overflow: hidden;
+        background: rgba(11, 37, 89, 0.08);
+      }
+      html.dark .tiyaso-preloader-topbar {
+        background: rgba(248, 250, 252, 0.08);
+      }
+      .tiyaso-preloader-topbar::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        width: 42%;
+        background: linear-gradient(90deg, transparent, #c8921f, #f0c15a, transparent);
+        animation: tiyasoTrackSweep 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        will-change: transform;
+      }
+      .tiyaso-preloader-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        max-width: 320px;
+        width: 100%;
+      }
+      .tiyaso-preloader-stage {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px 28px;
+        margin-bottom: 18px;
+      }
+      .tiyaso-preloader-halo {
+        position: absolute;
+        inset: 4px;
+        border-radius: 20px;
+        background: radial-gradient(ellipse at center, rgba(200, 146, 31, 0.16), transparent 70%);
+        animation: tiyasoHaloBreath 2.4s ease-in-out infinite;
+        will-change: transform, opacity;
+        pointer-events: none;
+      }
+      html.dark .tiyaso-preloader-halo {
+        background: radial-gradient(ellipse at center, rgba(240, 193, 90, 0.2), transparent 70%);
+      }
+      .tiyaso-preloader-logo-wrap {
+        position: relative;
+        z-index: 1;
+        animation:
+          tiyasoLogoReveal 420ms cubic-bezier(0.16, 1, 0.3, 1) both,
+          tiyasoLogoFloat 2.4s ease-in-out 420ms infinite;
+        will-change: transform, opacity;
+      }
+      .tiyaso-preloader-logo {
+        display: block;
+        width: clamp(168px, 44vw, 220px);
+        height: auto;
+        aspect-ratio: 900 / 433;
+        object-fit: contain;
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+      .tiyaso-preloader-logo-dark {
+        display: none;
+      }
+      html.dark .tiyaso-preloader-logo-light {
+        display: none;
+      }
+      html.dark .tiyaso-preloader-logo-dark {
+        display: block;
+      }
+      .tiyaso-preloader-track {
+        position: relative;
+        width: 176px;
+        height: 2px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: rgba(11, 37, 89, 0.12);
+        margin-bottom: 16px;
+      }
+      html.dark .tiyaso-preloader-track {
+        background: rgba(248, 250, 252, 0.14);
+      }
+      .tiyaso-preloader-bar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 48%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, rgba(200, 146, 31, 0.15), #c8921f 50%, #f0c15a 85%, rgba(200, 146, 31, 0.15));
+        animation: tiyasoTrackSweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        will-change: transform;
+      }
+      .tiyaso-preloader-title {
+        margin: 0;
+        font-family: "Playfair Display", "Playfair Display Fallback", Georgia, serif;
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        color: #0b2559;
+        animation: tiyasoCaptionFade 480ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+      }
+      html.dark .tiyaso-preloader-title {
+        color: #f8fafc;
+      }
+      .tiyaso-preloader-caption {
+        margin: 4px 0 0;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #64748b;
+        animation: tiyasoCaptionFade 480ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both;
+      }
+      html.dark .tiyaso-preloader-caption {
+        color: #94a3b8;
+      }
+      @keyframes tiyasoLogoReveal {
+        0% {
+          opacity: 0;
+          transform: translateY(10px) scale(0.94);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+      @keyframes tiyasoLogoFloat {
+        0%, 100% {
+          transform: translateY(0) scale(1);
+        }
+        50% {
+          transform: translateY(-5px) scale(1.025);
+        }
+      }
+      @keyframes tiyasoHaloBreath {
+        0%, 100% {
+          opacity: 0.55;
+          transform: scale(0.95);
+        }
+        50% {
+          opacity: 1;
+          transform: scale(1.06);
+        }
+      }
+      @keyframes tiyasoTrackSweep {
+        0% {
+          transform: translateX(-115%);
+        }
+        100% {
+          transform: translateX(255%);
+        }
+      }
+      @keyframes tiyasoCaptionFade {
+        0% {
+          opacity: 0;
+          transform: translateY(4px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #tiyaso-preloader,
+        .tiyaso-preloader-logo-wrap,
+        .tiyaso-preloader-halo,
+        .tiyaso-preloader-bar,
+        .tiyaso-preloader-topbar::after,
+        .tiyaso-preloader-title,
+        .tiyaso-preloader-caption {
+          animation: none !important;
+          transition: none !important;
+        }
+        .tiyaso-preloader-bar {
+          width: 100%;
+          transform: none;
+          opacity: 0.65;
+        }
+      }
     </style>
+    <noscript>
+      <style>
+        #tiyaso-preloader {
+          display: none !important;
+        }
+      </style>
+    </noscript>
 
     <!-- Static Crawl-Ready JSON-LD Fallback (Replaced Dynamically Per Route by SeoHeadManager) -->
     <script id="tiyaso-static-schema" type="application/ld+json">
@@ -337,6 +603,44 @@
     </script>
   </head>
   <body class="bg-slate-50 text-slate-900 dark:bg-[#081021] dark:text-slate-100 antialiased selection:bg-[#C8921F]/20 selection:text-[#0B2559] dark:selection:text-[#F0C15A]">
+    <div
+      id="tiyaso-preloader"
+      role="status"
+      aria-live="polite"
+      aria-label="Loading TiyaSo Advisory Consultation"
+    >
+      <div class="tiyaso-preloader-topbar" aria-hidden="true"></div>
+      <div class="tiyaso-preloader-inner">
+        <div class="tiyaso-preloader-stage">
+          <div class="tiyaso-preloader-halo" aria-hidden="true"></div>
+          <div class="tiyaso-preloader-logo-wrap">
+            <img
+              src="/assets/tiyaso-logo-light.png"
+              alt="TiyaSo Advisory Consultation"
+              width="220"
+              height="106"
+              decoding="sync"
+              fetchpriority="high"
+              class="tiyaso-preloader-logo tiyaso-preloader-logo-light"
+            />
+            <img
+              src="/assets/tiyaso-logo-dark.png"
+              alt="TiyaSo Advisory Consultation"
+              width="220"
+              height="106"
+              decoding="sync"
+              fetchpriority="high"
+              class="tiyaso-preloader-logo tiyaso-preloader-logo-dark"
+            />
+          </div>
+        </div>
+        <div class="tiyaso-preloader-track" aria-hidden="true">
+          <div class="tiyaso-preloader-bar"></div>
+        </div>
+        <p class="tiyaso-preloader-title">TiyaSo Advisory Consultation</p>
+        <p class="tiyaso-preloader-caption">Tiyaso Pvt Ltd</p>
+      </div>
+    </div>
     <div id="root"><!--ssr-root-start--><main data-ssr-fallback="tiyaso-seo" style="max-width:960px;margin:0 auto;padding:24px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;"><nav aria-label="Primary Navigation"><a href="/">Home</a> · <a href="/services/ngo-growth">NGO Growth</a> · <a href="/services/business-growth">Business Growth</a> · <a href="/services/play-school">Play School Setup</a> · <a href="/services/election-campaign">Election Campaign</a> · <a href="/services">All Services</a> · <a href="/packages">Packages</a> · <a href="/blog">Blog</a> · <a href="/about">About Us</a> · <a href="/contact">Contact</a></nav><h1>TiyaSo Advisory Consultation — NGO, Business, Play School &amp; Election Consulting in India</h1><p>Operated by Tiyaso Pvt Ltd (CIN: U70200DC2026PTC472567), TiyaSo Advisory Consultation delivers 4 core consulting services across India: NGO Growth &amp; CSR, Business Growth, Play School Setup, and Election Campaign Consulting.</p><section><h2>4 Core Consulting Services in India</h2><ul><li><a href="/services/ngo-growth"><strong>NGO Growth &amp; Development Consulting (74 Services)</strong></a> — Trust, Society &amp; Section 8 registration, 12A/80G/CSR-1/FCRA documentation, ITR-7, corporate CSR proposals, DPR preparation, and government grants.</li><li><a href="/services/business-growth"><strong>Business Growth &amp; Development Consulting (115 Services)</strong></a> — Startup consulting, OPC/Company/LLP/Partnership, GST filings &amp; appeals, ITR 1–6, TDS/TCS, MCA/ROC, ISO, Trademark, FSSAI, IEC, GeM, ONDC, funding assistance, and franchise development.</li><li><a href="/services/play-school"><strong>Play School Setup &amp; Development Consulting (40 Services)</strong></a> — Turnkey preschool setup, Montessori interiors, NEP-aligned curriculum, teacher training, ERP, and admission marketing.</li><li><a href="/services/election-campaign"><strong>Election Campaign &amp; Political Consulting (42 Services)</strong></a> — Constituency research, booth management, manifesto drafting, candidate branding, and MCC-compliant campaign operations.</li></ul></section><footer><p>TiyaSo Advisory Consultation — Powered by Tiyaso Pvt Ltd (CIN: U70200DC2026PTC472567) · Suite 604, Pinnacle Corporate Chambers, Sector 16B, Noida, Uttar Pradesh 201301, India · Email: advisory@tiyaso.com · Phone: +91 98110 42780</p></footer></main><!--ssr-root-end--></div>
     <noscript>
       <main style="max-width: 960px; margin: 0 auto; padding: 24px; font-family: system-ui, sans-serif;">

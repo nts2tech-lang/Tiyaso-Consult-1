@@ -32,6 +32,7 @@ import {
   ServicesHubPageLazy,
   TermsConditionsPageLazy,
 } from './utils/lazyChunks';
+import { dismissInitialPreloader } from './utils/preloader';
 
 const AdminDashboardPage = AdminDashboardLazy.Component;
 const AboutPage = AboutPageLazy.Component;
@@ -69,6 +70,10 @@ function AppShell() {
   const mainRef = useRef<HTMLElement>(null);
   const [routeAnnouncement, setRouteAnnouncement] = useState('');
   const isFirstRouteRef = useRef(true);
+
+  useEffect(() => {
+    return dismissInitialPreloader();
+  }, []);
 
   useEffect(() => {
     if (isFirstRouteRef.current) {
