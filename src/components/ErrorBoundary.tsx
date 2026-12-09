@@ -1,4 +1,8 @@
 import React from 'react';
+import {
+  isDynamicImportFetchError,
+  recoverFromChunkLoadError,
+} from '../utils/lazyChunks';
 
 interface State {
   hasError: boolean;
@@ -15,9 +19,12 @@ export class ErrorBoundary extends React.Component<
   }
 
   static getDerivedStateFromError(error: Error): State {
+    const isChunkErr = isDynamicImportFetchError(error);
     return {
       hasError: true,
-      message: error?.message || 'An unexpected rendering issue occurred.',
+      message: isChunkErr
+        ? 'A newer version of this page is available or your connection was briefly interrupted. Reload to continue.'
+        : error?.message || 'An unexpected rendering issue occurred.',
     };
   }
 
@@ -28,23 +35,10 @@ export class ErrorBoundary extends React.Component<
         msg
       ) ||
       /Invalid hook call/i.test(msg) ||
-      /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk/i.test(
-        msg
-      );
+      isDynamicImportFetchError(error);
 
-    if (isStaleChunkOrDepMismatch && typeof window !== 'undefined') {
-      try {
-        const key = 'tiyaso_chunk_reload_at';
-        const lastReload = Number(window.sessionStorage.getItem(key) || '0');
-        const now = Date.now();
-        if (!Number.isFinite(lastReload) || now - lastReload > 15_000) {
-          window.sessionStorage.setItem(key, String(now));
-          window.location.reload();
-          return;
-        }
-      } catch {
-        // Ignore sessionStorage restrictions and fall through to UI fallback
-      }
+    if (isStaleChunkOrDepMismatch && recoverFromChunkLoadError()) {
+      return;
     }
 
     console.error('TiyaSo ErrorBoundary caught:', error);
@@ -61,16 +55,25 @@ export class ErrorBoundary extends React.Component<
             <p className="text-sm text-slate-600 dark:text-slate-300 mb-6">
               {this.state.message}
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                this.setState({ hasError: false, message: '' });
-                window.location.href = '/';
-              }}
-              className="px-5 py-2.5 text-sm font-medium bg-[#0B2559] text-white rounded-lg hover:bg-[#123375] transition-colors"
-            >
-              Return to Home
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="px-5 py-2.5 text-sm font-medium bg-[#C8921F] text-[#061229] rounded-lg hover:bg-[#E0A82E] transition-colors"
+              >
+                Reload Page
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  this.setState({ hasError: false, message: '' });
+                  window.location.href = '/';
+                }}
+                className="px-5 py-2.5 text-sm font-medium bg-[#0B2559] text-white rounded-lg hover:bg-[#123375] transition-colors"
+              >
+                Return to Home
+              </button>
+            </div>
           </div>
         </div>
       );

@@ -3746,3 +3746,102 @@ test('Initial brand logo preloader conceals raw SEO fallback text in JS browsers
   assert.ok(rendered.html.includes('/services/ngo-growth'));
 });
 
+test('Dynamic chunk recovery detects ES module fetch errors, enforces reload cooldown, and disables dev SW interception', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const {
+    CHUNK_RELOAD_COOLDOWN_MS,
+    CHUNK_RELOAD_STORAGE_KEY,
+    isDynamicImportFetchError,
+    recoverFromChunkLoadError,
+    shouldTriggerChunkRecoveryReload,
+  } = await import('./lazyChunks');
+
+  // 1. Dynamic import error classification across browsers
+  assert.equal(
+    isDynamicImportFetchError(
+      new TypeError('Failed to fetch dynamically imported module: https://example.com/src/pages/PackagesPage.tsx')
+    ),
+    true
+  );
+  assert.equal(
+    isDynamicImportFetchError(new Error('Importing a module script failed.')),
+    true
+  );
+  assert.equal(
+    isDynamicImportFetchError(new Error('Loading chunk 14 failed.')),
+    true
+  );
+  assert.equal(
+    isDynamicImportFetchError(new Error('Validation error: email required')),
+    false
+  );
+
+  // 2. Cooldown loop-protection guard
+  assert.equal(shouldTriggerChunkRecoveryReload(null, 100_000), true);
+  assert.equal(shouldTriggerChunkRecoveryReload(0, 100_000), true);
+  assert.equal(
+    shouldTriggerChunkRecoveryReload(100_000 - 5_000, 100_000, CHUNK_RELOAD_COOLDOWN_MS),
+    false
+  );
+  assert.equal(
+    shouldTriggerChunkRecoveryReload(100_000 - 20_000, 100_000, CHUNK_RELOAD_COOLDOWN_MS),
+    true
+  );
+
+  // 3. recoverFromChunkLoadError triggers once and blocks rapid repeat reloads
+  const store = new Map<string, string>();
+  const mockStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      store.set(k, v);
+    },
+  };
+  let reloadCount = 0;
+  const first = recoverFromChunkLoadError({
+    reload: () => {
+      reloadCount += 1;
+    },
+    storage: mockStorage,
+    nowMs: 50_000,
+  });
+  assert.equal(first, true);
+  assert.equal(reloadCount, 1);
+  assert.equal(store.get(CHUNK_RELOAD_STORAGE_KEY), '50000');
+
+  const secondTooSoon = recoverFromChunkLoadError({
+    reload: () => {
+      reloadCount += 1;
+    },
+    storage: mockStorage,
+    nowMs: 55_000,
+  });
+  assert.equal(secondTooSoon, false);
+  assert.equal(reloadCount, 1);
+
+  const thirdAfterCooldown = recoverFromChunkLoadError({
+    reload: () => {
+      reloadCount += 1;
+    },
+    storage: mockStorage,
+    nowMs: 70_000,
+  });
+  assert.equal(thirdAfterCooldown, true);
+  assert.equal(reloadCount, 2);
+
+  // 4. Dev service worker is disabled in vite.config.ts and production-guarded in src/main.tsx
+  const rootDir = process.cwd();
+  const viteConfigSrc = fs.readFileSync(path.resolve(rootDir, 'vite.config.ts'), 'utf-8');
+  const mainSrc = fs.readFileSync(path.resolve(rootDir, 'src/main.tsx'), 'utf-8');
+  assert.ok(
+    viteConfigSrc.includes('devOptions:\n          {\n          enabled: false') ||
+      viteConfigSrc.includes('devOptions: {\n          enabled: false,'),
+    'VitePWA devOptions.enabled must be false so dev service worker does not break dynamic module fetches'
+  );
+  assert.ok(
+    mainSrc.includes('if (import.meta.env.PROD)') && mainSrc.includes('vite:preloadError'),
+    'src/main.tsx must register SW only in production and listen for vite:preloadError'
+  );
+});
+
+

@@ -245,8 +245,8 @@ export function VerticalLandingPage({ slug }: { slug: VerticalSlug }) {
               <a
                 href={`/packages#${slug}`}
                 aria-label={`View ${meta.shortTitle} Packages`}
-                onMouseEnter={() => void PackagesPageLazy.preload()}
-                onFocus={() => void PackagesPageLazy.preload()}
+                onMouseEnter={() => void PackagesPageLazy.preload().catch(() => {})}
+                onFocus={() => void PackagesPageLazy.preload().catch(() => {})}
                 onClick={(e) => {
                   if (
                     e.metaKey ||
