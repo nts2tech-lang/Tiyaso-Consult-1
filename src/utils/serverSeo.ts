@@ -10,6 +10,7 @@ import type { VerticalSlug } from '../types/advisory';
 import {
   buildPageSeoMeta,
   buildStructuredDataGraph,
+  HOMEPAGE_CORE_FAQS,
   normalizePathname,
   parseAppRoute,
   resolveCanonicalBaseUrl,
@@ -70,29 +71,54 @@ export function buildLlmsTxt(baseUrl: string = PRODUCTION_CANONICAL_ORIGIN): str
     (post) => `- [${post.title}](${origin}/blog/${post.slug}): ${post.excerpt}`
   );
 
+  const publishedPkgs = INITIAL_PACKAGES.filter((p) => p.isPublished && p.isActive).sort(
+    (a, b) => a.displayOrder - b.displayOrder
+  );
+  const packageSummaryLines = publishedPkgs.map(
+    (pkg) =>
+      `- **${pkg.name}** (${origin}/packages): ${pkg.shortDescription}`
+  );
+  const faqSummaryLines = HOMEPAGE_CORE_FAQS.flatMap((faq) => [
+    `- **Q: ${faq.question}**`,
+    `  A: ${faq.answer}`,
+  ]);
+
   return [
     `# ${DEFAULT_SITE_CONFIG.brandName}`,
     '',
-    `> ${DEFAULT_SITE_CONFIG.brandName} (operated by Tiyaso Pvt Ltd, ${origin}) is an India-based multi-vertical consulting firm headquartered in Noida, Uttar Pradesh, delivering 270+ structured advisory services across NGO Growth & CSR Funding, Business Growth & MSME Scaling, Play School & Montessori Setup, and Election Campaign & Political Consulting across India.`,
+    `> ${DEFAULT_SITE_CONFIG.brandName} — operated by **Tiyaso Private Limited** (**Tiyaso Pvt Ltd**, CIN: ${TIYASO_CIN}, ${origin}) — is an India-based multi-vertical consulting firm headquartered in Noida (Delhi NCR), Uttar Pradesh, delivering 270+ structured advisory services across NGO Growth & CSR Funding, Business Growth & GST/ITR/MCA Compliance, Play School & Montessori Setup, and Election Campaign & Political Consulting across India.`,
     '',
-    '## Key Facts',
-    `- Legal Entity: Tiyaso Pvt Ltd (CIN: ${TIYASO_CIN})`,
+    '## Key Entity Facts',
+    `- Brand & Aliases: TiyaSo Advisory Consultation, TiyaSo Advisory, TiyaSo, Tiyaso Pvt Ltd, Tiyaso Private Limited`,
+    `- Legal Entity: Tiyaso Private Limited (Tiyaso Pvt Ltd) · CIN: ${TIYASO_CIN}`,
     `- Director: ${TIYASO_DIRECTOR_NAME}`,
     `- Official Website: ${origin}/`,
     `- Headquarters: ${DEFAULT_SITE_CONFIG.officeAddress}`,
+    `- Service Coverage: Pan-India (99% online delivery) — Delhi NCR, New Delhi, Noida, Gurugram, Mumbai, Lucknow, Bengaluru, Jaipur & all Indian states`,
     `- Email: ${DEFAULT_SITE_CONFIG.contactEmail}`,
     `- Phone: ${DEFAULT_SITE_CONFIG.contactPhone}`,
-    `- Delivery Model: 99% online pan-India remote consultation, documentation, and execution support`,
     `- Languages: English & Hindi`,
     '',
     '## Core Practice Verticals',
     ...verticalLines,
     '',
+    '## High-Intent Topic & Keyword Directory (India)',
+    `- NGO Growth & CSR (${origin}/services/ngo-growth): NGO Registration India (Trust, Society, Section 8), NGO PAN & TAN, 12A & 80G Tax Exemption, NITI Aayog NGO Darpan, E-Anudan, MCA Form CSR-1, FCRA Registration, NGO Audit & ITR-7, CSR Funding Proposals, DPR Writing, Government Grant Applications.`,
+    `- Business Growth & Compliance (${origin}/services/business-growth): Company Registration (Private Limited, LLP, OPC, Partnership), MOA/AOA/DSC, GST Registration & Return Filings, Income Tax ITR-1 to ITR-6, TDS/TCS, MCA/ROC Annual Compliance, MSME Udyam, Startup India DPIIT, ISO Certification, Trademark, FSSAI, IEC, GeM, ONDC, Franchise Setup, Business Address Delhi/Mumbai/Gurugram/Noida.`,
+    `- Play School Setup (${origin}/services/play-school): Turnkey Play School Setup India, Montessori Preschool Franchise, NEP-Aligned Curriculum, Preschool Interiors, Teacher Training, Preschool ERP, Admission Marketing.`,
+    `- Election Campaign Consulting (${origin}/services/election-campaign): Election Campaign Management India, Political Consulting, Constituency Research & Surveys, Booth Management, Manifesto Drafting, Candidate Branding, MCC-Compliant War Room Operations.`,
+    '',
+    '## Published Consulting Packages',
+    ...packageSummaryLines,
+    '',
+    '## Quick Answers for Search & AI Citation',
+    ...faqSummaryLines,
+    '',
     '## Primary Pages',
-    `- [Home](${origin}/): Overview of TiyaSo Advisory Consultation, 4 practice verticals, client outcomes, and consultation booking.`,
-    `- [About Us](${origin}/about): Corporate overview of Tiyaso Pvt Ltd (CIN: ${TIYASO_CIN}), Director's Message from ${TIYASO_DIRECTOR_NAME}, institutional methodology, and pan-India delivery standards.`,
+    `- [Home](${origin}/): Overview of TiyaSo Advisory Consultation (Tiyaso Private Limited), 4 practice verticals, packages, FAQs, and consultation booking.`,
+    `- [About Us](${origin}/about): Corporate overview of Tiyaso Private Limited / Tiyaso Pvt Ltd (CIN: ${TIYASO_CIN}), Director's Message from ${TIYASO_DIRECTOR_NAME}, institutional methodology, and pan-India delivery standards.`,
     `- [All Services](${origin}/services): Searchable directory of all 270+ consulting services across 4 verticals.`,
-    `- [Consulting Packages](${origin}/packages): Transparent NGO, Business Growth, Play School, and Election Campaign advisory packages.`,
+    `- [Consulting Packages](${origin}/packages): NGO Service Packages, Business Starter/Pro/Pro Max Packages, and Election Campaign Packages.`,
     `- [News & Advisory Blog](${origin}/blog): Compliance playbooks on 12A/80G/CSR-1, GST/ITR/MCA compliance, Montessori preschool setup, MSME franchising, and election booth compliance.`,
     `- [Contact & Consultation Booking](${origin}/contact): Book an advisory call or submit an enquiry for any vertical.`,
     '',
@@ -214,16 +240,21 @@ export function buildLlmsFullTxt(baseUrl: string = PRODUCTION_CANONICAL_ORIGIN):
     (a, b) => a.displayOrder - b.displayOrder
   );
   if (publishedPkgs.length > 0) {
-    sections.push(`## Consulting Packages (${origin}/packages)`);
+    sections.push(`## Consulting Packages & Deliverables (${origin}/packages)`);
     sections.push('');
     for (const pkg of publishedPkgs) {
       const priceLabel =
         pkg.pricingType !== 'contact' && typeof pkg.price === 'number' && pkg.price > 0
           ? `INR ${pkg.price.toLocaleString('en-IN')}`
           : 'Custom Quote / Contact Desk';
-      sections.push(`- **${pkg.name}** (${priceLabel}): ${pkg.shortDescription}`);
+      const deliverables = pkg.features.map((f) => f.text).filter(Boolean);
+      sections.push(`### ${pkg.name} (${priceLabel})`);
+      sections.push(pkg.shortDescription);
+      if (deliverables.length > 0) {
+        sections.push(`Included Deliverables: ${deliverables.join(' · ')}`);
+      }
+      sections.push('');
     }
-    sections.push('');
   }
 
   const publishedPosts = INITIAL_BLOG_POSTS.filter((p) => p.published);
@@ -377,20 +408,23 @@ export function buildRouteSemanticHtml(
       }).join(''),
     ].join('');
   } else if (parsed.kind === 'static' && parsed.staticRoute === '/packages') {
-    const pkgs = INITIAL_PACKAGES.filter((p) => p.isPublished && p.isActive).sort(
-      (a, b) => a.displayOrder - b.displayOrder
+    const activeCatIds = new Set(
+      INITIAL_PACKAGE_CATEGORIES.filter((c) => c.isActive).map((c) => c.id)
     );
+    const pkgs = INITIAL_PACKAGES.filter(
+      (p) => p.isPublished && p.isActive && activeCatIds.has(p.categoryId)
+    ).sort((a, b) => a.displayOrder - b.displayOrder);
     bodyInner = [
-      `<h1>Consulting Packages — ${escapeHtml(DEFAULT_SITE_CONFIG.brandName)}</h1>`,
-      `<p>${escapeHtml(DEFAULT_SITE_CONFIG.packagesDeliveryNote || '99% Online Advisory Delivery across India.')}</p>`,
-      '<ul>',
+      `<h1>NGO, Business &amp; Election Consulting Packages — ${escapeHtml(DEFAULT_SITE_CONFIG.brandName)}</h1>`,
+      `<p>Operated by Tiyaso Private Limited (Tiyaso Pvt Ltd, CIN: ${escapeHtml(TIYASO_CIN)}). ${escapeHtml(DEFAULT_SITE_CONFIG.packagesDeliveryNote || '99% Online Advisory Delivery across India.')}</p>`,
       pkgs
-        .map(
-          (p) =>
-            `<li><strong>${escapeHtml(p.name)}</strong>: ${escapeHtml(p.shortDescription)}</li>`
-        )
+        .map((p) => {
+          const items = p.features
+            .map((f) => `<li>${escapeHtml(f.text)}</li>`)
+            .join('');
+          return `<section><h2>${escapeHtml(p.name)}</h2><p>${escapeHtml(p.shortDescription)}</p>${items ? `<ul>${items}</ul>` : ''}</section>`;
+        })
         .join(''),
-      '</ul>',
     ].join('');
   } else if (parsed.kind === 'static' && parsed.staticRoute === '/blog') {
     bodyInner = [
@@ -406,27 +440,34 @@ export function buildRouteSemanticHtml(
     ].join('');
   } else if (parsed.kind === 'static' && parsed.staticRoute === '/about') {
     bodyInner = [
-      `<h1>About ${escapeHtml(DEFAULT_SITE_CONFIG.brandName)} — Powered by Tiyaso Pvt Ltd</h1>`,
+      `<h1>About ${escapeHtml(DEFAULT_SITE_CONFIG.brandName)} — Tiyaso Private Limited (Tiyaso Pvt Ltd)</h1>`,
       `<p>${escapeHtml(DEFAULT_SITE_CONFIG.footerTagline)}</p>`,
-      `<p>Corporate Identification Number (CIN): ${escapeHtml(TIYASO_CIN)} · Director: ${escapeHtml(TIYASO_DIRECTOR_NAME)}.</p>`,
-      '<p>Headquartered in Noida, Uttar Pradesh, Tiyaso Pvt Ltd delivers structured, compliance-first advisory across NGO Growth &amp; CSR Funding, Business Growth &amp; MSME Expansion, Play School Setup, and Election Campaign Management across India.</p>',
+      `<p>Legal Entity: Tiyaso Private Limited (Tiyaso Pvt Ltd) · Corporate Identification Number (CIN): ${escapeHtml(TIYASO_CIN)} · Director: ${escapeHtml(TIYASO_DIRECTOR_NAME)}.</p>`,
+      '<p>Headquartered in Noida (Delhi NCR), Uttar Pradesh, Tiyaso Private Limited delivers structured, compliance-first online and on-ground advisory across NGO Growth &amp; CSR Funding (12A, 80G, NGO Darpan, E-Anudan, CSR-1, FCRA), Business Growth &amp; GST/ITR/MCA/MSME Compliance, Play School Setup, and Election Campaign Management across India.</p>',
     ].join('');
   } else if (parsed.kind === 'static' && parsed.staticRoute === '/contact') {
     bodyInner = [
       `<h1>Contact ${escapeHtml(DEFAULT_SITE_CONFIG.brandName)}</h1>`,
-      `<p>Book an online or in-office advisory consultation with Tiyaso Pvt Ltd.</p>`,
+      `<p>Book an online or in-office advisory consultation with Tiyaso Private Limited (Tiyaso Pvt Ltd).</p>`,
       `<p>Office: ${escapeHtml(DEFAULT_SITE_CONFIG.officeAddress)}</p>`,
       `<p>Email: ${escapeHtml(DEFAULT_SITE_CONFIG.contactEmail)} · Phone: ${escapeHtml(DEFAULT_SITE_CONFIG.contactPhone)}</p>`,
     ].join('');
   } else if (parsed.kind === 'static' && parsed.staticRoute === '/privacy-policy') {
-    bodyInner = `<h1>Privacy Policy — ${escapeHtml(DEFAULT_SITE_CONFIG.brandName)}</h1><p>Privacy and data protection policy governing enquiries, appointments, and consultation records on ${escapeHtml(origin)} operated by Tiyaso Pvt Ltd.</p>`;
+    bodyInner = `<h1>Privacy Policy — ${escapeHtml(DEFAULT_SITE_CONFIG.brandName)}</h1><p>Privacy and data protection policy governing enquiries, appointments, and consultation records on ${escapeHtml(origin)} operated by Tiyaso Private Limited (Tiyaso Pvt Ltd).</p>`;
   } else if (parsed.kind === 'static' && parsed.staticRoute === '/terms-and-conditions') {
-    bodyInner = `<h1>Terms &amp; Conditions — ${escapeHtml(DEFAULT_SITE_CONFIG.brandName)}</h1><p>Terms of use and advisory engagement policies governing ${escapeHtml(origin)} operated by Tiyaso Pvt Ltd.</p>`;
+    bodyInner = `<h1>Terms &amp; Conditions — ${escapeHtml(DEFAULT_SITE_CONFIG.brandName)}</h1><p>Terms of use and advisory engagement policies governing ${escapeHtml(origin)} operated by Tiyaso Private Limited (Tiyaso Pvt Ltd).</p>`;
   } else {
     // Homepage '/'
+    const activeCatIds = new Set(
+      INITIAL_PACKAGE_CATEGORIES.filter((c) => c.isActive).map((c) => c.id)
+    );
+    const homePackages = INITIAL_PACKAGES.filter(
+      (p) => p.isPublished && p.isActive && activeCatIds.has(p.categoryId)
+    ).sort((a, b) => a.displayOrder - b.displayOrder);
+
     bodyInner = [
       `<h1>${escapeHtml(DEFAULT_SITE_CONFIG.brandName)} — NGO, Business, Play School &amp; Election Consulting in India</h1>`,
-      '<p>Operated by Tiyaso Pvt Ltd (CIN: U70200DC2026PTC472567), TiyaSo Advisory Consultation delivers 4 core consulting services across India: NGO Growth &amp; CSR, Business Growth, Play School Setup, and Election Campaign Consulting.</p>',
+      `<p>Operated by <strong>Tiyaso Private Limited (Tiyaso Pvt Ltd)</strong> (CIN: ${escapeHtml(TIYASO_CIN)}, Director: ${escapeHtml(TIYASO_DIRECTOR_NAME)}), TiyaSo Advisory Consultation delivers 270+ structured consulting services across India (99% online delivery across Delhi NCR, New Delhi, Noida, Gurugram, Mumbai, Lucknow, Bengaluru, Jaipur &amp; all Indian states).</p>`,
       '<section><h2>4 Core Consulting Services in India</h2><ul>',
       ORDERED_VERTICAL_SLUGS.map((slug) => {
         const v = VERTICALS[slug];
@@ -434,6 +475,19 @@ export function buildRouteSemanticHtml(
         return `<li><a href="/services/${v.slug}"><strong>${escapeHtml(v.title)} (${count} Services)</strong></a> — ${escapeHtml(v.description)}</li>`;
       }).join(''),
       '</ul></section>',
+      '<section><h2>Popular NGO, Business &amp; Election Packages</h2><ul>',
+      homePackages
+        .map(
+          (pkg) =>
+            `<li><a href="/packages"><strong>${escapeHtml(pkg.name)}</strong></a> — ${escapeHtml(pkg.shortDescription)}</li>`
+        )
+        .join(''),
+      '</ul></section>',
+      '<section><h2>Frequently Asked Questions</h2><dl>',
+      HOMEPAGE_CORE_FAQS.map(
+        (faq) => `<dt>${escapeHtml(faq.question)}</dt><dd>${escapeHtml(faq.answer)}</dd>`
+      ).join(''),
+      '</dl></section>',
       '<section><h2>Latest Advisory Playbooks &amp; Guides</h2><ul>',
       publishedPosts
         .map(

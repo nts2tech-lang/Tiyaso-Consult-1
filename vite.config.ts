@@ -12,6 +12,7 @@ import {
   buildRssFeedXml,
   renderSeoHtmlDocument,
 } from './src/utils/serverSeo';
+import {INDEXNOW_DEFAULT_KEY} from './src/utils/backlinkSeo';
 
 function robotsTxtPlugin(configuredSiteUrl?: string): Plugin {
   const resolveOriginFromRequest = (req: {headers?: Record<string, string | string[] | undefined>}): string | undefined => {
@@ -162,6 +163,16 @@ function llmsTxtPlugin(configuredSiteUrl?: string): Plugin {
           buildRssFeedXml(configuredSiteUrl),
           'utf-8'
         );
+        fs.writeFileSync(
+          path.join(distDir, `${INDEXNOW_DEFAULT_KEY}.txt`),
+          `${INDEXNOW_DEFAULT_KEY}\n`,
+          'utf-8'
+        );
+        fs.writeFileSync(
+          path.join(distDir, 'indexnow-key.txt'),
+          `${INDEXNOW_DEFAULT_KEY}\n`,
+          'utf-8'
+        );
       }
     },
   };
@@ -289,7 +300,10 @@ export default defineConfig(({mode}) => {
             /^\/api\//,
             /^\/robots\.txt$/,
             /^\/sitemap\.xml$/,
+            /^\/rss\.xml$/,
+            /^\/feed\.xml$/,
             /^\/llms(?:-full)?\.txt$/,
+            /\.txt$/,
           ],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           cleanupOutdatedCaches: true,

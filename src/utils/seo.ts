@@ -633,7 +633,7 @@ export function buildPageSeoMeta(
         ogImage: defaultOgImage,
         ogLocale: 'en_IN',
         keywords:
-          'About TiyaSo Advisory Consultation, Tiyaso Pvt Ltd, Business Consultancy India, Multi-Vertical Advisory Firm',
+          'About TiyaSo Advisory Consultation, Tiyaso Pvt Ltd, Tiyaso Private Limited, CIN U70200DC2026PTC472567, Sudama Ankit Director, Business Consultancy India, NGO Consultant India, Multi-Vertical Advisory Firm Noida Delhi NCR',
         breadcrumbs: [
           { label: 'Home', href: '/' },
           { label: 'About Us', href: '/about' },
@@ -651,7 +651,7 @@ export function buildPageSeoMeta(
         ogImage: defaultOgImage,
         ogLocale: 'en_IN',
         keywords:
-          'Consulting Services India, NGO Growth Services, Business Growth Services, Play School Setup Services, Election Campaign Consulting',
+          'Consulting Services India, NGO Registration Consultant India, 12A 80G CSR-1 NGO Darpan E-Anudan, CSR Funding Consultant, Company Registration GST ITR MCA MSME, Business Growth Services, Play School Setup Consultant, Election Campaign Consulting India, Tiyaso Private Limited',
         breadcrumbs: [
           { label: 'Home', href: '/' },
           { label: 'Our Services', href: '/services' },
@@ -662,17 +662,17 @@ export function buildPageSeoMeta(
       return {
         title:
           siteConfig.packagesPageSeoTitle?.trim() ||
-          'Consulting Packages — NGO, Business & School | TiyaSo',
+          'NGO, Business & Election Consulting Packages | TiyaSo',
         description:
           siteConfig.packagesPageSeoDescription?.trim() ||
-          'Explore professional NGO development, business growth, play school setup and election campaign consulting packages by TiyaSo Advisory Consultation.',
+          'Explore NGO Registration, 12A/80G/CSR-1, Business Registration, GST/ITR & Election Campaign consulting packages by TiyaSo Advisory Consultation.',
         canonicalUrl: toAbsoluteUrl(baseUrl, '/packages'),
         robots: PUBLIC_ROBOTS_DIRECTIVE,
         ogType: 'website',
         ogImage: defaultOgImage,
         ogLocale: 'en_IN',
         keywords:
-          'Business Growth Packages India, NGO Growth & CSR Packages, Play School Setup Packages, Election Campaign Packages, Online Business Consulting India, TiyaSo Advisory Consultation Packages',
+          'New NGO Starter Package, NGO Booster Package, 12A 80G CSR-1 NGO Darpan E-Anudan Package, Business Starter Package India, Company Registration GST MSME Package, Business Address Delhi Mumbai Gurugram Noida, Election Campaign Packages, TiyaSo Advisory Consultation Packages, Tiyaso Private Limited',
         breadcrumbs: [
           { label: 'Home', href: '/' },
           { label: 'Packages', href: '/packages' },
@@ -763,9 +763,79 @@ export function buildPageSeoMeta(
         ogImage: defaultOgImage,
         ogLocale: 'en_IN',
         keywords:
-          'TiyaSo, TiyaSo Advisory Consultation, Tiyaso Pvt Ltd, NGO Consultancy Services India, CSR Funding Consultant, Business Consultant in India, Play School Setup Consultant, Election Campaign Management Services',
+          'TiyaSo, TiyaSo Advisory Consultation, Tiyaso Pvt Ltd, Tiyaso Private Limited, NGO Registration Consultant India, 12A 80G CSR-1 Registration, NGO Darpan E-Anudan, CSR Funding Consultant India, Company Registration GST ITR MCA MSME Consultant, Business Growth Consultant India, Play School Setup Consultant, Montessori Preschool Franchise India, Election Campaign Management India, Political Consulting India, Noida Delhi NCR Pan-India Advisory',
         breadcrumbs: [{ label: 'Home', href: '/' }],
       };
+  }
+}
+
+export interface HomepageFaqEntry {
+  question: string;
+  answer: string;
+}
+
+/**
+ * Authoritative homepage FAQs used across both Schema.org FAQPage JSON-LD
+ * and zero-JS semantic HTML so Google Rich Results and AI Search engines
+ * (ChatGPT Search, Perplexity, Gemini, Google AI Overviews) cite accurate answers.
+ */
+export const HOMEPAGE_CORE_FAQS: readonly HomepageFaqEntry[] = [
+  {
+    question: 'What services does TiyaSo Advisory Consultation (Tiyaso Private Limited) offer in India?',
+    answer:
+      'TiyaSo Advisory Consultation, operated by Tiyaso Pvt Ltd (Tiyaso Private Limited, CIN: U70200DC2026PTC472567), delivers 270+ structured consulting services across four core verticals in India: NGO Growth & CSR Funding, Business Growth & Tax/MCA Compliance, Play School & Montessori Setup, and Election Campaign & Political Consulting.',
+  },
+  {
+    question: 'How does TiyaSo help with NGO Registration, 12A, 80G, NGO Darpan, E-Anudan, and CSR-1 in India?',
+    answer:
+      'TiyaSo provides end-to-end NGO Growth & Development consulting including Trust, Society, and Section 8 registration, NGO PAN & TAN, NITI Aayog NGO Darpan, Income Tax 12A & 80G approvals, E-Anudan onboarding, MCA Form CSR-1 registration, FCRA documentation, annual audit/ITR-7 filings, DPR proposal writing, and CSR & government grant applications.',
+  },
+  {
+    question: 'What Business Registration, GST, ITR, and MSME consulting services are available at TiyaSo?',
+    answer:
+      'TiyaSo Business Growth & Development covers Private Limited, LLP, OPC, and Partnership incorporation, MOA/AOA/DSC, PAN/TAN, GST registration and return filings, Income Tax (ITR-1 to ITR-6), TDS/TCS, MCA/ROC compliance, MSME Udyam, Startup India DPIIT, ISO, Trademark, FSSAI, IEC, GeM, ONDC, branding, website setup, and franchise advisory.',
+  },
+  {
+    question: 'Does TiyaSo provide turnkey Play School Setup and Election Campaign Management consulting?',
+    answer:
+      'Yes. TiyaSo offers complete Play School Setup & Development consulting (40 services covering Montessori interiors, NEP-aligned curriculum, teacher training, ERP, and admissions marketing) as well as MCC-compliant Election Campaign & Political Consulting (42 services covering constituency surveys, booth management, manifesto drafting, and candidate branding).',
+  },
+  {
+    question: 'Which cities and states does TiyaSo Advisory Consultation serve?',
+    answer:
+      'Headquartered in Noida, Delhi NCR (Uttar Pradesh), TiyaSo Advisory Consultation serves founders, NGOs, schools, and public leaders across India — including New Delhi, Noida, Gurugram, Mumbai, Lucknow, Bengaluru, Jaipur, and all Indian states — through 99% online remote consultation and documentation support in English and Hindi.',
+  },
+];
+
+/**
+ * Validates that a social or external entity URL points to an actual profile/page
+ * (not a bare platform homepage like `https://x.com` or `https://facebook.com`)
+ * so Schema.org `sameAs` never poisons Google's Knowledge Graph entity resolution.
+ */
+export function isVerifiedEntityProfileUrl(rawUrl?: string | null): boolean {
+  if (!rawUrl) return false;
+  const trimmed = rawUrl.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    const cleanPath = parsed.pathname.replace(/^\/+|\/+$/g, '');
+    const socialRootHosts = new Set([
+      'linkedin.com',
+      'x.com',
+      'twitter.com',
+      'facebook.com',
+      'instagram.com',
+      'youtube.com',
+      'youtu.be',
+      'threads.net',
+    ]);
+    if (socialRootHosts.has(host) && cleanPath.length < 2) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -833,22 +903,22 @@ export function buildStructuredDataGraph(
     siteConfig.instagramUrl,
     siteConfig.youtubeUrl,
     gbpProfileUrl,
-  ].filter((u): u is string => Boolean(u && /^https?:\/\//i.test(u)));
+  ].filter((u): u is string => isVerifiedEntityProfileUrl(u));
 
   const directorPersonNode: Record<string, unknown> = {
     '@type': 'Person',
     '@id': directorId,
     name: TIYASO_DIRECTOR_NAME,
-    alternateName: ['Sudama', 'Ankit'],
+    alternateName: ['Sudama', 'Sudama Kumar', 'Ankit'],
     jobTitle: TIYASO_DIRECTOR_ROLE,
     image: toAbsoluteUrl(baseUrl, TIYASO_DIRECTOR_PORTRAIT),
     url: toAbsoluteUrl(baseUrl, '/about'),
     worksFor: { '@id': orgId },
     knowsAbout: [
-      'NGO CSR Funding & 12A/80G/CSR-1 Compliance in India',
-      'Indian Startup, MSME, GST, ITR & MCA/ROC Corporate Structuring',
-      'Montessori Play School Setup & Early Childhood Franchising',
-      'Constituency Research & Election Campaign Consulting',
+      'NGO Registration, 12A, 80G, NGO Darpan, E-Anudan, CSR-1 & CSR Funding in India',
+      'Indian Startup, Company Registration, MSME, GST, ITR & MCA/ROC Corporate Structuring',
+      'Montessori Play School Setup & Early Childhood Franchising in India',
+      'Constituency Research, Booth Management & Election Campaign Consulting India',
     ],
   };
 
@@ -856,8 +926,14 @@ export function buildStructuredDataGraph(
     '@type': ['Organization', 'ProfessionalService'],
     '@id': orgId,
     name: siteConfig.brandName,
-    alternateName: ['TiyaSo', 'Tiyaso Pvt Ltd', 'TiyaSo Advisory'],
-    legalName: 'Tiyaso Pvt Ltd',
+    alternateName: [
+      'TiyaSo',
+      'TiyaSo Advisory',
+      'TiyaSo Advisory Consultation',
+      'Tiyaso Pvt Ltd',
+      'Tiyaso Private Limited',
+    ],
+    legalName: 'Tiyaso Private Limited',
     identifier: {
       '@type': 'PropertyValue',
       propertyID: 'CIN',
@@ -876,10 +952,16 @@ export function buildStructuredDataGraph(
     email: siteConfig.contactEmail,
     telephone: siteConfig.contactPhone,
     address: buildPostalAddress(siteConfig.officeAddress),
-    areaServed: {
-      '@type': 'Country',
-      name: 'India',
-    },
+    areaServed: [
+      { '@type': 'Country', name: 'India' },
+      { '@type': 'City', name: 'New Delhi' },
+      { '@type': 'City', name: 'Noida' },
+      { '@type': 'City', name: 'Gurugram' },
+      { '@type': 'City', name: 'Mumbai' },
+      { '@type': 'City', name: 'Lucknow' },
+      { '@type': 'City', name: 'Bengaluru' },
+      { '@type': 'City', name: 'Jaipur' },
+    ],
     openingHoursSpecification: [
       {
         '@type': 'OpeningHoursSpecification',
@@ -899,14 +981,17 @@ export function buildStructuredDataGraph(
       },
     ],
     knowsAbout: [
-      'NGO Registration, Trust, Society, Section 8, 12A/80G, DARPAN, CSR-1, FCRA & Government Grants',
+      'NGO Registration India (Trust, Society, Section 8 Company)',
+      'NGO 12A & 80G Tax Exemption, NITI Aayog NGO Darpan, E-Anudan, MCA CSR-1 & FCRA Registration',
+      'Corporate CSR Funding Proposals, DPR Writing & Government Grant Applications',
       'Business Growth & Development Consulting in India',
-      'GST Filings, ITC Reconciliation, GST Appeals & Income Tax (ITR-1 to ITR-7)',
-      'MCA/ROC Annual Compliance, OPC, LLP, Partnership & Private Limited Incorporation',
+      'Company Registration (Private Limited, LLP, OPC, Partnership), MOA, AOA & DSC',
+      'GST Registration, GST Return Filings, ITC Reconciliation, GST Appeals & Income Tax (ITR-1 to ITR-7)',
+      'MCA/ROC Annual Compliance, Statutory Audit & Accounting Advisory',
       'ISO 9001/14001/22001/27001/45001, Trademark, FSSAI, IEC, GeM, ONDC & EPF/ESI Licensing',
-      'MSME Udyam, Startup India, CMA Reports & Franchise Advisory',
-      'Play School & Montessori Preschool Setup',
-      'Election Campaign Research & Political Consulting',
+      'MSME Udyam, Startup India DPIIT, CMA Reports & Franchise Development Advisory',
+      'Play School Setup, Montessori Preschool Franchise, NEP Curriculum & Admissions Growth',
+      'Election Campaign Management, Constituency Surveys, Booth Management & Political Consulting India',
     ],
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
@@ -1003,7 +1088,7 @@ export function buildStructuredDataGraph(
     webPageNode,
   ];
 
-  // Homepage 4-Service SiteNavigationElement & ItemList for Google Sitelinks discovery
+  // Homepage 4-Service SiteNavigationElement & ItemList + FAQPage for Google Rich Results & AI Search
   if (parsed.kind === 'static' && parsed.staticRoute === '/') {
     const coreVerticals = [
       VERTICALS['ngo-growth'],
@@ -1022,6 +1107,22 @@ export function buildStructuredDataGraph(
         name: v.title,
         description: v.description,
         url: toAbsoluteUrl(baseUrl, `/services/${v.slug}`),
+      })),
+    });
+
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': `${baseUrl}/#faq`,
+      name: 'TiyaSo Advisory Consultation — Frequently Asked Questions',
+      url: meta.canonicalUrl,
+      publisher: { '@id': orgId },
+      mainEntity: HOMEPAGE_CORE_FAQS.map((item) => ({
+        '@type': 'Question',
+        name: item.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.answer,
+        },
       })),
     });
   }

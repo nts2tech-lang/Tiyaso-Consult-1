@@ -1108,9 +1108,9 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   packagesDeliveryNote:
     '99% Online Advisory Delivery · Pan-India Remote Consultation & Documentation Support',
   packagesPageSeoTitle:
-    'Premium Business, NGO, Preschool & Election Campaign Packages | TiyaSo',
+    'NGO, Business & Election Consulting Packages | TiyaSo',
   packagesPageSeoDescription:
-    'Explore professional business growth, NGO development, play school setup and election campaign consulting packages by TiyaSo Advisory Consultation.',
+    'Explore NGO Registration, 12A/80G/CSR-1, Business Registration, GST/ITR & Election Campaign consulting packages by TiyaSo Advisory Consultation.',
   testimonialsEyebrow: 'Verified Client Outcomes',
   testimonialsHeading:
     'Trusted by Founders, Educators, Trustees & Campaign Teams',

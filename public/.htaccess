@@ -22,9 +22,13 @@ DirectorySlash Off
   RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}/index.html -f
   RewriteRule ^(.*)$ /$1/index.html [L]
 
-  # 4. Serve existing static files directly (robots.txt, sitemap.xml, favicon.ico, assets, etc.)
+  # 4. Serve existing static files directly (robots.txt, sitemap.xml, favicon.ico, assets, IndexNow key, etc.)
   RewriteCond %{REQUEST_FILENAME} -f
   RewriteRule ^ - [L]
+
+  # 4b. Never Soft-404 missing .txt/.xml crawler files by rewriting them to index.html
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule \.(txt|xml)$ - [R=404,L]
 
   # 5. SPA fallback for client-side routes (e.g., /admin)
   RewriteRule ^ /index.html [L]
@@ -37,7 +41,7 @@ DirectorySlash Off
     Header set Cache-Control "public, max-age=300, stale-while-revalidate=3600"
   </FilesMatch>
 
-  <FilesMatch "^(robots\.txt|sitemap\.xml|rss\.xml|llms\.txt|llms-full\.txt)$">
+  <FilesMatch "^(robots\.txt|sitemap\.xml|rss\.xml|llms\.txt|llms-full\.txt|indexnow-key\.txt|tiyaso2026indexnow8f4c2a9e1b7d3056\.txt)$">
     Header set Cache-Control "public, max-age=3600"
   </FilesMatch>
 

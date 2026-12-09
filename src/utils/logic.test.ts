@@ -826,7 +826,7 @@ test('Packages catalog ships NGO (4), Business (3), and Election Contact-for-Det
   });
   assert.equal(
     meta.title,
-    'Premium Business, NGO, Preschool & Election Campaign Packages | TiyaSo'
+    'NGO, Business & Election Consulting Packages | TiyaSo'
   );
   assert.equal(meta.canonicalUrl, 'https://tiyaso.com/packages');
 
@@ -3842,6 +3842,114 @@ test('Dynamic chunk recovery detects ES module fetch errors, enforces reload coo
     mainSrc.includes('if (import.meta.env.PROD)') && mainSrc.includes('vite:preloadError'),
     'src/main.tsx must register SW only in production and listen for vite:preloadError'
   );
+});
+
+test('Google Search & AI Search optimization: clean sameAs, Tiyaso Private Limited entity bridge, homepage FAQPage, single H1/main, enriched packages & llms.txt keywords', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const {
+    buildPageSeoMeta,
+    buildStructuredDataGraph,
+    HOMEPAGE_CORE_FAQS,
+    isVerifiedEntityProfileUrl,
+  } = await import('./seo');
+  const { buildLlmsFullTxt, buildLlmsTxt, renderSeoHtmlDocument } = await import('./serverSeo');
+  const { INDEXNOW_DEFAULT_KEY } = await import('./backlinkSeo');
+  const { DEFAULT_SITE_CONFIG, INITIAL_BLOG_POSTS, INITIAL_SERVICES } = await import('../data/catalog');
+  const { INITIAL_FAQS } = await import('../data/faqs');
+  const { INITIAL_PACKAGES, INITIAL_PACKAGE_CATEGORIES } = await import('../data/packages');
+
+  // 1. sameAs URL validator rejects bare social homepages and accepts real profile URLs
+  assert.equal(isVerifiedEntityProfileUrl('https://x.com'), false);
+  assert.equal(isVerifiedEntityProfileUrl('https://facebook.com/'), false);
+  assert.equal(isVerifiedEntityProfileUrl('https://linkedin.com'), false);
+  assert.equal(isVerifiedEntityProfileUrl('https://instagram.com'), false);
+  assert.equal(isVerifiedEntityProfileUrl('https://youtube.com'), false);
+  assert.equal(isVerifiedEntityProfileUrl('https://www.linkedin.com/company/tiyaso'), true);
+  assert.equal(isVerifiedEntityProfileUrl('https://www.instagram.com/tiyasoadvisory'), true);
+
+  // 2. Homepage structured data graph omits bare social roots, bridges "Tiyaso Private Limited", and includes FAQPage + SearchAction
+  const graph = buildStructuredDataGraph('/', {
+    siteConfig: DEFAULT_SITE_CONFIG,
+    services: INITIAL_SERVICES,
+    faqs: INITIAL_FAQS,
+    blogPosts: INITIAL_BLOG_POSTS,
+    packages: INITIAL_PACKAGES,
+    packageCategories: INITIAL_PACKAGE_CATEGORIES,
+    baseUrl: 'https://tiyaso.com',
+  })['@graph'] as Array<Record<string, unknown>>;
+
+  const org = graph.find((n) => n['@id'] === 'https://tiyaso.com/#organization');
+  const website = graph.find((n) => n['@id'] === 'https://tiyaso.com/#website');
+  const homeFaq = graph.find((n) => n['@type'] === 'FAQPage');
+
+  assert.ok(org, 'Organization node must exist');
+  assert.equal(org?.sameAs, undefined, 'Placeholder bare social root URLs must not pollute Organization.sameAs');
+  assert.equal(org?.legalName, 'Tiyaso Private Limited');
+  assert.ok(
+    Array.isArray(org?.alternateName) &&
+      (org.alternateName as string[]).includes('Tiyaso Private Limited') &&
+      (org.alternateName as string[]).includes('Tiyaso Pvt Ltd'),
+    'Organization alternateName must bridge Tiyaso Private Limited and Tiyaso Pvt Ltd'
+  );
+  assert.ok(Array.isArray(org?.knowsAbout) && (org.knowsAbout as string[]).length >= 8);
+  assert.ok(website?.potentialAction, 'WebSite node must expose SearchAction');
+  assert.ok(homeFaq, 'Homepage must emit FAQPage JSON-LD for Google Rich Results & AI Overviews');
+  assert.equal(
+    ((homeFaq?.mainEntity as Array<unknown>) ?? []).length,
+    HOMEPAGE_CORE_FAQS.length
+  );
+
+  // 3. Packages page title stays within Google SERP 30-60 char budget
+  const pkgMeta = buildPageSeoMeta('/packages', {
+    siteConfig: DEFAULT_SITE_CONFIG,
+    blogPosts: INITIAL_BLOG_POSTS,
+    services: INITIAL_SERVICES,
+    baseUrl: 'https://tiyaso.com',
+  });
+  assert.ok(
+    pkgMeta.title.length >= 30 && pkgMeta.title.length <= 60,
+    `Packages title length ${pkgMeta.title.length} should stay within 30-60 chars`
+  );
+
+  // 4. Rendered HTML has exactly ONE <main> and ONE <h1> (no duplicate noscript landmark/H1) plus enriched FAQs & package deliverables
+  const rootDir = process.cwd();
+  const indexHtml = fs.readFileSync(path.resolve(rootDir, 'index.html'), 'utf-8');
+  const renderedHome = renderSeoHtmlDocument(indexHtml, '/');
+  assert.equal((renderedHome.html.match(/<main\b/g) ?? []).length, 1, 'Homepage must have exactly one <main>');
+  assert.equal((renderedHome.html.match(/<h1\b/g) ?? []).length, 1, 'Homepage must have exactly one <h1>');
+  assert.ok(renderedHome.html.includes('Tiyaso Private Limited'));
+  assert.ok(renderedHome.html.includes('New NGO Starter Pro Package'));
+  assert.ok(renderedHome.html.includes('Frequently Asked Questions'));
+
+  const renderedPackages = renderSeoHtmlDocument(indexHtml, '/packages');
+  assert.equal((renderedPackages.html.match(/<main\b/g) ?? []).length, 1, '/packages must have exactly one <main>');
+  assert.equal((renderedPackages.html.match(/<h1\b/g) ?? []).length, 1, '/packages must have exactly one <h1>');
+  assert.ok(renderedPackages.html.includes('NGO Darpan'));
+  assert.ok(renderedPackages.html.includes('Business Starter Pro Max Package'));
+
+  // 5. llms.txt & llms-full.txt carry entity aliases, high-intent keyword directory, packages & Q&A
+  const llms = buildLlmsTxt('https://tiyaso.com');
+  assert.ok(llms.includes('Tiyaso Private Limited'));
+  assert.ok(llms.includes('High-Intent Topic & Keyword Directory'));
+  assert.ok(llms.includes('Quick Answers for Search & AI Citation'));
+  assert.ok(llms.includes('NGO Darpan'));
+  assert.ok(llms.includes('E-Anudan'));
+
+  const llmsFull = buildLlmsFullTxt('https://tiyaso.com');
+  assert.ok(llmsFull.includes('Included Deliverables:'));
+
+  // 6. Vite config emits IndexNow verification files + excludes rss.xml and .txt from Workbox SW fallback, and .htaccess guards missing .txt/.xml
+  const viteConfigSrc = fs.readFileSync(path.resolve(rootDir, 'vite.config.ts'), 'utf-8');
+  assert.ok(viteConfigSrc.includes('INDEXNOW_DEFAULT_KEY'));
+  assert.ok(viteConfigSrc.includes('indexnow-key.txt'));
+  assert.ok(viteConfigSrc.includes('/\\.txt$/'));
+  assert.ok(viteConfigSrc.includes('/^\\/rss\\.xml$/'));
+
+  const htaccessSrc = fs.readFileSync(path.resolve(rootDir, 'public/.htaccess'), 'utf-8');
+  assert.ok(htaccessSrc.includes('RewriteRule \\.(txt|xml)$ - [R=404,L]'));
+  assert.ok(htaccessSrc.includes(INDEXNOW_DEFAULT_KEY));
+  assert.ok(fs.existsSync(path.resolve(rootDir, 'public/indexnow-key.txt')));
 });
 
 
