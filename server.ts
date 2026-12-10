@@ -28,6 +28,7 @@ import {
   renderSeoHtmlDocument,
   resolveServerCanonicalUrl,
 } from './src/utils/serverSeo.ts';
+import { getCachedLiveSiteConfig } from './src/utils/liveSiteConfig.ts';
 
 dotenv.config();
 
@@ -654,26 +655,29 @@ async function startServer() {
     res.send(xml);
   });
 
-  app.get('/llms.txt', (_req, res) => {
+  app.get('/llms.txt', async (_req, res) => {
+    const liveSiteConfig = await getCachedLiveSiteConfig({ rootDir: __dirname });
     res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('Cache-Control', 'public, max-age=300');
     res.setHeader('X-Robots-Tag', 'index, follow');
-    res.send(buildLlmsTxt(canonicalSiteUrl));
+    res.send(buildLlmsTxt(canonicalSiteUrl, liveSiteConfig));
   });
 
-  app.get('/llms-full.txt', (_req, res) => {
+  app.get('/llms-full.txt', async (_req, res) => {
+    const liveSiteConfig = await getCachedLiveSiteConfig({ rootDir: __dirname });
     res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('Cache-Control', 'public, max-age=300');
     res.setHeader('X-Robots-Tag', 'index, follow');
-    res.send(buildLlmsFullTxt(canonicalSiteUrl));
+    res.send(buildLlmsFullTxt(canonicalSiteUrl, liveSiteConfig));
   });
 
   // RSS 2.0 Syndication Feed (Google Discover, Flipboard, Medium Import, AI Aggregators)
-  const serveRssFeed = (_req: Request, res: Response) => {
+  const serveRssFeed = async (_req: Request, res: Response) => {
+    const liveSiteConfig = await getCachedLiveSiteConfig({ rootDir: __dirname });
     res.setHeader('Content-Type', 'application/rss+xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('Cache-Control', 'public, max-age=300');
     res.setHeader('X-Robots-Tag', 'index, follow');
-    res.send(buildRssFeedXml(canonicalSiteUrl));
+    res.send(buildRssFeedXml(canonicalSiteUrl, liveSiteConfig));
   };
   app.get('/rss.xml', serveRssFeed);
   app.get('/feed.xml', serveRssFeed);
@@ -1490,9 +1494,11 @@ async function startServer() {
         const indexPath = path.resolve(__dirname, 'index.html');
         const rawTemplate = fs.readFileSync(indexPath, 'utf-8');
         const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
+        const liveSiteConfig = await getCachedLiveSiteConfig({ rootDir: __dirname });
         const seo = renderSeoHtmlDocument(transformed, req.path, {
           siteUrl: canonicalSiteUrl,
           gbpProfileUrl,
+          siteConfig: liveSiteConfig,
         });
         res.status(seo.statusCode);
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -1512,7 +1518,7 @@ async function startServer() {
     app.use(express.static(distDir, { index: false }));
 
     // Per-route server-side SEO head + zero-JS crawlable HTML injection in production
-    app.get('*', (req, res) => {
+    app.get('*', async (req, res) => {
       if (req.path.startsWith('/api/')) {
         res.status(404).json({ error: 'Not found.' });
         return;
@@ -1524,9 +1530,11 @@ async function startServer() {
         res.status(404).send('Build output not found. Run npm run build first.');
         return;
       }
+      const liveSiteConfig = await getCachedLiveSiteConfig({ rootDir: __dirname });
       const seo = renderSeoHtmlDocument(template, req.path, {
         siteUrl: canonicalSiteUrl,
         gbpProfileUrl,
+        siteConfig: liveSiteConfig,
       });
       res.status(seo.statusCode);
       res.setHeader('Content-Type', 'text/html; charset=utf-8');

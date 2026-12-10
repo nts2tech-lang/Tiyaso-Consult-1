@@ -13,6 +13,7 @@ import {
   renderSeoHtmlDocument,
 } from './src/utils/serverSeo';
 import {INDEXNOW_DEFAULT_KEY} from './src/utils/backlinkSeo';
+import {getCachedLiveSiteConfig} from './src/utils/liveSiteConfig';
 
 function robotsTxtPlugin(configuredSiteUrl?: string): Plugin {
   const resolveOriginFromRequest = (req: {headers?: Record<string, string | string[] | undefined>}): string | undefined => {
@@ -148,19 +149,24 @@ function llmsTxtPlugin(configuredSiteUrl?: string): Plugin {
   return {
     name: 'llms-txt-generator',
     apply: 'build',
-    closeBundle(error?: Error): void {
+    async closeBundle(error?: Error): Promise<void> {
       if (error) return;
       const distDir = path.resolve(__dirname, 'dist');
       if (fs.existsSync(distDir)) {
-        fs.writeFileSync(path.join(distDir, 'llms.txt'), buildLlmsTxt(configuredSiteUrl), 'utf-8');
+        const liveSiteConfig = await getCachedLiveSiteConfig({rootDir: __dirname});
+        fs.writeFileSync(
+          path.join(distDir, 'llms.txt'),
+          buildLlmsTxt(configuredSiteUrl, liveSiteConfig),
+          'utf-8'
+        );
         fs.writeFileSync(
           path.join(distDir, 'llms-full.txt'),
-          buildLlmsFullTxt(configuredSiteUrl),
+          buildLlmsFullTxt(configuredSiteUrl, liveSiteConfig),
           'utf-8'
         );
         fs.writeFileSync(
           path.join(distDir, 'rss.xml'),
-          buildRssFeedXml(configuredSiteUrl),
+          buildRssFeedXml(configuredSiteUrl, liveSiteConfig),
           'utf-8'
         );
         fs.writeFileSync(
@@ -182,18 +188,20 @@ function staticSeoPrerenderPlugin(configuredSiteUrl?: string): Plugin {
   return {
     name: 'static-seo-prerender',
     apply: 'build',
-    closeBundle(error?: Error): void {
+    async closeBundle(error?: Error): Promise<void> {
       if (error) return;
       const distDir = path.resolve(__dirname, 'dist');
       const indexFile = path.join(distDir, 'index.html');
       if (!fs.existsSync(indexFile)) return;
 
+      const liveSiteConfig = await getCachedLiveSiteConfig({rootDir: __dirname});
       const templateHtml = fs.readFileSync(indexFile, 'utf-8');
       const routes = crawlAppRoutes(__dirname);
 
       for (const entry of routes) {
         const rendered = renderSeoHtmlDocument(templateHtml, entry.path, {
           siteUrl: configuredSiteUrl,
+          siteConfig: liveSiteConfig,
         });
         if (entry.path === '/') {
           fs.writeFileSync(indexFile, rendered.html, 'utf-8');

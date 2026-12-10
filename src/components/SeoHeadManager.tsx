@@ -10,6 +10,7 @@ import {
 import {
   buildPageSeoMeta,
   buildStructuredDataGraph,
+  extractGeoMetaFromAddress,
   resolveCanonicalBaseUrl,
   serializeJsonLdSafe,
 } from '../utils/seo';
@@ -97,9 +98,12 @@ export function SeoHeadManager() {
     document.documentElement.lang = 'en-IN';
     document.title = meta.title;
 
+    const geo = extractGeoMetaFromAddress(siteConfig.officeAddress);
     upsertMeta('meta[name="description"]', 'name', 'description', meta.description);
     upsertMeta('meta[name="robots"]', 'name', 'robots', meta.robots);
     upsertMeta('meta[name="keywords"]', 'name', 'keywords', meta.keywords);
+    upsertMeta('meta[name="geo.region"]', 'name', 'geo.region', geo.geoRegion);
+    upsertMeta('meta[name="geo.placename"]', 'name', 'geo.placename', geo.geoPlacename);
 
     upsertLink('canonical', meta.canonicalUrl);
     upsertAlternateHreflang('en-IN', meta.canonicalUrl);

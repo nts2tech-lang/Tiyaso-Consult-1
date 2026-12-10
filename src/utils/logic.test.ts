@@ -3859,16 +3859,18 @@ test('Google Search & AI Search optimization: clean sameAs, Tiyaso Private Limit
   const { INITIAL_FAQS } = await import('../data/faqs');
   const { INITIAL_PACKAGES, INITIAL_PACKAGE_CATEGORIES } = await import('../data/packages');
 
-  // 1. sameAs URL validator rejects bare social homepages and accepts real profile URLs
+  // 1. sameAs URL validator rejects bare social homepages & malformed hosts and accepts real profile URLs
   assert.equal(isVerifiedEntityProfileUrl('https://x.com'), false);
   assert.equal(isVerifiedEntityProfileUrl('https://facebook.com/'), false);
   assert.equal(isVerifiedEntityProfileUrl('https://linkedin.com'), false);
   assert.equal(isVerifiedEntityProfileUrl('https://instagram.com'), false);
   assert.equal(isVerifiedEntityProfileUrl('https://youtube.com'), false);
+  assert.equal(isVerifiedEntityProfileUrl('https://linkedin./sudama2ankit'), false);
   assert.equal(isVerifiedEntityProfileUrl('https://www.linkedin.com/company/tiyaso'), true);
   assert.equal(isVerifiedEntityProfileUrl('https://www.instagram.com/tiyasoadvisory'), true);
+  assert.equal(isVerifiedEntityProfileUrl('https://facebook.com/tiyaso24'), true);
 
-  // 2. Homepage structured data graph omits bare social roots, bridges "Tiyaso Private Limited", and includes FAQPage + SearchAction
+  // 2. Homepage structured data graph keeps verified profiles, omits bare/malformed roots, bridges "Tiyaso Private Limited", and includes FAQPage + SearchAction
   const graph = buildStructuredDataGraph('/', {
     siteConfig: DEFAULT_SITE_CONFIG,
     services: INITIAL_SERVICES,
@@ -3884,7 +3886,31 @@ test('Google Search & AI Search optimization: clean sameAs, Tiyaso Private Limit
   const homeFaq = graph.find((n) => n['@type'] === 'FAQPage');
 
   assert.ok(org, 'Organization node must exist');
-  assert.equal(org?.sameAs, undefined, 'Placeholder bare social root URLs must not pollute Organization.sameAs');
+  assert.deepEqual(org?.sameAs, [
+    'https://facebook.com/tiyaso24',
+    'https://instagram.com/tiyaso24',
+    'https://youtube.com/tiyaso24',
+  ]);
+  // Verify bare placeholder social roots and malformed hosts are excluded from sameAs
+  const placeholderGraph = buildStructuredDataGraph('/', {
+    siteConfig: {
+      ...DEFAULT_SITE_CONFIG,
+      facebookUrl: 'https://facebook.com',
+      instagramUrl: 'https://instagram.com/',
+      youtubeUrl: 'https://youtube.com',
+      twitterUrl: 'https://x.com',
+      linkedinUrl: 'https://linkedin./sudama2ankit',
+    },
+    services: INITIAL_SERVICES,
+    faqs: INITIAL_FAQS,
+    blogPosts: INITIAL_BLOG_POSTS,
+    packages: INITIAL_PACKAGES,
+    packageCategories: INITIAL_PACKAGE_CATEGORIES,
+    baseUrl: 'https://tiyaso.com',
+  })['@graph'] as Array<Record<string, unknown>>;
+  const placeholderOrg = placeholderGraph.find((n) => n['@id'] === 'https://tiyaso.com/#organization');
+  assert.equal(placeholderOrg?.sameAs, undefined, 'Placeholder bare roots and malformed URLs must not pollute Organization.sameAs');
+
   assert.equal(org?.legalName, 'Tiyaso Private Limited');
   assert.ok(
     Array.isArray(org?.alternateName) &&
@@ -3951,5 +3977,115 @@ test('Google Search & AI Search optimization: clean sameAs, Tiyaso Private Limit
   assert.ok(htaccessSrc.includes(INDEXNOW_DEFAULT_KEY));
   assert.ok(fs.existsSync(path.resolve(rootDir, 'public/indexnow-key.txt')));
 });
+
+test('Live Contact Us sync to Google & AI search metadata: Firestore siteConfig overrides, dynamic PostalAddress/geo tags, and zero old Noida placeholders', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { parseFirestoreSiteConfigDoc } = await import('./liveSiteConfig');
+  const { buildPostalAddress, extractGeoMetaFromAddress } = await import('./seo');
+  const { buildLlmsFullTxt, buildLlmsTxt, buildRssFeedXml, renderSeoHtmlDocument } = await import('./serverSeo');
+  const { DEFAULT_SITE_CONFIG } = await import('../data/catalog');
+
+  // 1. Firestore REST document parser dynamically maps live Contact Us updates
+  const customLiveConfig = parseFirestoreSiteConfigDoc(
+    {
+      fields: {
+        officeAddress: { stringValue: 'Level 9, Nariman Corporate Tower, Mumbai - 400001' },
+        regionalOffices: { stringValue: 'New Delhi · Pune · Bengaluru' },
+        contactPhone: { stringValue: '+91 90001 12233' },
+        whatsappNumber: { stringValue: '+91 90001 44556' },
+        contactEmail: { stringValue: 'desk@tiyaso.in' },
+        workingHours: { stringValue: 'Monday – Friday · 10:00 AM – 6:00 PM IST' },
+        facebookUrl: { stringValue: 'https://facebook.com/tiyaso24' },
+        linkedinUrl: { stringValue: 'https://linkedin./sudama2ankit' },
+      },
+    },
+    DEFAULT_SITE_CONFIG
+  );
+
+  assert.equal(customLiveConfig.officeAddress, 'Level 9, Nariman Corporate Tower, Mumbai - 400001');
+  assert.equal(customLiveConfig.regionalOffices, 'New Delhi · Pune · Bengaluru');
+  assert.equal(customLiveConfig.contactPhone, '+91 90001 12233');
+  assert.equal(customLiveConfig.whatsappNumber, '+91 90001 44556');
+  assert.equal(customLiveConfig.contactEmail, 'desk@tiyaso.in');
+
+  // 2. Dynamic PostalAddress & geo meta parser handles New Delhi and any updated Indian city
+  const delhiPostal = buildPostalAddress('Corporate Chambers - Uttam Nagar, New Delhi - 110059');
+  assert.equal(delhiPostal.addressLocality, 'New Delhi');
+  assert.equal(delhiPostal.addressRegion, 'Delhi');
+  assert.equal(delhiPostal.postalCode, '110059');
+  assert.deepEqual(extractGeoMetaFromAddress('Corporate Chambers - Uttam Nagar, New Delhi - 110059'), {
+    city: 'New Delhi',
+    region: 'Delhi',
+    geoRegion: 'IN-DL',
+    geoPlacename: 'New Delhi, India',
+    postalCode: '110059',
+  });
+
+  const mumbaiPostal = buildPostalAddress(customLiveConfig.officeAddress);
+  assert.equal(mumbaiPostal.addressLocality, 'Mumbai');
+  assert.equal(mumbaiPostal.addressRegion, 'Maharashtra');
+  assert.equal(mumbaiPostal.postalCode, '400001');
+  assert.deepEqual(extractGeoMetaFromAddress(customLiveConfig.officeAddress), {
+    city: 'Mumbai',
+    region: 'Maharashtra',
+    geoRegion: 'IN-MH',
+    geoPlacename: 'Mumbai, India',
+    postalCode: '400001',
+  });
+
+  // 3. SSR HTML, JSON-LD, llms.txt, llms-full.txt & RSS dynamically reflect live Contact Us updates
+  const rootDir = process.cwd();
+  const indexHtml = fs.readFileSync(path.resolve(rootDir, 'index.html'), 'utf-8');
+  const renderedContact = renderSeoHtmlDocument(indexHtml, '/contact', {
+    siteUrl: 'https://tiyaso.com',
+    siteConfig: customLiveConfig,
+  });
+  assert.ok(renderedContact.html.includes('Level 9, Nariman Corporate Tower, Mumbai - 400001'));
+  assert.ok(renderedContact.html.includes('+91 90001 12233'));
+  assert.ok(renderedContact.html.includes('+91 90001 44556'));
+  assert.ok(renderedContact.html.includes('desk@tiyaso.in'));
+  assert.ok(renderedContact.html.includes('<meta name="geo.region" content="IN-MH" />'));
+  assert.ok(renderedContact.html.includes('<meta name="geo.placename" content="Mumbai, India" />'));
+  assert.ok(!renderedContact.html.includes('Pinnacle Corporate Chambers'));
+  assert.ok(!renderedContact.html.includes('+91 98110 42780'));
+
+  const dynamicLlms = buildLlmsTxt('https://tiyaso.com', customLiveConfig);
+  assert.ok(dynamicLlms.includes('Level 9, Nariman Corporate Tower, Mumbai - 400001'));
+  assert.ok(dynamicLlms.includes('+91 90001 12233'));
+  assert.ok(dynamicLlms.includes('+91 90001 44556'));
+  assert.ok(dynamicLlms.includes('desk@tiyaso.in'));
+  assert.ok(!dynamicLlms.includes('Pinnacle Corporate Chambers'));
+  assert.ok(!dynamicLlms.includes('+91 98110 42780'));
+
+  const dynamicLlmsFull = buildLlmsFullTxt('https://tiyaso.com', customLiveConfig);
+  assert.ok(dynamicLlmsFull.includes('Level 9, Nariman Corporate Tower, Mumbai - 400001'));
+  assert.ok(!dynamicLlmsFull.includes('Pinnacle Corporate Chambers'));
+
+  const dynamicRss = buildRssFeedXml('https://tiyaso.com', customLiveConfig);
+  assert.ok(dynamicRss.includes('desk@tiyaso.in'));
+  assert.ok(!dynamicRss.includes('advisory@tiyaso.com'));
+
+  // 4. Static source & public SEO assets contain zero old Noida placeholder address/phone/email
+  const catalogSrc = fs.readFileSync(path.resolve(rootDir, 'src/data/catalog.ts'), 'utf-8');
+  const publicLlms = fs.readFileSync(path.resolve(rootDir, 'public/llms.txt'), 'utf-8');
+  const publicLlmsFull = fs.readFileSync(path.resolve(rootDir, 'public/llms-full.txt'), 'utf-8');
+  const publicRss = fs.readFileSync(path.resolve(rootDir, 'public/rss.xml'), 'utf-8');
+
+  for (const [label, content] of [
+    ['index.html', indexHtml],
+    ['src/data/catalog.ts', catalogSrc],
+    ['public/llms.txt', publicLlms],
+    ['public/llms-full.txt', publicLlmsFull],
+    ['public/rss.xml', publicRss],
+  ] as const) {
+    assert.ok(!content.includes('Pinnacle Corporate Chambers'), `${label} must not contain old Noida address`);
+    assert.ok(!content.includes('Sector 16B'), `${label} must not contain old Sector 16B Noida address`);
+    assert.ok(!content.includes('201301'), `${label} must not contain old 201301 postal code`);
+    assert.ok(!content.includes('+91 98110 42780'), `${label} must not contain old +91 98110 42780 phone`);
+    assert.ok(!content.includes('advisory@tiyaso.com'), `${label} must not contain old advisory@tiyaso.com email`);
+  }
+});
+
 
 

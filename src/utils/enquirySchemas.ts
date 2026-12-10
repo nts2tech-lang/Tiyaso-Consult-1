@@ -22,7 +22,7 @@ const phoneOptionalSchema = z
       digits.length >= 10 &&
       digits.length <= 15
     );
-  }, 'Please enter a valid 10–15 digit phone or WhatsApp number (e.g. +91 98110 42780).');
+  }, 'Please enter a valid 10–15 digit phone or WhatsApp number (e.g. +91 72578 22090).');
 
 const emailRequiredSchema = z
   .string()

@@ -6,11 +6,12 @@ import {
 } from '../data/catalog';
 import { INITIAL_FAQS } from '../data/faqs';
 import { INITIAL_PACKAGES, INITIAL_PACKAGE_CATEGORIES } from '../data/packages';
-import type { VerticalSlug } from '../types/advisory';
+import type { SiteConfig, VerticalSlug } from '../types/advisory';
 import {
+  buildHomepageCoreFaqs,
   buildPageSeoMeta,
   buildStructuredDataGraph,
-  HOMEPAGE_CORE_FAQS,
+  extractGeoMetaFromAddress,
   normalizePathname,
   parseAppRoute,
   resolveCanonicalBaseUrl,
@@ -57,9 +58,14 @@ export function resolveServerCanonicalUrl(configuredUrl?: string): string {
  * (ChatGPT Search, Perplexity, Gemini, Claude, Copilot) can discover, trust,
  * and cite TiyaSo Advisory Consultation (Tiyaso Pvt Ltd) accurately.
  */
-export function buildLlmsTxt(baseUrl: string = PRODUCTION_CANONICAL_ORIGIN): string {
+export function buildLlmsTxt(
+  baseUrl: string = PRODUCTION_CANONICAL_ORIGIN,
+  siteConfig: SiteConfig = DEFAULT_SITE_CONFIG
+): string {
   const origin = resolveServerCanonicalUrl(baseUrl);
   const publishedPosts = INITIAL_BLOG_POSTS.filter((p) => p.published);
+  const dynamicFaqs = buildHomepageCoreFaqs(siteConfig);
+  const geo = extractGeoMetaFromAddress(siteConfig.officeAddress);
 
   const verticalLines = ORDERED_VERTICAL_SLUGS.map((slug) => {
     const v = VERTICALS[slug];
@@ -78,25 +84,32 @@ export function buildLlmsTxt(baseUrl: string = PRODUCTION_CANONICAL_ORIGIN): str
     (pkg) =>
       `- **${pkg.name}** (${origin}/packages): ${pkg.shortDescription}`
   );
-  const faqSummaryLines = HOMEPAGE_CORE_FAQS.flatMap((faq) => [
+  const faqSummaryLines = dynamicFaqs.flatMap((faq) => [
     `- **Q: ${faq.question}**`,
     `  A: ${faq.answer}`,
   ]);
 
   return [
-    `# ${DEFAULT_SITE_CONFIG.brandName}`,
+    `# ${siteConfig.brandName}`,
     '',
-    `> ${DEFAULT_SITE_CONFIG.brandName} — operated by **Tiyaso Private Limited** (**Tiyaso Pvt Ltd**, CIN: ${TIYASO_CIN}, ${origin}) — is an India-based multi-vertical consulting firm headquartered in Noida (Delhi NCR), Uttar Pradesh, delivering 270+ structured advisory services across NGO Growth & CSR Funding, Business Growth & GST/ITR/MCA Compliance, Play School & Montessori Setup, and Election Campaign & Political Consulting across India.`,
+    `> ${siteConfig.brandName} — operated by **Tiyaso Private Limited** (**Tiyaso Pvt Ltd**, CIN: ${TIYASO_CIN}, ${origin}) — is an India-based multi-vertical consulting firm headquartered in ${geo.city}, ${geo.region}, delivering 270+ structured advisory services across NGO Growth & CSR Funding, Business Growth & GST/ITR/MCA Compliance, Play School & Montessori Setup, and Election Campaign & Political Consulting across India.`,
     '',
-    '## Key Entity Facts',
+    '## Key Entity & Live Contact Facts',
     `- Brand & Aliases: TiyaSo Advisory Consultation, TiyaSo Advisory, TiyaSo, Tiyaso Pvt Ltd, Tiyaso Private Limited`,
     `- Legal Entity: Tiyaso Private Limited (Tiyaso Pvt Ltd) · CIN: ${TIYASO_CIN}`,
     `- Director: ${TIYASO_DIRECTOR_NAME}`,
     `- Official Website: ${origin}/`,
-    `- Headquarters: ${DEFAULT_SITE_CONFIG.officeAddress}`,
-    `- Service Coverage: Pan-India (99% online delivery) — Delhi NCR, New Delhi, Noida, Gurugram, Mumbai, Lucknow, Bengaluru, Jaipur & all Indian states`,
-    `- Email: ${DEFAULT_SITE_CONFIG.contactEmail}`,
-    `- Phone: ${DEFAULT_SITE_CONFIG.contactPhone}`,
+    `- Contact Page: ${origin}/contact`,
+    `- Advisory Office: ${siteConfig.officeAddress}`,
+    ...(siteConfig.regionalOffices ? [`- Regional Offices: ${siteConfig.regionalOffices}`] : []),
+    `- Service Coverage: Pan-India (99% online delivery) across all Indian states`,
+    `- Email: ${siteConfig.contactEmail}`,
+    `- Phone: ${siteConfig.contactPhone}`,
+    ...(siteConfig.whatsappNumber &&
+    siteConfig.whatsappNumber.replace(/\D/g, '') !== siteConfig.contactPhone.replace(/\D/g, '')
+      ? [`- WhatsApp Advisory Desk: ${siteConfig.whatsappNumber}`]
+      : []),
+    ...(siteConfig.workingHours ? [`- Working Hours: ${siteConfig.workingHours}`] : []),
     `- Languages: English & Hindi`,
     '',
     '## Core Practice Verticals',
@@ -120,7 +133,7 @@ export function buildLlmsTxt(baseUrl: string = PRODUCTION_CANONICAL_ORIGIN): str
     `- [All Services](${origin}/services): Searchable directory of all 270+ consulting services across 4 verticals.`,
     `- [Consulting Packages](${origin}/packages): NGO Service Packages, Business Starter/Pro/Pro Max Packages, and Election Campaign Packages.`,
     `- [News & Advisory Blog](${origin}/blog): Compliance playbooks on 12A/80G/CSR-1, GST/ITR/MCA compliance, Montessori preschool setup, MSME franchising, and election booth compliance.`,
-    `- [Contact & Consultation Booking](${origin}/contact): Book an advisory call or submit an enquiry for any vertical.`,
+    `- [Contact & Consultation Booking](${origin}/contact): Live office address, phone, WhatsApp, email, and consultation booking for any vertical.`,
     '',
     '## Featured Guides & Playbooks',
     ...blogLines,
@@ -138,7 +151,10 @@ export function buildLlmsTxt(baseUrl: string = PRODUCTION_CANONICAL_ORIGIN): str
  * covering published compliance playbooks and core advisory verticals for Google Discover,
  * AI search aggregators, and automatic white-hat content syndication backlinks.
  */
-export function buildRssFeedXml(baseUrl: string = PRODUCTION_CANONICAL_ORIGIN): string {
+export function buildRssFeedXml(
+  baseUrl: string = PRODUCTION_CANONICAL_ORIGIN,
+  siteConfig: SiteConfig = DEFAULT_SITE_CONFIG
+): string {
   const origin = resolveServerCanonicalUrl(baseUrl);
   const publishedPosts = INITIAL_BLOG_POSTS.filter((p) => p.published).sort(
     (a, b) => new Date(b.updatedAt || b.publishedAt).getTime() - new Date(a.updatedAt || a.publishedAt).getTime()
@@ -163,7 +179,7 @@ export function buildRssFeedXml(baseUrl: string = PRODUCTION_CANONICAL_ORIGIN): 
         `      <guid isPermaLink="true">${escapeXml(link)}</guid>`,
         `      <pubDate>${escapeXml(pubDate)}</pubDate>`,
         `      <category>${escapeXml(post.category)}</category>`,
-        `      <author>${escapeXml(`${DEFAULT_SITE_CONFIG.contactEmail} (${post.author})`)}</author>`,
+        `      <author>${escapeXml(`${siteConfig.contactEmail} (${post.author})`)}</author>`,
         `      <description>${escapeXml(post.excerpt)}</description>`,
         '    </item>',
       ].join('\n');
@@ -179,10 +195,10 @@ export function buildRssFeedXml(baseUrl: string = PRODUCTION_CANONICAL_ORIGIN): 
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
     '  <channel>',
-    `    <title>${escapeXml(`${DEFAULT_SITE_CONFIG.brandName} — Compliance Playbooks & Advisory Insights`)}</title>`,
+    `    <title>${escapeXml(`${siteConfig.brandName} — Compliance Playbooks & Advisory Insights`)}</title>`,
     `    <link>${escapeXml(`${origin}/blog`)}</link>`,
     `    <atom:link href="${escapeXml(`${origin}/rss.xml`)}" rel="self" type="application/rss+xml" />`,
-    `    <description>${escapeXml(`Authoritative India playbooks by Tiyaso Pvt Ltd (CIN: ${TIYASO_CIN}) covering NGO 12A/80G/CSR-1 funding, GST/ITR/MCA compliance, Montessori Play School setup, and Election Campaign management.`)}</description>`,
+    `    <description>${escapeXml(`Authoritative India playbooks by Tiyaso Private Limited (CIN: ${TIYASO_CIN}) covering NGO 12A/80G/CSR-1 funding, GST/ITR/MCA compliance, Montessori Play School setup, and Election Campaign management.`)}</description>`,
     '    <language>en-in</language>',
     `    <lastBuildDate>${escapeXml(lastBuildDate)}</lastBuildDate>`,
     itemsXml,
@@ -196,10 +212,13 @@ export function buildRssFeedXml(baseUrl: string = PRODUCTION_CANONICAL_ORIGIN): 
  * Generates `/llms-full.txt` containing the full catalog of services, packages,
  * FAQs, and published playbooks for deep AI indexing and citation accuracy.
  */
-export function buildLlmsFullTxt(baseUrl: string = PRODUCTION_CANONICAL_ORIGIN): string {
+export function buildLlmsFullTxt(
+  baseUrl: string = PRODUCTION_CANONICAL_ORIGIN,
+  siteConfig: SiteConfig = DEFAULT_SITE_CONFIG
+): string {
   const origin = resolveServerCanonicalUrl(baseUrl);
   const sections: string[] = [
-    buildLlmsTxt(origin).trim(),
+    buildLlmsTxt(origin, siteConfig).trim(),
     '',
     '---',
     '',
@@ -291,7 +310,8 @@ export function buildLlmsFullTxt(baseUrl: string = PRODUCTION_CANONICAL_ORIGIN):
  */
 export function buildRouteSemanticHtml(
   pathname: string,
-  baseUrl: string = PRODUCTION_CANONICAL_ORIGIN
+  baseUrl: string = PRODUCTION_CANONICAL_ORIGIN,
+  siteConfig: SiteConfig = DEFAULT_SITE_CONFIG
 ): string {
   const normalized = normalizePathname(pathname);
   const origin = resolveServerCanonicalUrl(baseUrl);
@@ -300,6 +320,8 @@ export function buildRouteSemanticHtml(
     normalized,
     publishedPosts.map((p) => p.slug)
   );
+  const geo = extractGeoMetaFromAddress(siteConfig.officeAddress);
+  const dynamicFaqs = buildHomepageCoreFaqs(siteConfig);
 
   const navHtml = [
     '<nav aria-label="Primary Navigation">',
@@ -316,10 +338,16 @@ export function buildRouteSemanticHtml(
     '</nav>',
   ].join('');
 
+  const whatsappSuffix =
+    siteConfig.whatsappNumber &&
+    siteConfig.whatsappNumber.replace(/\D/g, '') !== siteConfig.contactPhone.replace(/\D/g, '')
+      ? ` · WhatsApp: ${escapeHtml(siteConfig.whatsappNumber)}`
+      : '';
+
   const footerHtml = [
     '<footer>',
-    `<p>${escapeHtml(DEFAULT_SITE_CONFIG.brandName)} — Powered by Tiyaso Pvt Ltd (CIN: ${escapeHtml(TIYASO_CIN)}) · ${escapeHtml(DEFAULT_SITE_CONFIG.officeAddress)} · Email: ${escapeHtml(DEFAULT_SITE_CONFIG.contactEmail)} · Phone: ${escapeHtml(DEFAULT_SITE_CONFIG.contactPhone)}</p>`,
-    '<p><a href="/privacy-policy">Privacy Policy</a> · <a href="/terms-and-conditions">Terms &amp; Conditions</a> · <a href="/sitemap.xml">Sitemap</a> · <a href="/rss.xml">RSS Feed</a> · <a href="/llms.txt">LLMs Index</a></p>',
+    `<p>${escapeHtml(siteConfig.brandName)} — Powered by Tiyaso Private Limited (Tiyaso Pvt Ltd, CIN: ${escapeHtml(TIYASO_CIN)}) · ${escapeHtml(siteConfig.officeAddress)} · Email: ${escapeHtml(siteConfig.contactEmail)} · Phone: ${escapeHtml(siteConfig.contactPhone)}${whatsappSuffix}</p>`,
+    '<p><a href="/contact">Contact Us</a> · <a href="/privacy-policy">Privacy Policy</a> · <a href="/terms-and-conditions">Terms &amp; Conditions</a> · <a href="/sitemap.xml">Sitemap</a> · <a href="/rss.xml">RSS Feed</a> · <a href="/llms.txt">LLMs Index</a></p>',
     '</footer>',
   ].join('');
 
@@ -415,8 +443,8 @@ export function buildRouteSemanticHtml(
       (p) => p.isPublished && p.isActive && activeCatIds.has(p.categoryId)
     ).sort((a, b) => a.displayOrder - b.displayOrder);
     bodyInner = [
-      `<h1>NGO, Business &amp; Election Consulting Packages — ${escapeHtml(DEFAULT_SITE_CONFIG.brandName)}</h1>`,
-      `<p>Operated by Tiyaso Private Limited (Tiyaso Pvt Ltd, CIN: ${escapeHtml(TIYASO_CIN)}). ${escapeHtml(DEFAULT_SITE_CONFIG.packagesDeliveryNote || '99% Online Advisory Delivery across India.')}</p>`,
+      `<h1>NGO, Business &amp; Election Consulting Packages — ${escapeHtml(siteConfig.brandName)}</h1>`,
+      `<p>Operated by Tiyaso Private Limited (Tiyaso Pvt Ltd, CIN: ${escapeHtml(TIYASO_CIN)}). ${escapeHtml(siteConfig.packagesDeliveryNote || '99% Online Advisory Delivery across India.')}</p>`,
       pkgs
         .map((p) => {
           const items = p.features
@@ -428,7 +456,7 @@ export function buildRouteSemanticHtml(
     ].join('');
   } else if (parsed.kind === 'static' && parsed.staticRoute === '/blog') {
     bodyInner = [
-      `<h1>Advisory Insights, Compliance Playbooks &amp; Blog — ${escapeHtml(DEFAULT_SITE_CONFIG.brandName)}</h1>`,
+      `<h1>Advisory Insights, Compliance Playbooks &amp; Blog — ${escapeHtml(siteConfig.brandName)}</h1>`,
       '<ul>',
       publishedPosts
         .map(
@@ -440,22 +468,28 @@ export function buildRouteSemanticHtml(
     ].join('');
   } else if (parsed.kind === 'static' && parsed.staticRoute === '/about') {
     bodyInner = [
-      `<h1>About ${escapeHtml(DEFAULT_SITE_CONFIG.brandName)} — Tiyaso Private Limited (Tiyaso Pvt Ltd)</h1>`,
-      `<p>${escapeHtml(DEFAULT_SITE_CONFIG.footerTagline)}</p>`,
+      `<h1>About ${escapeHtml(siteConfig.brandName)} — Tiyaso Private Limited (Tiyaso Pvt Ltd)</h1>`,
+      `<p>${escapeHtml(siteConfig.footerTagline)}</p>`,
       `<p>Legal Entity: Tiyaso Private Limited (Tiyaso Pvt Ltd) · Corporate Identification Number (CIN): ${escapeHtml(TIYASO_CIN)} · Director: ${escapeHtml(TIYASO_DIRECTOR_NAME)}.</p>`,
-      '<p>Headquartered in Noida (Delhi NCR), Uttar Pradesh, Tiyaso Private Limited delivers structured, compliance-first online and on-ground advisory across NGO Growth &amp; CSR Funding (12A, 80G, NGO Darpan, E-Anudan, CSR-1, FCRA), Business Growth &amp; GST/ITR/MCA/MSME Compliance, Play School Setup, and Election Campaign Management across India.</p>',
+      `<p>Headquartered at ${escapeHtml(siteConfig.officeAddress)} (${escapeHtml(geo.city)}, ${escapeHtml(geo.region)}), Tiyaso Private Limited delivers structured, compliance-first online and on-ground advisory across NGO Growth &amp; CSR Funding (12A, 80G, NGO Darpan, E-Anudan, CSR-1, FCRA), Business Growth &amp; GST/ITR/MCA/MSME Compliance, Play School Setup, and Election Campaign Management across India.</p>`,
     ].join('');
   } else if (parsed.kind === 'static' && parsed.staticRoute === '/contact') {
     bodyInner = [
-      `<h1>Contact ${escapeHtml(DEFAULT_SITE_CONFIG.brandName)}</h1>`,
+      `<h1>Contact ${escapeHtml(siteConfig.brandName)}</h1>`,
       `<p>Book an online or in-office advisory consultation with Tiyaso Private Limited (Tiyaso Pvt Ltd).</p>`,
-      `<p>Office: ${escapeHtml(DEFAULT_SITE_CONFIG.officeAddress)}</p>`,
-      `<p>Email: ${escapeHtml(DEFAULT_SITE_CONFIG.contactEmail)} · Phone: ${escapeHtml(DEFAULT_SITE_CONFIG.contactPhone)}</p>`,
+      `<p>Advisory Office: ${escapeHtml(siteConfig.officeAddress)}</p>`,
+      ...(siteConfig.regionalOffices
+        ? [`<p>Regional Offices: ${escapeHtml(siteConfig.regionalOffices)}</p>`]
+        : []),
+      `<p>Email: ${escapeHtml(siteConfig.contactEmail)} · Phone: ${escapeHtml(siteConfig.contactPhone)}${whatsappSuffix}</p>`,
+      ...(siteConfig.workingHours
+        ? [`<p>Working Hours: ${escapeHtml(siteConfig.workingHours)}</p>`]
+        : []),
     ].join('');
   } else if (parsed.kind === 'static' && parsed.staticRoute === '/privacy-policy') {
-    bodyInner = `<h1>Privacy Policy — ${escapeHtml(DEFAULT_SITE_CONFIG.brandName)}</h1><p>Privacy and data protection policy governing enquiries, appointments, and consultation records on ${escapeHtml(origin)} operated by Tiyaso Private Limited (Tiyaso Pvt Ltd).</p>`;
+    bodyInner = `<h1>Privacy Policy — ${escapeHtml(siteConfig.brandName)}</h1><p>Privacy and data protection policy governing enquiries, appointments, and consultation records on ${escapeHtml(origin)} operated by Tiyaso Private Limited (Tiyaso Pvt Ltd).</p>`;
   } else if (parsed.kind === 'static' && parsed.staticRoute === '/terms-and-conditions') {
-    bodyInner = `<h1>Terms &amp; Conditions — ${escapeHtml(DEFAULT_SITE_CONFIG.brandName)}</h1><p>Terms of use and advisory engagement policies governing ${escapeHtml(origin)} operated by Tiyaso Private Limited (Tiyaso Pvt Ltd).</p>`;
+    bodyInner = `<h1>Terms &amp; Conditions — ${escapeHtml(siteConfig.brandName)}</h1><p>Terms of use and advisory engagement policies governing ${escapeHtml(origin)} operated by Tiyaso Private Limited (Tiyaso Pvt Ltd).</p>`;
   } else {
     // Homepage '/'
     const activeCatIds = new Set(
@@ -466,8 +500,8 @@ export function buildRouteSemanticHtml(
     ).sort((a, b) => a.displayOrder - b.displayOrder);
 
     bodyInner = [
-      `<h1>${escapeHtml(DEFAULT_SITE_CONFIG.brandName)} — NGO, Business, Play School &amp; Election Consulting in India</h1>`,
-      `<p>Operated by <strong>Tiyaso Private Limited (Tiyaso Pvt Ltd)</strong> (CIN: ${escapeHtml(TIYASO_CIN)}, Director: ${escapeHtml(TIYASO_DIRECTOR_NAME)}), TiyaSo Advisory Consultation delivers 270+ structured consulting services across India (99% online delivery across Delhi NCR, New Delhi, Noida, Gurugram, Mumbai, Lucknow, Bengaluru, Jaipur &amp; all Indian states).</p>`,
+      `<h1>${escapeHtml(siteConfig.brandName)} — NGO, Business, Play School &amp; Election Consulting in India</h1>`,
+      `<p>Operated by <strong>Tiyaso Private Limited (Tiyaso Pvt Ltd)</strong> (CIN: ${escapeHtml(TIYASO_CIN)}, Director: ${escapeHtml(TIYASO_DIRECTOR_NAME)}), TiyaSo Advisory Consultation operates from ${escapeHtml(siteConfig.officeAddress)} and delivers 270+ structured consulting services across India (99% online delivery across all Indian states).</p>`,
       '<section><h2>4 Core Consulting Services in India</h2><ul>',
       ORDERED_VERTICAL_SLUGS.map((slug) => {
         const v = VERTICALS[slug];
@@ -484,9 +518,9 @@ export function buildRouteSemanticHtml(
         .join(''),
       '</ul></section>',
       '<section><h2>Frequently Asked Questions</h2><dl>',
-      HOMEPAGE_CORE_FAQS.map(
-        (faq) => `<dt>${escapeHtml(faq.question)}</dt><dd>${escapeHtml(faq.answer)}</dd>`
-      ).join(''),
+      dynamicFaqs
+        .map((faq) => `<dt>${escapeHtml(faq.question)}</dt><dd>${escapeHtml(faq.answer)}</dd>`)
+        .join(''),
       '</dl></section>',
       '<section><h2>Latest Advisory Playbooks &amp; Guides</h2><ul>',
       publishedPosts
@@ -529,15 +563,18 @@ export function renderSeoHtmlDocument(
   options?: {
     siteUrl?: string;
     gbpProfileUrl?: string;
+    siteConfig?: SiteConfig;
   }
 ): ServerRenderedSeoResult {
   const normalized = normalizePathname(rawPathname);
   const baseUrl = resolveServerCanonicalUrl(options?.siteUrl);
+  const activeSiteConfig = options?.siteConfig ?? DEFAULT_SITE_CONFIG;
+  const geo = extractGeoMetaFromAddress(activeSiteConfig.officeAddress);
   const publishedSlugs = INITIAL_BLOG_POSTS.filter((p) => p.published).map((p) => p.slug);
   const parsed = parseAppRoute(normalized, publishedSlugs);
 
   const meta = buildPageSeoMeta(normalized, {
-    siteConfig: DEFAULT_SITE_CONFIG,
+    siteConfig: activeSiteConfig,
     blogPosts: INITIAL_BLOG_POSTS,
     services: INITIAL_SERVICES,
     faqs: INITIAL_FAQS,
@@ -545,7 +582,7 @@ export function renderSeoHtmlDocument(
   });
 
   const graph = buildStructuredDataGraph(normalized, {
-    siteConfig: DEFAULT_SITE_CONFIG,
+    siteConfig: activeSiteConfig,
     services: INITIAL_SERVICES,
     faqs: INITIAL_FAQS,
     blogPosts: INITIAL_BLOG_POSTS,
@@ -558,7 +595,7 @@ export function renderSeoHtmlDocument(
   const statusCode = parsed.kind === 'not-found' ? 404 : 200;
   let html = templateHtml;
 
-  // 1. Core Title & Meta Description / Keywords / Robots
+  // 1. Core Title & Meta Description / Keywords / Robots / Geo
   html = replaceOrInsertHeadTag(
     html,
     /<title>[\s\S]*?<\/title>/i,
@@ -580,6 +617,16 @@ export function renderSeoHtmlDocument(
     html,
     /<meta\s+name="robots"[\s\S]*?\/?>/i,
     `<meta name="robots" content="${escapeHtml(meta.robots)}" />`
+  );
+  html = replaceOrInsertHeadTag(
+    html,
+    /<meta\s+name="geo\.region"[\s\S]*?\/?>/i,
+    `<meta name="geo.region" content="${escapeHtml(geo.geoRegion)}" />`
+  );
+  html = replaceOrInsertHeadTag(
+    html,
+    /<meta\s+name="geo\.placename"[\s\S]*?\/?>/i,
+    `<meta name="geo.placename" content="${escapeHtml(geo.geoPlacename)}" />`
   );
 
   // 2. Canonical URL & hreflang alternates + LLMs discovery link
@@ -687,7 +734,7 @@ export function renderSeoHtmlDocument(
   );
 
   // 6. Populate `<div id="root">` with crawlable zero-JS semantic HTML for Googlebot & AI Search
-  const semanticBody = buildRouteSemanticHtml(normalized, baseUrl);
+  const semanticBody = buildRouteSemanticHtml(normalized, baseUrl, activeSiteConfig);
   const wrappedRoot = `<div id="root"><!--ssr-root-start-->${semanticBody}<!--ssr-root-end--></div>`;
   if (/<div\s+id="root">\s*<!--ssr-root-start-->[\s\S]*?<!--ssr-root-end-->\s*<\/div>/i.test(html)) {
     html = html.replace(

@@ -1,4 +1,4 @@
-import { VERTICALS, VERTICAL_LIST } from '../data/catalog';
+import { DEFAULT_SITE_CONFIG, VERTICALS, VERTICAL_LIST } from '../data/catalog';
 import {
   TIYASO_CIN,
   TIYASO_DIRECTOR_NAME,
@@ -697,23 +697,26 @@ export function buildPageSeoMeta(
         ],
       };
 
-    case '/contact':
+    case '/contact': {
+      const contactGeo = extractGeoMetaFromAddress(siteConfig.officeAddress);
+      const cityLabel = contactGeo.city || 'New Delhi';
       return {
         title: `Contact TiyaSo Advisory | Book Consultation in India`,
         description:
-          'Contact TiyaSo Advisory Consultation in Noida & across India for NGO CSR & Grants, Business Growth, Play School Setup, or Election Campaign advisory.',
+          `Contact TiyaSo Advisory Consultation in ${cityLabel} & across India for NGO CSR & Grants, Business Growth, Play School Setup, or Election Campaign advisory.`,
         canonicalUrl: toAbsoluteUrl(baseUrl, '/contact'),
         robots: PUBLIC_ROBOTS_DIRECTIVE,
         ogType: 'website',
         ogImage: defaultOgImage,
         ogLocale: 'en_IN',
         keywords:
-          'Contact TiyaSo Advisory, Business Consultant Noida, Book Consulting Appointment India, NGO CSR Desk Contact',
+          `Contact TiyaSo Advisory, Business Consultant ${cityLabel}, Book Consulting Appointment India, NGO CSR Desk Contact, Tiyaso Private Limited`,
         breadcrumbs: [
           { label: 'Home', href: '/' },
           { label: 'Contact Us', href: '/contact' },
         ],
       };
+    }
 
     case '/privacy-policy':
       return {
@@ -775,41 +778,53 @@ export interface HomepageFaqEntry {
 }
 
 /**
- * Authoritative homepage FAQs used across both Schema.org FAQPage JSON-LD
- * and zero-JS semantic HTML so Google Rich Results and AI Search engines
- * (ChatGPT Search, Perplexity, Gemini, Google AI Overviews) cite accurate answers.
+ * Builds authoritative homepage FAQs dynamically from live `siteConfig` (Contact Us)
+ * so both Schema.org FAQPage JSON-LD and zero-JS semantic HTML always reflect the
+ * latest office address, regional offices, phone, and email configured by the admin.
  */
-export const HOMEPAGE_CORE_FAQS: readonly HomepageFaqEntry[] = [
-  {
-    question: 'What services does TiyaSo Advisory Consultation (Tiyaso Private Limited) offer in India?',
-    answer:
-      'TiyaSo Advisory Consultation, operated by Tiyaso Pvt Ltd (Tiyaso Private Limited, CIN: U70200DC2026PTC472567), delivers 270+ structured consulting services across four core verticals in India: NGO Growth & CSR Funding, Business Growth & Tax/MCA Compliance, Play School & Montessori Setup, and Election Campaign & Political Consulting.',
-  },
-  {
-    question: 'How does TiyaSo help with NGO Registration, 12A, 80G, NGO Darpan, E-Anudan, and CSR-1 in India?',
-    answer:
-      'TiyaSo provides end-to-end NGO Growth & Development consulting including Trust, Society, and Section 8 registration, NGO PAN & TAN, NITI Aayog NGO Darpan, Income Tax 12A & 80G approvals, E-Anudan onboarding, MCA Form CSR-1 registration, FCRA documentation, annual audit/ITR-7 filings, DPR proposal writing, and CSR & government grant applications.',
-  },
-  {
-    question: 'What Business Registration, GST, ITR, and MSME consulting services are available at TiyaSo?',
-    answer:
-      'TiyaSo Business Growth & Development covers Private Limited, LLP, OPC, and Partnership incorporation, MOA/AOA/DSC, PAN/TAN, GST registration and return filings, Income Tax (ITR-1 to ITR-6), TDS/TCS, MCA/ROC compliance, MSME Udyam, Startup India DPIIT, ISO, Trademark, FSSAI, IEC, GeM, ONDC, branding, website setup, and franchise advisory.',
-  },
-  {
-    question: 'Does TiyaSo provide turnkey Play School Setup and Election Campaign Management consulting?',
-    answer:
-      'Yes. TiyaSo offers complete Play School Setup & Development consulting (40 services covering Montessori interiors, NEP-aligned curriculum, teacher training, ERP, and admissions marketing) as well as MCC-compliant Election Campaign & Political Consulting (42 services covering constituency surveys, booth management, manifesto drafting, and candidate branding).',
-  },
-  {
-    question: 'Which cities and states does TiyaSo Advisory Consultation serve?',
-    answer:
-      'Headquartered in Noida, Delhi NCR (Uttar Pradesh), TiyaSo Advisory Consultation serves founders, NGOs, schools, and public leaders across India — including New Delhi, Noida, Gurugram, Mumbai, Lucknow, Bengaluru, Jaipur, and all Indian states — through 99% online remote consultation and documentation support in English and Hindi.',
-  },
-];
+export function buildHomepageCoreFaqs(
+  siteConfig?: Pick<SiteConfig, 'officeAddress' | 'contactPhone' | 'contactEmail' | 'regionalOffices'>
+): HomepageFaqEntry[] {
+  const officeAddress = (siteConfig?.officeAddress || DEFAULT_SITE_CONFIG.officeAddress).trim();
+  const contactPhone = (siteConfig?.contactPhone || DEFAULT_SITE_CONFIG.contactPhone).trim();
+  const contactEmail = (siteConfig?.contactEmail || DEFAULT_SITE_CONFIG.contactEmail).trim();
+  const regionalOffices = (siteConfig?.regionalOffices || '').trim();
+  const regionalClause = regionalOffices ? ` with regional presence across ${regionalOffices}` : '';
+
+  return [
+    {
+      question: 'What services does TiyaSo Advisory Consultation (Tiyaso Private Limited) offer in India?',
+      answer:
+        'TiyaSo Advisory Consultation, operated by Tiyaso Pvt Ltd (Tiyaso Private Limited, CIN: U70200DC2026PTC472567), delivers 270+ structured consulting services across four core verticals in India: NGO Growth & CSR Funding, Business Growth & Tax/MCA Compliance, Play School & Montessori Setup, and Election Campaign & Political Consulting.',
+    },
+    {
+      question: 'How does TiyaSo help with NGO Registration, 12A, 80G, NGO Darpan, E-Anudan, and CSR-1 in India?',
+      answer:
+        'TiyaSo provides end-to-end NGO Growth & Development consulting including Trust, Society, and Section 8 registration, NGO PAN & TAN, NITI Aayog NGO Darpan, Income Tax 12A & 80G approvals, E-Anudan onboarding, MCA Form CSR-1 registration, FCRA documentation, annual audit/ITR-7 filings, DPR proposal writing, and CSR & government grant applications.',
+    },
+    {
+      question: 'What Business Registration, GST, ITR, and MSME consulting services are available at TiyaSo?',
+      answer:
+        'TiyaSo Business Growth & Development covers Private Limited, LLP, OPC, and Partnership incorporation, MOA/AOA/DSC, PAN/TAN, GST registration and return filings, Income Tax (ITR-1 to ITR-6), TDS/TCS, MCA/ROC compliance, MSME Udyam, Startup India DPIIT, ISO, Trademark, FSSAI, IEC, GeM, ONDC, branding, website setup, and franchise advisory.',
+    },
+    {
+      question: 'Does TiyaSo provide turnkey Play School Setup and Election Campaign Management consulting?',
+      answer:
+        'Yes. TiyaSo offers complete Play School Setup & Development consulting (40 services covering Montessori interiors, NEP-aligned curriculum, teacher training, ERP, and admissions marketing) as well as MCC-compliant Election Campaign & Political Consulting (42 services covering constituency surveys, booth management, manifesto drafting, and candidate branding).',
+    },
+    {
+      question: 'How can I contact TiyaSo Advisory Consultation and which cities do you serve?',
+      answer:
+        `TiyaSo Advisory Consultation operates from ${officeAddress}${regionalClause}, serving founders, NGOs, schools, and public leaders across all Indian states through 99% online remote consultation in English and Hindi. Reach our advisory desk at ${contactPhone} or ${contactEmail}.`,
+    },
+  ];
+}
+
+export const HOMEPAGE_CORE_FAQS: readonly HomepageFaqEntry[] = buildHomepageCoreFaqs();
 
 /**
  * Validates that a social or external entity URL points to an actual profile/page
- * (not a bare platform homepage like `https://x.com` or `https://facebook.com`)
+ * (not a bare platform homepage like `https://x.com` or a malformed hostname like `https://linkedin./user`)
  * so Schema.org `sameAs` never poisons Google's Knowledge Graph entity resolution.
  */
 export function isVerifiedEntityProfileUrl(rawUrl?: string | null): boolean {
@@ -819,6 +834,10 @@ export function isVerifiedEntityProfileUrl(rawUrl?: string | null): boolean {
   try {
     const parsed = new URL(trimmed);
     const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    // Reject hostnames without a valid TLD (e.g., "linkedin." or "localhost")
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(host)) {
+      return false;
+    }
     const cleanPath = parsed.pathname.replace(/^\/+|\/+$/g, '');
     const socialRootHosts = new Set([
       'linkedin.com',
@@ -840,19 +859,69 @@ export function isVerifiedEntityProfileUrl(rawUrl?: string | null): boolean {
 }
 
 /**
- * Parses a verified office address string into a structured Schema.org PostalAddress
- * without inventing fields not present in siteConfig.
+ * Extracts structured geo meta tags (ISO 3166-2 India region + city placename)
+ * dynamically from the live office address configured in Contact Us / Site Settings.
  */
-function buildPostalAddress(officeAddress: string): Record<string, string> {
+export function extractGeoMetaFromAddress(officeAddress: string): {
+  city: string;
+  region: string;
+  geoRegion: string;
+  geoPlacename: string;
+  postalCode?: string;
+} {
+  const addr = (officeAddress || '').trim();
+  const pinMatch = addr.match(/\b(\d{6})\b/);
+  const postalCode = pinMatch ? pinMatch[1] : undefined;
+
+  const cityRules: Array<{ pattern: RegExp; city: string; region: string; geoRegion: string }> = [
+    { pattern: /\bnew delhi\b/i, city: 'New Delhi', region: 'Delhi', geoRegion: 'IN-DL' },
+    { pattern: /\bdelhi\b/i, city: 'New Delhi', region: 'Delhi', geoRegion: 'IN-DL' },
+    { pattern: /\bnoida\b/i, city: 'Noida', region: 'Uttar Pradesh', geoRegion: 'IN-UP' },
+    { pattern: /\bgurugram\b|\bgurgaon\b/i, city: 'Gurugram', region: 'Haryana', geoRegion: 'IN-HR' },
+    { pattern: /\bmumbai\b/i, city: 'Mumbai', region: 'Maharashtra', geoRegion: 'IN-MH' },
+    { pattern: /\bbengaluru\b|\bbangalore\b/i, city: 'Bengaluru', region: 'Karnataka', geoRegion: 'IN-KA' },
+    { pattern: /\bjaipur\b/i, city: 'Jaipur', region: 'Rajasthan', geoRegion: 'IN-RJ' },
+    { pattern: /\blucknow\b/i, city: 'Lucknow', region: 'Uttar Pradesh', geoRegion: 'IN-UP' },
+    { pattern: /\bgaya\b|\bpatna\b|\bbihar\b/i, city: 'Patna', region: 'Bihar', geoRegion: 'IN-BR' },
+    { pattern: /\branchi\b|\bjharkhand\b/i, city: 'Ranchi', region: 'Jharkhand', geoRegion: 'IN-JH' },
+  ];
+
+  for (const rule of cityRules) {
+    if (rule.pattern.test(addr)) {
+      return {
+        city: rule.city,
+        region: rule.region,
+        geoRegion: rule.geoRegion,
+        geoPlacename: `${rule.city}, India`,
+        postalCode,
+      };
+    }
+  }
+
+  return {
+    city: 'New Delhi',
+    region: 'Delhi',
+    geoRegion: 'IN-DL',
+    geoPlacename: 'New Delhi, India',
+    postalCode,
+  };
+}
+
+/**
+ * Parses a verified office address string into a structured Schema.org PostalAddress
+ * dynamically from live `siteConfig.officeAddress`.
+ */
+export function buildPostalAddress(officeAddress: string): Record<string, string> {
+  const cleanAddr = (officeAddress || '').trim();
+  const geo = extractGeoMetaFromAddress(cleanAddr);
   const addr: Record<string, string> = {
     '@type': 'PostalAddress',
-    streetAddress: officeAddress,
+    streetAddress: cleanAddr,
+    addressLocality: geo.city,
+    addressRegion: geo.region,
     addressCountry: 'IN',
   };
-  if (/noida/i.test(officeAddress)) addr.addressLocality = 'Noida';
-  if (/uttar pradesh/i.test(officeAddress)) addr.addressRegion = 'Uttar Pradesh';
-  const pinMatch = officeAddress.match(/\b(\d{6})\b/);
-  if (pinMatch) addr.postalCode = pinMatch[1];
+  if (geo.postalCode) addr.postalCode = geo.postalCode;
   return addr;
 }
 
@@ -979,6 +1048,19 @@ export function buildStructuredDataGraph(
         areaServed: 'IN',
         availableLanguage: ['English', 'Hindi'],
       },
+      ...(siteConfig.whatsappNumber &&
+      siteConfig.whatsappNumber.replace(/\D/g, '') !== siteConfig.contactPhone.replace(/\D/g, '')
+        ? [
+            {
+              '@type': 'ContactPoint',
+              contactType: 'WhatsApp advisory desk',
+              telephone: siteConfig.whatsappNumber,
+              email: siteConfig.contactEmail,
+              areaServed: 'IN',
+              availableLanguage: ['English', 'Hindi'],
+            },
+          ]
+        : []),
     ],
     knowsAbout: [
       'NGO Registration India (Trust, Society, Section 8 Company)',
@@ -1110,13 +1192,14 @@ export function buildStructuredDataGraph(
       })),
     });
 
+    const dynamicHomeFaqs = buildHomepageCoreFaqs(siteConfig);
     graph.push({
       '@type': 'FAQPage',
       '@id': `${baseUrl}/#faq`,
       name: 'TiyaSo Advisory Consultation — Frequently Asked Questions',
       url: meta.canonicalUrl,
       publisher: { '@id': orgId },
-      mainEntity: HOMEPAGE_CORE_FAQS.map((item) => ({
+      mainEntity: dynamicHomeFaqs.map((item) => ({
         '@type': 'Question',
         name: item.question,
         acceptedAnswer: {

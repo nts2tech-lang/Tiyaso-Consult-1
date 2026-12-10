@@ -95,7 +95,7 @@ export const HIGH_AUTHORITY_BACKLINK_DIRECTORY: BacklinkOpportunity[] = [
     submitUrl: 'https://www.crunchbase.com/',
     recommendedAnchor: 'Tiyaso Pvt Ltd',
     targetPath: '/about',
-    actionNote: 'High-trust Knowledge Graph entity source (DR 91). Include CIN U70200DC2026PTC472567, Director Sudama (Ankit), and Noida HQ.',
+    actionNote: 'High-trust Knowledge Graph entity source (DR 91). Include CIN U70200DC2026PTC472567, Director Sudama (Ankit), and New Delhi HQ.',
   },
   {
     id: 'clutch',
@@ -139,7 +139,7 @@ export const HIGH_AUTHORITY_BACKLINK_DIRECTORY: BacklinkOpportunity[] = [
     submitUrl: 'https://www.justdial.com/Free-Listing',
     recommendedAnchor: 'TiyaSo Advisory Consultation India',
     targetPath: '/contact',
-    actionNote: 'Strengthens India local SEO signals and consistent NAP citations for Delhi NCR / Noida & pan-India queries.',
+    actionNote: 'Strengthens India local SEO signals and consistent NAP citations for New Delhi NCR & pan-India queries.',
   },
   {
     id: 'csrbox-ngo',
