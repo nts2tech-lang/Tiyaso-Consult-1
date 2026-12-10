@@ -284,14 +284,14 @@ export function validatePackageInput(draft: {
 
   if (draft.features.length < 1) {
     errors.features = 'Add at least 1 included service/feature.';
-  } else if (draft.features.length > 30) {
-    errors.features = 'A package can have at most 30 features.';
+  } else if (draft.features.length > 100) {
+    errors.features = 'A package can have at most 100 features.';
   } else if (draft.features.some((f) => f.text.trim().length < 2 || f.text.trim().length > 220)) {
     errors.features = 'Every feature title must be between 2 and 220 characters.';
   }
 
-  if (draft.additionalBenefits.length > 12) {
-    errors.additionalBenefits = 'At most 12 additional benefits are allowed.';
+  if (draft.additionalBenefits.length > 30) {
+    errors.additionalBenefits = 'At most 30 additional benefits are allowed.';
   }
 
   if (draft.ctaText.trim().length < 2 || draft.ctaText.trim().length > 60) {
@@ -511,6 +511,65 @@ export function isLegacySampleCategoryCatalog(
   }
   return remoteCategories.every((cat) => cat.updatedAt === LEGACY_SAMPLE_SEED_TS);
 }
+
+/**
+ * Ensures newly published default Play School packages & active Play School category
+ * appear immediately when an existing Firestore/cached catalog was previously seeded
+ * with Play School disabled and 0 Play School packages.
+ * Once Play School packages exist in remote data, Firestore remains the single source of truth.
+ */
+export function mergeMissingPlaySchoolCatalog(
+  remoteCategories: readonly PackageCategory[],
+  remotePackages: readonly AdvisoryPackage[],
+  defaultCategories: readonly PackageCategory[],
+  defaultPackages: readonly AdvisoryPackage[]
+): {
+  categories: PackageCategory[];
+  packages: AdvisoryPackage[];
+  needsPlaySchoolSeed: boolean;
+} {
+  const hasAnyPlaySchoolPkg = remotePackages.some(
+    (pkg) => pkg.categoryId === 'play-school'
+  );
+  const defaultPlaySchoolCat = defaultCategories.find(
+    (c) => c.id === 'play-school'
+  );
+  const defaultPlaySchoolPkgs = defaultPackages.filter(
+    (p) => p.categoryId === 'play-school'
+  );
+
+  if (hasAnyPlaySchoolPkg || !defaultPlaySchoolCat || defaultPlaySchoolPkgs.length === 0) {
+    return {
+      categories: [...remoteCategories].sort((a, b) => a.displayOrder - b.displayOrder),
+      packages: [...remotePackages].sort((a, b) => a.displayOrder - b.displayOrder),
+      needsPlaySchoolSeed: false,
+    };
+  }
+
+  const existingPlaySchoolCat = remoteCategories.find((c) => c.id === 'play-school');
+  const nextPlaySchoolCat: PackageCategory =
+    !existingPlaySchoolCat ||
+    (!existingPlaySchoolCat.isActive &&
+      existingPlaySchoolCat.subtitle === 'Custom Preschool Launch & Consulting on Request')
+      ? defaultPlaySchoolCat
+      : { ...existingPlaySchoolCat, isActive: true };
+
+  const mergedCategories = [
+    ...remoteCategories.filter((c) => c.id !== 'play-school'),
+    nextPlaySchoolCat,
+  ].sort((a, b) => a.displayOrder - b.displayOrder);
+
+  const mergedPackages = [...remotePackages, ...defaultPlaySchoolPkgs].sort(
+    (a, b) => a.displayOrder - b.displayOrder
+  );
+
+  return {
+    categories: mergedCategories,
+    packages: mergedPackages,
+    needsPlaySchoolSeed: true,
+  };
+}
+
 
 
 

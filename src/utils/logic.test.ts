@@ -611,7 +611,7 @@ test('Lazy chunk loader retries transient failures and deduplicates idempotent p
   assert.equal(b.default, Dummy);
 });
 
-test('Packages catalog ships NGO (4), Business (3), and Election Contact-for-Details (1) packages with full pure helpers & SEO schema', async () => {
+test('Packages catalog ships NGO (4), Business (3), Election Contact-for-Details (1), and Play School (3) packages with full pure helpers & SEO schema', async () => {
   const {
     INITIAL_PACKAGES,
     INITIAL_PACKAGE_CATEGORIES,
@@ -626,6 +626,7 @@ test('Packages catalog ships NGO (4), Business (3), and Election Contact-for-Det
     getPublicPackagesByCategory,
     isLegacySampleCategoryCatalog,
     isLegacySamplePackageCatalog,
+    mergeMissingPlaySchoolCatalog,
     reorderList,
     validateCategoryInput,
     validatePackageEnquiryInput,
@@ -636,18 +637,18 @@ test('Packages catalog ships NGO (4), Business (3), and Election Contact-for-Det
     await import('../data/catalog');
   const { INITIAL_FAQS } = await import('../data/faqs');
 
-  // 3 active categories (NGO Service, Business, Election), 8 packages total, 0 Play School packages
+  // 4 active categories (NGO Service, Business, Election, Play School Setup), 11 packages total
   const activeCats = getPublicCategories(INITIAL_PACKAGE_CATEGORIES);
-  assert.equal(activeCats.length, 3);
+  assert.equal(activeCats.length, 4);
   assert.deepEqual(
     activeCats.map((c) => c.id),
-    ['ngo-growth', 'business-growth', 'election-campaign']
+    ['ngo-growth', 'business-growth', 'election-campaign', 'play-school']
   );
-  assert.equal(INITIAL_PACKAGES.length, 8);
+  assert.equal(INITIAL_PACKAGES.length, 11);
   assert.equal(getPublicPackagesByCategory(INITIAL_PACKAGES, 'ngo-growth').length, 4);
   assert.equal(getPublicPackagesByCategory(INITIAL_PACKAGES, 'business-growth').length, 3);
   assert.equal(getPublicPackagesByCategory(INITIAL_PACKAGES, 'election-campaign').length, 1);
-  assert.equal(getPublicPackagesByCategory(INITIAL_PACKAGES, 'play-school').length, 0);
+  assert.equal(getPublicPackagesByCategory(INITIAL_PACKAGES, 'play-school').length, 3);
 
   // Verify exact requested package names & deliverable counts
   const expectedCounts: Record<string, number> = {
@@ -659,6 +660,9 @@ test('Packages catalog ships NGO (4), Business (3), and Election Contact-for-Det
     'Business Starter Pro Package': 19,
     'Business Starter Pro Max Package': 20,
     'Election Campaign Packages': 1,
+    'Starter Package – Essential Play School Setup': 36,
+    'Professional Package – Complete Play School Setup': 57,
+    'Premium Package – Complete School Launch & Development': 70,
   };
   for (const pkg of INITIAL_PACKAGES) {
     assert.equal(
@@ -666,6 +670,7 @@ test('Packages catalog ships NGO (4), Business (3), and Election Contact-for-Det
       expectedCounts[pkg.name],
       `Unexpected feature count for ${pkg.name}`
     );
+    assert.deepEqual(validatePackageInput(pkg), {}, `Package ${pkg.name} must pass validation`);
     assert.equal(pkg.pricingType, 'contact');
     assert.equal(pkg.price, null);
     assert.equal(pkg.isDraftSample, false);
@@ -673,6 +678,45 @@ test('Packages catalog ships NGO (4), Business (3), and Election Contact-for-Det
   const electionPkg = getPublicPackagesByCategory(INITIAL_PACKAGES, 'election-campaign')[0];
   assert.equal(electionPkg.ctaText, 'Contact for Details');
   assert.equal(electionPkg.ctaType, 'contact');
+
+  // Verify Play School 3 tiers (Starter, Professional Most Popular, Premium All-in-One) + SEO metadata & migration helper
+  const playSchoolPkgs = getPublicPackagesByCategory(INITIAL_PACKAGES, 'play-school');
+  assert.equal(playSchoolPkgs[0].seoTitle, 'Play School Setup Starter Package | TiyaSo');
+  assert.equal(playSchoolPkgs[0].additionalBenefits.length, 5);
+  assert.equal(playSchoolPkgs[1].badgeText, 'Most Popular');
+  assert.equal(playSchoolPkgs[1].seoTitle, 'Professional Play School Setup Package | TiyaSo');
+  assert.equal(playSchoolPkgs[1].additionalBenefits.length, 11);
+  assert.equal(playSchoolPkgs[2].badgeText, 'All-in-One Solution');
+  assert.equal(playSchoolPkgs[2].seoTitle, 'Premium Play School Setup Solutions | TiyaSo');
+  assert.equal(playSchoolPkgs[2].additionalBenefits.length, 21);
+  assert.ok(playSchoolPkgs[2].termsAndConditions.includes('No Guaranteed Admissions'));
+  assert.ok(playSchoolPkgs[2].termsAndConditions.length <= 3000);
+
+  const remoteWithoutPlaySchool = INITIAL_PACKAGES.filter((p) => p.categoryId !== 'play-school');
+  const remoteCatsDisabledPlaySchool = INITIAL_PACKAGE_CATEGORIES.map((c) =>
+    c.id === 'play-school'
+      ? { ...c, isActive: false, subtitle: 'Custom Preschool Launch & Consulting on Request' }
+      : c
+  );
+  const mergedMigration = mergeMissingPlaySchoolCatalog(
+    remoteCatsDisabledPlaySchool,
+    remoteWithoutPlaySchool,
+    INITIAL_PACKAGE_CATEGORIES,
+    INITIAL_PACKAGES
+  );
+  assert.equal(mergedMigration.needsPlaySchoolSeed, true);
+  assert.equal(mergedMigration.packages.length, 11);
+  assert.equal(
+    mergedMigration.categories.find((c) => c.id === 'play-school')?.isActive,
+    true
+  );
+  const alreadyMigrated = mergeMissingPlaySchoolCatalog(
+    INITIAL_PACKAGE_CATEGORIES,
+    INITIAL_PACKAGES,
+    INITIAL_PACKAGE_CATEGORIES,
+    INITIAL_PACKAGES
+  );
+  assert.equal(alreadyMigrated.needsPlaySchoolSeed, false);
 
   // Legacy untouched template seed detection
   assert.equal(isLegacySamplePackageCatalog(INITIAL_PACKAGES), false);
@@ -878,10 +922,10 @@ test('Packages catalog ships NGO (4), Business (3), and Election Contact-for-Det
     ).length,
     0
   );
-  assert.equal(getMissingDefaultPackages([], INITIAL_PACKAGES).length, 8);
+  assert.equal(getMissingDefaultPackages([], INITIAL_PACKAGES).length, 11);
   assert.equal(
     getMissingDefaultPackages([INITIAL_PACKAGES[0].id], INITIAL_PACKAGES).length,
-    7
+    10
   );
   for (const pkg of INITIAL_PACKAGES) {
     assert.ok(pkg.id && pkg.slug && pkg.categoryId && pkg.name);

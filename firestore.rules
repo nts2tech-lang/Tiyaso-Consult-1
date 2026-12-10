@@ -326,8 +326,8 @@ service cloud.firestore {
         data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10 &&
         data.discountLabel is string && data.discountLabel.size() <= 40 &&
         data.duration is string && data.duration.size() <= 80 &&
-        data.features is list && data.features.size() >= 1 && data.features.size() <= 30 && data.features[0] is map &&
-        data.additionalBenefits is list && data.additionalBenefits.size() <= 12 && (data.additionalBenefits.size() == 0 || data.additionalBenefits[0] is string) &&
+        data.features is list && data.features.size() >= 1 && data.features.size() <= 100 && data.features[0] is map &&
+        data.additionalBenefits is list && data.additionalBenefits.size() <= 30 && (data.additionalBenefits.size() == 0 || data.additionalBenefits[0] is string) &&
         data.icon is string && data.icon.size() >= 2 && data.icon.size() <= 40 &&
         data.image is string && data.image.size() <= 500 &&
         data.cardTheme in ['classic', 'navy', 'gold'] &&
@@ -339,7 +339,7 @@ service cloud.firestore {
         data.ctaText is string && data.ctaText.size() >= 2 && data.ctaText.size() <= 60 &&
         data.ctaType in ['enquiry', 'contact', 'whatsapp', 'custom_link'] &&
         data.ctaCustomUrl is string && data.ctaCustomUrl.size() <= 300 &&
-        data.termsAndConditions is string && data.termsAndConditions.size() <= 1000 &&
+        data.termsAndConditions is string && data.termsAndConditions.size() <= 3000 &&
         data.isPublished is bool &&
         data.isActive is bool &&
         data.displayOrder is number && data.displayOrder >= 1 && data.displayOrder <= 500 &&

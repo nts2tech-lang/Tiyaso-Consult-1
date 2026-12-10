@@ -110,6 +110,7 @@ import {
   duplicatePackageDraft,
   isLegacySampleCategoryCatalog,
   isLegacySamplePackageCatalog,
+  mergeMissingPlaySchoolCatalog,
 } from '../utils/packages';
 import { normalizePathname, parseAppRoute } from '../utils/seo';
 import {
@@ -157,8 +158,8 @@ const STORAGE_KEYS = {
   backups: 'tiyaso_backups_v1',
   mfaSecret: 'tiyaso_mfa_secret_v1',
   mfaEnabled: 'tiyaso_mfa_enabled_v1',
-  packageCategories: 'tiyaso_package_categories_v2',
-  packages: 'tiyaso_packages_v2',
+  packageCategories: 'tiyaso_package_categories_v3',
+  packages: 'tiyaso_packages_v3',
   packageEnquiries: 'tiyaso_package_enquiries_v1',
   testimonials: 'tiyaso_testimonials_v1',
 };
@@ -577,8 +578,18 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
       categories: PackageCategory[];
       packages: AdvisoryPackage[];
     }>(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
-    if (cached?.categories && !isLegacySampleCategoryCatalog(cached.categories)) {
-      return cached.categories;
+    if (
+      cached?.categories &&
+      cached?.packages &&
+      !isLegacySampleCategoryCatalog(cached.categories) &&
+      !isLegacySamplePackageCatalog(cached.packages)
+    ) {
+      return mergeMissingPlaySchoolCatalog(
+        cached.categories,
+        cached.packages,
+        INITIAL_PACKAGE_CATEGORIES,
+        INITIAL_PACKAGES
+      ).categories;
     }
     const local = loadLocal(
       STORAGE_KEYS.packageCategories,
@@ -593,8 +604,18 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
       categories: PackageCategory[];
       packages: AdvisoryPackage[];
     }>(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
-    if (cached?.packages && !isLegacySamplePackageCatalog(cached.packages)) {
-      return cached.packages;
+    if (
+      cached?.categories &&
+      cached?.packages &&
+      !isLegacySampleCategoryCatalog(cached.categories) &&
+      !isLegacySamplePackageCatalog(cached.packages)
+    ) {
+      return mergeMissingPlaySchoolCatalog(
+        cached.categories,
+        cached.packages,
+        INITIAL_PACKAGE_CATEGORIES,
+        INITIAL_PACKAGES
+      ).packages;
     }
     const local = loadLocal(STORAGE_KEYS.packages, INITIAL_PACKAGES);
     return isLegacySamplePackageCatalog(local) ? INITIAL_PACKAGES : local;
@@ -1037,8 +1058,14 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
             !isLegacySamplePackageCatalog(cached.packages) &&
             !isLegacySampleCategoryCatalog(cached.categories)
           ) {
-            setPackageCategories(cached.categories);
-            setPackages(cached.packages);
+            const hydrated = mergeMissingPlaySchoolCatalog(
+              cached.categories,
+              cached.packages,
+              INITIAL_PACKAGE_CATEGORIES,
+              INITIAL_PACKAGES
+            );
+            setPackageCategories(hydrated.categories);
+            setPackages(hydrated.packages);
             setPackagesError(null);
             setPackagesLoading(false);
           }
@@ -1060,26 +1087,34 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
             ),
           ]);
           if (!isMountedRef.current) return;
-          let resolvedCategories = INITIAL_PACKAGE_CATEGORIES;
+          let baseCategories = INITIAL_PACKAGE_CATEGORIES;
           if (!catSnap.empty) {
             const remoteCats = catSnap.docs
               .map((d) => d.data() as PackageCategory)
               .sort((a, b) => a.displayOrder - b.displayOrder);
-            resolvedCategories = isLegacySampleCategoryCatalog(remoteCats)
+            baseCategories = isLegacySampleCategoryCatalog(remoteCats)
               ? INITIAL_PACKAGE_CATEGORIES
               : remoteCats;
-            setPackageCategories(resolvedCategories);
           }
-          let resolvedPackages = INITIAL_PACKAGES;
+          let basePackages = INITIAL_PACKAGES;
           if (!pkgSnap.empty) {
             const remotePkgs = pkgSnap.docs
               .map((d) => d.data() as AdvisoryPackage)
               .sort((a, b) => a.displayOrder - b.displayOrder);
-            resolvedPackages = isLegacySamplePackageCatalog(remotePkgs)
+            basePackages = isLegacySamplePackageCatalog(remotePkgs)
               ? INITIAL_PACKAGES
               : remotePkgs;
-            setPackages(resolvedPackages);
           }
+          const mergedPublic = mergeMissingPlaySchoolCatalog(
+            baseCategories,
+            basePackages,
+            INITIAL_PACKAGE_CATEGORIES,
+            INITIAL_PACKAGES
+          );
+          const resolvedCategories = mergedPublic.categories;
+          const resolvedPackages = mergedPublic.packages;
+          setPackageCategories(resolvedCategories);
+          setPackages(resolvedPackages);
           setPackagesError(null);
           writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.packagesBundle, {
             categories: resolvedCategories,
@@ -1440,69 +1475,99 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         ),
         (async () => {
           try {
-            const catSnap = await getDocs(collection(db, 'packageCategories'));
+            const [catSnap, pkgSnap] = await Promise.all([
+              getDocs(collection(db, 'packageCategories')),
+              getDocs(collection(db, 'packages')),
+            ]);
             if (!active) return;
+
             const remoteCats = catSnap.docs.map((d) => d.data() as PackageCategory);
-            if (catSnap.empty || isLegacySampleCategoryCatalog(remoteCats)) {
+            const remotePkgs = pkgSnap.docs.map((d) => d.data() as AdvisoryPackage);
+
+            const shouldResetCategories =
+              catSnap.empty || isLegacySampleCategoryCatalog(remoteCats);
+            const shouldResetPackages =
+              pkgSnap.empty || isLegacySamplePackageCatalog(remotePkgs);
+
+            if (shouldResetCategories || shouldResetPackages) {
               try {
-                await Promise.all(
-                  INITIAL_PACKAGE_CATEGORIES.map((c) =>
-                    setDoc(doc(db, 'packageCategories', c.id), c)
-                  )
-                );
-                if (active) {
-                  setPackageCategories(
-                    [...INITIAL_PACKAGE_CATEGORIES].sort(
-                      (a, b) => a.displayOrder - b.displayOrder
+                const ops: Promise<unknown>[] = [];
+                if (shouldResetCategories) {
+                  ops.push(
+                    ...INITIAL_PACKAGE_CATEGORIES.map((c) =>
+                      setDoc(doc(db, 'packageCategories', c.id), c)
                     )
                   );
+                }
+                if (shouldResetPackages) {
+                  const newIds = new Set(INITIAL_PACKAGES.map((p) => p.id));
+                  const staleDeletes = pkgSnap.docs
+                    .filter((d) => !newIds.has(d.id))
+                    .map((d) => deleteDoc(doc(db, 'packages', d.id)));
+                  ops.push(
+                    ...staleDeletes,
+                    ...INITIAL_PACKAGES.map((p) => setDoc(doc(db, 'packages', p.id), p))
+                  );
+                }
+                await Promise.all(ops);
+                if (active) {
+                  const nextCats = (
+                    shouldResetCategories ? INITIAL_PACKAGE_CATEGORIES : remoteCats
+                  )
+                    .slice()
+                    .sort((a, b) => a.displayOrder - b.displayOrder);
+                  const nextPkgs = (
+                    shouldResetPackages ? INITIAL_PACKAGES : remotePkgs
+                  )
+                    .slice()
+                    .sort((a, b) => a.displayOrder - b.displayOrder);
+                  setPackageCategories(nextCats);
+                  setPackages(nextPkgs);
                   invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
                 }
               } catch (writeErr) {
                 handleFirestoreError(
                   writeErr,
                   OperationType.WRITE,
-                  'packageCategories',
+                  'packages',
                   false
                 );
               }
             } else {
-              setPackageCategories(
-                remoteCats.sort((a, b) => a.displayOrder - b.displayOrder)
+              const merged = mergeMissingPlaySchoolCatalog(
+                remoteCats,
+                remotePkgs,
+                INITIAL_PACKAGE_CATEGORIES,
+                INITIAL_PACKAGES
               );
-            }
-          } catch (err) {
-            handleFirestoreError(err, OperationType.LIST, 'packageCategories', false);
-          }
-        })(),
-        (async () => {
-          try {
-            const pkgSnap = await getDocs(collection(db, 'packages'));
-            if (!active) return;
-            const remotePkgs = pkgSnap.docs.map((d) => d.data() as AdvisoryPackage);
-            if (pkgSnap.empty || isLegacySamplePackageCatalog(remotePkgs)) {
-              try {
-                const newIds = new Set(INITIAL_PACKAGES.map((p) => p.id));
-                const staleDeletes = pkgSnap.docs
-                  .filter((d) => !newIds.has(d.id))
-                  .map((d) => deleteDoc(doc(db, 'packages', d.id)));
-                await Promise.all([
-                  ...staleDeletes,
-                  ...INITIAL_PACKAGES.map((p) => setDoc(doc(db, 'packages', p.id), p)),
-                ]);
-                if (active) {
-                  setPackages(
-                    [...INITIAL_PACKAGES].sort(
-                      (a, b) => a.displayOrder - b.displayOrder
-                    )
+              if (merged.needsPlaySchoolSeed) {
+                try {
+                  const playSchoolCat = merged.categories.find(
+                    (c) => c.id === 'play-school'
                   );
+                  const playSchoolPkgs = merged.packages.filter(
+                    (p) => p.categoryId === 'play-school'
+                  );
+                  await Promise.all([
+                    ...(playSchoolCat
+                      ? [setDoc(doc(db, 'packageCategories', playSchoolCat.id), playSchoolCat)]
+                      : []),
+                    ...playSchoolPkgs.map((p) => setDoc(doc(db, 'packages', p.id), p)),
+                  ]);
                   invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
+                } catch (writeErr) {
+                  handleFirestoreError(
+                    writeErr,
+                    OperationType.WRITE,
+                    'packages',
+                    false
+                  );
                 }
-              } catch (writeErr) {
-                handleFirestoreError(writeErr, OperationType.WRITE, 'packages', false);
               }
-            } else {
-              setPackages(remotePkgs.sort((a, b) => a.displayOrder - b.displayOrder));
+              if (active) {
+                setPackageCategories(merged.categories);
+                setPackages(merged.packages);
+              }
             }
           } catch (err) {
             handleFirestoreError(err, OperationType.LIST, 'packages', false);
@@ -3198,7 +3263,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         currency: (pkg.currency || 'INR').trim().toUpperCase().slice(0, 10),
         discountLabel: pkg.discountLabel.trim().slice(0, 40),
         duration: pkg.duration.trim().slice(0, 80),
-        features: pkg.features.map((f, idx) => ({
+        features: pkg.features.slice(0, 100).map((f, idx) => ({
           id: f.id || `${pkg.id}-f${idx + 1}`,
           text: f.text.trim().slice(0, 220),
           description: (f.description || '').trim().slice(0, 320),
@@ -3207,11 +3272,11 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         additionalBenefits: pkg.additionalBenefits
           .map((b) => b.trim())
           .filter(Boolean)
-          .slice(0, 12),
+          .slice(0, 30),
         badgeText: pkg.badgeText.trim().slice(0, 40),
         ctaText: pkg.ctaText.trim().slice(0, 60) || 'Get This Package',
         ctaCustomUrl: pkg.ctaCustomUrl.trim().slice(0, 300),
-        termsAndConditions: pkg.termsAndConditions.trim().slice(0, 1000),
+        termsAndConditions: pkg.termsAndConditions.trim().slice(0, 3000),
         seoTitle: pkg.seoTitle.trim().slice(0, 160),
         seoDescription: pkg.seoDescription.trim().slice(0, 320),
         canonicalUrl: pkg.canonicalUrl.trim().slice(0, 300) || '/packages',

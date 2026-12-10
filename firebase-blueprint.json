@@ -291,7 +291,7 @@
         "ctaText": { "type": "string", "minLength": 2, "maxLength": 60 },
         "ctaType": { "type": "string", "enum": ["enquiry", "contact", "whatsapp", "custom_link"] },
         "ctaCustomUrl": { "type": "string", "maxLength": 300 },
-        "termsAndConditions": { "type": "string", "maxLength": 1000 },
+        "termsAndConditions": { "type": "string", "maxLength": 3000 },
         "isPublished": { "type": "boolean" },
         "isActive": { "type": "boolean" },
         "displayOrder": { "type": "number" },
