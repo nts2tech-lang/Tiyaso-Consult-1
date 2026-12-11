@@ -1,10 +1,9 @@
 import { ArrowRight, Calendar, Globe2, Lock, Quote, ShieldCheck } from 'lucide-react';
 import { Image } from '../components/Image';
 import { FadeInUp, getStaggerDelay } from '../components/MotionPrimitives';
-import { ResponsiveImage } from '../components/ResponsiveImage';
 import { useAdvisory } from '../context/AdvisoryContext';
 import { useLanguage } from '../context/LanguageContext';
-import { IMG_HQ, VERTICAL_LIST } from '../data/catalog';
+import { VERTICAL_LIST } from '../data/catalog';
 import type { RoutePath } from '../types/advisory';
 
 const DIRECTOR_PORTRAIT_PATH =
@@ -16,25 +15,36 @@ export function AboutPage() {
 
   return (
     <div className="bg-slate-50 dark:bg-[#081021] min-h-screen">
-      <section className="bg-[#061229] text-white py-8 sm:py-14 lg:py-20 border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 items-stretch">
-          <div className="lg:col-span-7 flex flex-col justify-center space-y-3.5 sm:space-y-5">
-            <p className="text-[11px] sm:text-xs font-semibold text-[#E0A82E]">
-              {t('nav.about')} · {siteConfig.brandName} · {siteConfig.poweredBy}
-            </p>
-            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-snug sm:leading-tight">
-              {t('about.heading')}
-            </h1>
-            <p className="text-[13.5px] sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-              {t('about.description')}
-            </p>
-            <div className="pt-1 sm:pt-2 grid grid-cols-1 sm:flex sm:flex-wrap gap-2.5 sm:gap-3">
+      <section
+        data-testid="about-hero-section"
+        className="bg-[#061229] text-white border-b border-slate-800"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-7">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-5 lg:gap-8">
+            <div className="space-y-1 sm:space-y-1.5 min-w-0">
+              <p className="text-[11px] sm:text-xs font-semibold tracking-wide text-[#E0A82E]">
+                {t('nav.about')} · {siteConfig.brandName}
+              </p>
+              <h1 className="font-serif text-xl sm:text-3xl lg:text-[32px] leading-tight text-white text-balance">
+                {t('about.heading')}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
+                {t('about.description')}
+              </p>
+            </div>
+
+            <div
+              data-testid="about-hero-actions"
+              className="grid grid-cols-2 sm:flex sm:flex-nowrap items-center gap-2 sm:gap-3 shrink-0"
+            >
               <button
                 type="button"
                 onClick={() => openBookingModal()}
-                className="h-12 sm:h-auto px-6 py-3 rounded-xl sm:rounded-lg bg-[#C8921F] hover:bg-[#E0A82E] text-[#061229] font-semibold text-sm transition-all active:scale-[0.98]"
+                data-testid="about-hero-book-btn"
+                className="h-10 sm:h-11 px-3.5 sm:px-5 rounded-xl bg-[#C8921F] hover:bg-[#E0A82E] text-[#061229] font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
               >
-                {t('about.scheduleCall')}
+                <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+                <span>{t('about.scheduleCall')}</span>
               </button>
               <a
                 href="/services"
@@ -42,26 +52,16 @@ export function AboutPage() {
                   e.preventDefault();
                   navigate('/services');
                 }}
-                className="h-11 sm:h-auto inline-flex items-center justify-center px-5 py-3 rounded-xl sm:rounded-lg border border-white/30 hover:bg-white/10 text-white font-medium text-sm transition-all active:scale-[0.98]"
+                className="h-10 sm:h-11 px-3.5 sm:px-5 rounded-xl border border-white/25 hover:border-[#E0A82E] bg-white/10 hover:bg-white/15 text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
               >
-                {t('about.browseServices', {
-                  count: services.filter((s) => s.active).length,
-                })}
+                <span>
+                  {t('about.browseServices', {
+                    count: services.filter((s) => s.active).length,
+                  })}
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
               </a>
             </div>
-          </div>
-
-          <div className="lg:col-span-5 rounded-2xl overflow-hidden border border-white/15">
-            <ResponsiveImage
-              src={IMG_HQ}
-              alt="TiyaSo Advisory Consultation executive headquarters reception in India"
-              fallbackTitle="Tiyaso Pvt Ltd Headquarters"
-              preset="split-feature"
-              priority
-              width={1200}
-              height={896}
-              className="w-full h-full object-cover min-h-[200px] sm:min-h-[280px]"
-            />
           </div>
         </div>
       </section>

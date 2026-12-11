@@ -518,20 +518,52 @@ export function BlogPage({ activeSlug }: BlogPageProps) {
 
   return (
     <div className="bg-slate-50 dark:bg-[#081021] min-h-screen">
-      <section className="bg-[#061229] text-white py-8 sm:py-14 border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3 sm:space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="text-xs font-semibold text-[#E0A82E]">
-              {t('blog.eyebrow')}
-            </p>
-            <ReadTimeBadge estimate={blogIndexReadTime} tone="hero" />
+      <section
+        data-testid="blog-hero-section"
+        className="bg-[#061229] text-white border-b border-slate-800"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-7">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-5 lg:gap-8">
+            <div className="space-y-1 sm:space-y-1.5 min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <p className="text-[11px] sm:text-xs font-semibold tracking-wide text-[#E0A82E]">
+                  {t('blog.eyebrow')}
+                </p>
+                <ReadTimeBadge estimate={blogIndexReadTime} tone="hero" />
+              </div>
+              <h1 className="font-serif text-xl sm:text-3xl lg:text-[32px] leading-tight text-white text-balance">
+                {t('blog.heading')}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl line-clamp-2">
+                {t('blog.description')}
+              </p>
+            </div>
+
+            <div
+              data-testid="blog-hero-actions"
+              className="grid grid-cols-2 sm:flex sm:flex-nowrap items-center gap-2 sm:gap-3 shrink-0"
+            >
+              <button
+                type="button"
+                onClick={() => openBookingModal()}
+                className="h-10 sm:h-11 px-3.5 sm:px-5 rounded-xl bg-[#C8921F] hover:bg-[#E0A82E] text-[#061229] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+                <span>{t('about.scheduleCall')}</span>
+              </button>
+              <a
+                href="/contact"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/contact');
+                }}
+                className="h-10 sm:h-11 px-3.5 sm:px-5 rounded-xl border border-white/25 hover:border-[#E0A82E] bg-white/10 hover:bg-white/15 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
+              >
+                <span>{t('nav.contact')}</span>
+                <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+              </a>
+            </div>
           </div>
-          <h1 className="text-2xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-snug sm:leading-tight">
-            {t('blog.heading')}
-          </h1>
-          <p className="text-[13px] sm:text-base text-slate-300 max-w-2xl leading-relaxed">
-            {t('blog.description')}
-          </p>
         </div>
       </section>
 

@@ -230,45 +230,55 @@ export function ContactPage() {
 
   return (
     <div className="bg-slate-50 dark:bg-[#081021] min-h-screen">
-      <section className="bg-[#061229] text-white py-8 sm:py-14 border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5 sm:space-y-3">
-          <p className="text-xs font-semibold text-[#E0A82E]">
-            {t('contact.eyebrow', { brand: siteConfig.brandName })}
-          </p>
-          <h1 className="text-2xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-snug sm:leading-tight">
-            {t('contact.heading')}
-          </h1>
-          <p className="text-[13px] sm:text-base text-slate-300 max-w-2xl leading-relaxed">
-            {t('contact.description')}
-          </p>
+      <section
+        data-testid="contact-hero-section"
+        className="bg-[#061229] text-white border-b border-slate-800"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-7">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-5 lg:gap-8">
+            <div className="space-y-1 sm:space-y-1.5 min-w-0">
+              <p className="text-[11px] sm:text-xs font-semibold tracking-wide text-[#E0A82E]">
+                {t('contact.eyebrow', { brand: siteConfig.brandName })}
+              </p>
+              <h1 className="font-serif text-xl sm:text-3xl lg:text-[32px] leading-tight text-white text-balance">
+                {t('contact.heading')}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl line-clamp-2">
+                {t('contact.description')}
+              </p>
+            </div>
 
-          {/* One-tap mobile quick actions */}
-          <div className="sm:hidden pt-2 grid grid-cols-3 gap-2">
-            <a
-              href={`tel:${siteConfig.contactPhone.replace(/[^+\d]/g, '')}`}
-              className="h-11 rounded-xl bg-[#C8921F] text-[#061229] font-semibold text-xs inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
+            {/* Single-line direct actions across mobile & desktop */}
+            <div
+              data-testid="contact-hero-actions"
+              className="grid grid-cols-3 sm:flex sm:flex-nowrap items-center gap-2 sm:gap-2.5 shrink-0"
             >
-              <Phone className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t('contact.callDesk')}</span>
-            </a>
-            {whatsappHref && (
               <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="h-11 rounded-xl border border-emerald-400/40 bg-emerald-500/15 text-emerald-200 font-semibold text-xs inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
+                href={`tel:${siteConfig.contactPhone.replace(/[^+\d]/g, '')}`}
+                className="h-10 sm:h-11 px-2.5 sm:px-4 rounded-xl bg-[#C8921F] hover:bg-[#E0A82E] text-[#061229] font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
               >
-                <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{t('contact.whatsapp')}</span>
+                <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+                <span>{t('contact.callDesk')}</span>
               </a>
-            )}
-            <a
-              href={`mailto:${siteConfig.contactEmail}`}
-              className="h-11 rounded-xl border border-white/30 bg-white/5 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
-            >
-              <Mail className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t('contact.emailUs')}</span>
-            </a>
+              {whatsappHref && (
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-10 sm:h-11 px-2.5 sm:px-4 rounded-xl border border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+                  <span>{t('contact.whatsapp')}</span>
+                </a>
+              )}
+              <a
+                href={`mailto:${siteConfig.contactEmail}`}
+                className="h-10 sm:h-11 px-2.5 sm:px-4 rounded-xl border border-white/25 hover:border-[#E0A82E] bg-white/10 hover:bg-white/15 text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+              >
+                <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+                <span>{t('contact.emailUs')}</span>
+              </a>
+            </div>
           </div>
         </div>
       </section>

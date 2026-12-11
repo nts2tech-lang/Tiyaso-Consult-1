@@ -310,11 +310,11 @@ export const TRANSLATIONS = {
     'packages.allView': 'Show All Verticals',
 
     // About Page
-    'about.heading': 'Institutional Strategy, Field Execution, and Regulatory Discipline',
+    'about.heading': 'Strategic Advisory & Turnkey Execution',
     'about.description':
-      'TiyaSo Advisory Consultation, operated by Tiyaso Pvt Ltd, unites corporate strategists, early-education architects, electoral researchers, and nonprofit compliance specialists to deliver turnkey outcomes across India.',
-    'about.scheduleCall': 'Schedule Discovery Call',
-    'about.browseServices': 'Browse All {count} Services',
+      'Business, Play School, Election & NGO consulting by Tiyaso Pvt Ltd across India.',
+    'about.scheduleCall': 'Schedule Call',
+    'about.browseServices': 'All {count} Services',
     'about.methodologyEyebrow': 'Advisory Methodology',
     'about.methodologyHeading': 'Four-Stage Delivery Framework',
     'about.securityEyebrow': 'Enterprise Security & Data Governance',
@@ -483,11 +483,11 @@ export const TRANSLATIONS = {
     'packages.allView': 'सभी प्रभाग दिखाएँ',
 
     // About Page
-    'about.heading': 'संस्थागत रणनीति, ज़मीनी क्रियान्वयन और वैधानिक अनुशासन',
+    'about.heading': 'रणनीतिक परामर्श और संपूर्ण क्रियान्वयन',
     'about.description':
-      'Tiyaso Pvt Ltd द्वारा संचालित TiyaSo Advisory Consultation भारत भर में कॉर्पोरेट रणनीतिकारों, प्रारंभिक शिक्षा विशेषज्ञों, चुनावी शोधकर्ताओं और एनजीओ अनुपालन सलाहकारों को एक मंच पर लाता है।',
-    'about.scheduleCall': 'डिस्कवरी कॉल निर्धारित करें',
-    'about.browseServices': 'सभी {count} सेवाएँ देखें',
+      'Tiyaso Pvt Ltd द्वारा भारत भर में बिज़नेस, प्ले स्कूल, चुनाव और एनजीओ परामर्श।',
+    'about.scheduleCall': 'कॉल बुक करें',
+    'about.browseServices': 'सभी {count} सेवाएँ',
     'about.methodologyEyebrow': 'हमारी कार्यप्रणाली',
     'about.methodologyHeading': 'चार-चरणीय कार्य निष्पादन प्रणाली',
     'about.securityEyebrow': 'एंटरप्राइज़ सुरक्षा एवं डेटा गवर्नेंस',

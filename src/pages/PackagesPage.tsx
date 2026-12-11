@@ -243,46 +243,61 @@ export function PackagesPage() {
 
   return (
     <div className="bg-slate-50 dark:bg-[#081021] min-h-screen pb-16">
-      {/* Premium Deep Navy Executive Hero */}
-      <section className="bg-[#061229] text-white border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-7 sm:py-9 lg:py-11">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-            <div className="lg:col-span-8 space-y-3.5">
-              <div className="text-xs font-semibold uppercase tracking-[0.22em] text-[#E8BA4C]">
+      {/* Compact Deep Navy Hero */}
+      <section
+        data-testid="packages-hero-section"
+        className="bg-[#061229] text-white border-b border-slate-800"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-7">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-5 lg:gap-8">
+            <div className="space-y-1 sm:space-y-1.5 min-w-0">
+              <p className="text-[11px] sm:text-xs font-semibold tracking-wide text-[#E0A82E]">
                 {isHindi
                   ? t('packages.eyebrow')
                   : siteConfig.packagesPageEyebrow?.trim() || t('packages.eyebrow')}
-              </div>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-white leading-[1.12]">
+              </p>
+              <h1 className="font-serif text-xl sm:text-3xl lg:text-[32px] leading-tight text-white text-balance">
                 {isHindi
                   ? t('packages.heading')
                   : siteConfig.packagesPageHeading?.trim() || t('packages.heading')}
               </h1>
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl line-clamp-2">
                 {isHindi
                   ? t('packages.description')
                   : siteConfig.packagesPageDescription?.trim() ||
                     t('packages.description')}
               </p>
-              <p className="text-xs font-medium text-[#E8BA4C]/90 pt-0.5">
-                {siteConfig.packagesDeliveryNote?.trim() ||
-                  '99% Online Advisory Delivery · Pan-India Remote Consultation & Documentation Support'}
-              </p>
             </div>
 
-            <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end justify-end gap-2.5">
+            <div
+              data-testid="packages-hero-actions"
+              className="grid grid-cols-2 sm:flex sm:flex-nowrap items-center gap-2 sm:gap-3 shrink-0"
+            >
               <button
                 type="button"
                 onClick={() => openBookingModal()}
-                className="min-h-[46px] px-5 py-3 rounded-xl bg-[#C8921F] hover:bg-[#E0A82E] text-[#061229] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                className="h-10 sm:h-11 px-3.5 sm:px-5 rounded-xl bg-[#C8921F] hover:bg-[#E0A82E] text-[#061229] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <CalendarPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{t('stats.cta')}</span>
+                <CalendarPlus className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+                <span>{t('about.scheduleCall')}</span>
               </button>
-              <div className="text-xs text-slate-400 lg:text-right">
-                {publicCategories.length} {t('home.coreVerticals')} ·{' '}
-                {totalPublishedPackages} {t('nav.packages')}
-              </div>
+              <a
+                href={waCustomUrl || '/contact'}
+                onClick={(e) => {
+                  if (!waCustomUrl) {
+                    e.preventDefault();
+                    navigate('/contact');
+                  }
+                }}
+                target={waCustomUrl ? '_blank' : undefined}
+                rel={waCustomUrl ? 'noopener noreferrer' : undefined}
+                className="h-10 sm:h-11 px-3.5 sm:px-5 rounded-xl border border-white/25 hover:border-[#E0A82E] bg-white/10 hover:bg-white/15 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
+              >
+                <span>
+                  {totalPublishedPackages} {t('nav.packages')}
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+              </a>
             </div>
           </div>
         </div>
