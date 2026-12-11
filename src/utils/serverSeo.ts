@@ -6,6 +6,7 @@ import {
 } from '../data/catalog';
 import { INITIAL_FAQS } from '../data/faqs';
 import { INITIAL_PACKAGES, INITIAL_PACKAGE_CATEGORIES } from '../data/packages';
+import { INITIAL_DIGITAL_PRODUCTS } from '../data/shopProducts';
 import type { SiteConfig, VerticalSlug } from '../types/advisory';
 import {
   buildHomepageCoreFaqs,
@@ -132,6 +133,7 @@ export function buildLlmsTxt(
     `- [About Us](${origin}/about): Corporate overview of Tiyaso Private Limited / Tiyaso Pvt Ltd (CIN: ${TIYASO_CIN}), Director's Message from ${TIYASO_DIRECTOR_NAME}, institutional methodology, and pan-India delivery standards.`,
     `- [All Services](${origin}/services): Searchable directory of all 270+ consulting services across 4 verticals.`,
     `- [Consulting Packages](${origin}/packages): NGO Service Packages, Business Starter/Pro/Pro Max Packages, and Election Campaign Packages.`,
+    `- [Digital Shop](${origin}/shop): Ready-to-use PDF guides, editable NGO/Play School/MCA legal documents, financial models, and School/NGO ERP software with instant digital delivery.`,
     `- [News & Advisory Blog](${origin}/blog): Compliance playbooks on 12A/80G/CSR-1, GST/ITR/MCA compliance, Montessori preschool setup, MSME franchising, and election booth compliance.`,
     `- [Contact & Consultation Booking](${origin}/contact): Live office address, phone, WhatsApp, email, and consultation booking for any vertical.`,
     '',
@@ -276,6 +278,24 @@ export function buildLlmsFullTxt(
     }
   }
 
+  const publishedDigital = INITIAL_DIGITAL_PRODUCTS.filter(
+    (p) => p.isPublished && p.isActive
+  ).sort((a, b) => a.displayOrder - b.displayOrder);
+  if (publishedDigital.length > 0) {
+    sections.push(`## Digital Shop Products — PDFs, Documents & Software (${origin}/shop)`);
+    sections.push('');
+    for (const prod of publishedDigital) {
+      sections.push(
+        `### ${prod.title} (INR ${prod.price.toLocaleString('en-IN')} · ${prod.fileFormat} · ${prod.fileSize})`
+      );
+      sections.push(prod.shortDescription);
+      if (prod.previewHighlights.length > 0) {
+        sections.push(`Includes: ${prod.previewHighlights.join(' · ')}`);
+      }
+      sections.push('');
+    }
+  }
+
   const publishedPosts = INITIAL_BLOG_POSTS.filter((p) => p.published);
   if (publishedPosts.length > 0) {
     sections.push(`## Published Advisory Articles (${origin}/blog)`);
@@ -332,6 +352,7 @@ export function buildRouteSemanticHtml(
     '<a href="/services/election-campaign">Election Campaign</a> · ',
     '<a href="/services">All Services</a> · ',
     '<a href="/packages">Packages</a> · ',
+    '<a href="/shop">Digital Shop</a> · ',
     '<a href="/blog">Blog</a> · ',
     '<a href="/about">About Us</a> · ',
     '<a href="/contact">Contact</a>',
@@ -452,6 +473,20 @@ export function buildRouteSemanticHtml(
             .join('');
           return `<section><h2>${escapeHtml(p.name)}</h2><p>${escapeHtml(p.shortDescription)}</p>${items ? `<ul>${items}</ul>` : ''}</section>`;
         })
+        .join(''),
+    ].join('');
+  } else if (parsed.kind === 'static' && parsed.staticRoute === '/shop') {
+    const liveDigital = INITIAL_DIGITAL_PRODUCTS.filter(
+      (p) => p.isPublished && p.isActive
+    ).sort((a, b) => a.displayOrder - b.displayOrder);
+    bodyInner = [
+      `<h1>Digital Shop — PDFs, Editable Documents &amp; Software — ${escapeHtml(siteConfig.brandName)}</h1>`,
+      `<p>Ready-to-use compliance kits, Play School SOPs, MCA/GST legal templates, financial models, and School/NGO ERP software engineered by Tiyaso Private Limited.</p>`,
+      liveDigital
+        .map(
+          (prod) =>
+            `<section><h2>${escapeHtml(prod.title)} — INR ${prod.price.toLocaleString('en-IN')}</h2><p>${escapeHtml(prod.shortDescription)} (${escapeHtml(prod.fileFormat)} · ${escapeHtml(prod.fileSize)})</p></section>`
+        )
         .join(''),
     ].join('');
   } else if (parsed.kind === 'static' && parsed.staticRoute === '/blog') {
@@ -588,6 +623,7 @@ export function renderSeoHtmlDocument(
     blogPosts: INITIAL_BLOG_POSTS,
     packages: INITIAL_PACKAGES,
     packageCategories: INITIAL_PACKAGE_CATEGORIES,
+    digitalProducts: INITIAL_DIGITAL_PRODUCTS,
     baseUrl,
     gbpProfileUrl: options?.gbpProfileUrl,
   });

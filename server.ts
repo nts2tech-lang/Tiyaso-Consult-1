@@ -29,6 +29,20 @@ import {
   resolveServerCanonicalUrl,
 } from './src/utils/serverSeo.ts';
 import { getCachedLiveSiteConfig } from './src/utils/liveSiteConfig.ts';
+import {
+  computePayuRequestHash,
+  computePhonePeVerifyHeader,
+  inspectServerPaymentGatewayEnv,
+  verifyRazorpaySignature,
+} from './src/utils/paymentCrypto.ts';
+import {
+  getPaymentGatewayLabel,
+  validateGatewayCheckoutUrl,
+} from './src/utils/paymentGateways.ts';
+import {
+  buildDigitalDownloadEmailContent,
+  isSafePublicDownloadUrl,
+} from './src/utils/paymentDownloads.ts';
 
 dotenv.config();
 
@@ -531,8 +545,18 @@ function checkRateLimit(
   return { blocked: false, retryAfterSeconds: 0 };
 }
 
+function pruneExpiredRateLimits(now = Date.now()): void {
+  if (failedAttemptsByKey.size < 500) return;
+  for (const [key, entry] of failedAttemptsByKey.entries()) {
+    if (now > entry.resetAt) {
+      failedAttemptsByKey.delete(key);
+    }
+  }
+}
+
 function recordFailedAttempt(key: string, maxAttempts = MAX_FAILED_ATTEMPTS): number {
   const now = Date.now();
+  pruneExpiredRateLimits(now);
   const existing = failedAttemptsByKey.get(key);
   if (!existing || now > existing.resetAt) {
     failedAttemptsByKey.set(key, { count: 1, resetAt: now + LOCKOUT_WINDOW_MS });
@@ -545,6 +569,71 @@ function recordFailedAttempt(key: string, maxAttempts = MAX_FAILED_ATTEMPTS): nu
 
 function clearFailedAttempts(key: string): void {
   failedAttemptsByKey.delete(key);
+}
+
+const DOWNLOAD_EMAIL_TOKEN_TTL_MS = 60 * 60 * 1000; // 60 minutes
+
+interface DownloadEmailTokenPayload {
+  orderId: string;
+  referenceCode: string;
+  customerEmail: string;
+  exp: number;
+}
+
+function signDownloadEmailToken(params: {
+  orderId: string;
+  referenceCode: string;
+  customerEmail: string;
+}): string {
+  const payload: DownloadEmailTokenPayload = {
+    orderId: params.orderId.trim(),
+    referenceCode: params.referenceCode.trim(),
+    customerEmail: params.customerEmail.trim().toLowerCase(),
+    exp: Date.now() + DOWNLOAD_EMAIL_TOKEN_TTL_MS,
+  };
+  const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', SESSION_SIGNING_SECRET)
+    .update(`dl:${encoded}`)
+    .digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+function verifyDownloadEmailToken(
+  rawToken: string,
+  expected: { orderId: string; referenceCode: string; customerEmail: string }
+): boolean {
+  const parts = rawToken.split('.');
+  if (parts.length !== 2) return false;
+  const [encoded, providedSig] = parts;
+  if (!encoded || !providedSig) return false;
+
+  const expectedSig = crypto
+    .createHmac('sha256', SESSION_SIGNING_SECRET)
+    .update(`dl:${encoded}`)
+    .digest('base64url');
+  const a = Buffer.from(providedSig);
+  const b = Buffer.from(expectedSig);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+
+  try {
+    const payload = JSON.parse(
+      Buffer.from(encoded, 'base64url').toString('utf8')
+    ) as DownloadEmailTokenPayload;
+    if (!payload || typeof payload.exp !== 'number' || Date.now() > payload.exp) {
+      return false;
+    }
+    return (
+      constantTimeCompareStrings(payload.orderId, expected.orderId.trim()) &&
+      constantTimeCompareStrings(payload.referenceCode, expected.referenceCode.trim()) &&
+      constantTimeCompareStrings(
+        payload.customerEmail,
+        expected.customerEmail.trim().toLowerCase()
+      )
+    );
+  } catch {
+    return false;
+  }
 }
 
 interface AuthenticatedRequest extends Request {
@@ -626,8 +715,12 @@ async function startServer() {
   );
   const gbpProfileUrl = (process.env.VITE_GBP_PROFILE_URL || '').trim() || undefined;
 
-  // Canonical www -> apex 301 redirect for tiyaso.com so Google consolidates link equity
+  // Global security headers (keeps iframe embedding permitted for AI Studio preview)
   app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+
     const rawHost = (req.headers['x-forwarded-host'] || req.headers.host || '').toString();
     const host = rawHost.split(',')[0].trim().toLowerCase().replace(/:\d+$/, '');
     if (host === 'www.tiyaso.com') {
@@ -697,9 +790,23 @@ async function startServer() {
   // Authenticated Admin IndexNow Instant-Ping Endpoint
   app.post('/api/admin/seo/indexnow-ping', requireAdminSession, async (req, res) => {
     try {
-      const customUrls = Array.isArray((req.body as { urls?: unknown })?.urls)
+      const canonicalHost = new URL(canonicalSiteUrl).hostname.toLowerCase();
+      const rawCustomUrls = Array.isArray((req.body as { urls?: unknown })?.urls)
         ? ((req.body as { urls: unknown[] }).urls.filter((u): u is string => typeof u === 'string'))
         : [];
+      const customUrls = rawCustomUrls
+        .filter((u) => {
+          try {
+            const parsed = new URL(u);
+            return (
+              (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+              parsed.hostname.toLowerCase() === canonicalHost
+            );
+          } catch {
+            return false;
+          }
+        })
+        .slice(0, 100);
       const routes = crawlAppRoutes(__dirname);
       const defaultUrls = routes.map((r) =>
         r.path === '/' ? `${canonicalSiteUrl}/` : `${canonicalSiteUrl}${r.path}`
@@ -741,14 +848,17 @@ async function startServer() {
     }
   });
 
-  // Harden all admin auth API responses
-  app.use('/api/admin', (_req, res, next) => {
+  // Harden all admin, payment, and notification API responses
+  const applyNoStoreApiHeaders = (_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     next();
-  });
+  };
+  app.use('/api/admin', applyNoStoreApiHeaders);
+  app.use('/api/payments', applyNoStoreApiHeaders);
+  app.use('/api/notifications', applyNoStoreApiHeaders);
 
   // 1. Check whether admin credentials are configured via env, claimed, or awaiting first-run setup
   app.get('/api/admin/auth/status', (_req, res) => {
@@ -1371,6 +1481,1008 @@ async function startServer() {
       ok: true,
       dispatched: adminSend.ok,
       clientAckSent,
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Server-Side Payment Gateway Proxy & Verification Routes
+  // (Razorpay, Cashfree, Paytm, PayU Money, PhonePe, Instamojo)
+  // Private secrets live strictly in server process.env — never exposed to browser.
+  // ---------------------------------------------------------------------------
+  const paymentGatewayIdEnum = z.enum([
+    'razorpay',
+    'cashfree',
+    'paytm',
+    'payu',
+    'phonepe',
+    'instamojo',
+  ]);
+
+  const adminPaymentTestSchema = z.object({
+    gatewayId: paymentGatewayIdEnum,
+    mode: z.enum(['test', 'live']).default('test'),
+  });
+
+  const createPaymentSessionSchema = z.object({
+    gatewayId: paymentGatewayIdEnum,
+    mode: z.enum(['test', 'live']).default('test'),
+    orderId: z.string().trim().min(3).max(128),
+    referenceCode: z.string().trim().min(3).max(40),
+    amountInr: z.number().finite().min(1).max(10000000),
+    customerName: z.string().trim().min(2).max(120),
+    customerEmail: z.string().trim().email().max(160),
+    customerPhone: z.string().trim().min(7).max(24),
+    productSummary: z.string().trim().min(2).max(200),
+    checkoutUrl: z.string().trim().max(500).optional().default(''),
+  });
+
+  const downloadEmailItemSchema = z.object({
+    title: z.string().trim().min(1).max(160),
+    fileFormat: z.string().trim().min(1).max(80).default('Digital File'),
+    quantity: z.number().int().min(1).max(20).default(1),
+    unitPrice: z.number().finite().min(0).max(10000000).default(0),
+    downloadUrl: z
+      .string()
+      .trim()
+      .max(600)
+      .optional()
+      .default('')
+      .refine((v) => !v || isSafePublicDownloadUrl(v), {
+        message: 'Download URL must be a safe public http(s) link.',
+      }),
+  });
+
+  const orderEmailDetailsSchema = z.object({
+    referenceCode: z.string().trim().min(3).max(40),
+    customerName: z.string().trim().min(2).max(120),
+    customerEmail: z.string().trim().email().max(160),
+    totalAmount: z.number().finite().min(0).max(10000000),
+    paymentMethod: paymentGatewayIdEnum.optional(),
+    paymentReference: z.string().trim().max(120).optional().default(''),
+    items: z.array(downloadEmailItemSchema).min(1).max(25),
+  });
+
+  const safeGatewayRefPattern = /^[a-zA-Z0-9_-]{3,80}$/;
+
+  const verifyPaymentSchema = z.object({
+    gatewayId: paymentGatewayIdEnum,
+    orderId: z.string().trim().min(3).max(128),
+    razorpayOrderId: z.string().trim().max(120).optional(),
+    razorpayPaymentId: z.string().trim().max(120).optional(),
+    razorpaySignature: z.string().trim().max(256).optional(),
+    cashfreeOrderId: z.string().trim().regex(safeGatewayRefPattern).optional(),
+    phonepeTransactionId: z.string().trim().regex(safeGatewayRefPattern).optional(),
+    instamojoPaymentId: z.string().trim().regex(safeGatewayRefPattern).optional(),
+    mode: z.enum(['test', 'live']).optional().default('test'),
+    orderDetails: orderEmailDetailsSchema.optional(),
+  });
+
+  const freeOrderEmailSchema = z.object({
+    orderId: z.string().trim().min(3).max(128),
+    orderDetails: orderEmailDetailsSchema.refine((d) => d.totalAmount === 0, {
+      message: 'Free download email route is only available for ₹0 orders.',
+    }),
+  });
+
+  const resendDownloadEmailSchema = z.object({
+    orderId: z.string().trim().min(3).max(128),
+    downloadToken: z.string().trim().min(20).max(500),
+    orderDetails: orderEmailDetailsSchema,
+  });
+
+  const adminSendOrderEmailSchema = z.object({
+    orderId: z.string().trim().min(3).max(128),
+    orderDetails: orderEmailDetailsSchema,
+  });
+
+  async function dispatchDigitalOrderDownloadEmail(params: {
+    gatewayId: string;
+    paymentReference?: string;
+    orderDetails: z.infer<typeof orderEmailDetailsSchema>;
+  }): Promise<{ emailSent: boolean; emailMessage: string; usedFallbackSender?: boolean }> {
+    const cfg = getResendEmailConfig();
+    if (!cfg.configured) {
+      return {
+        emailSent: false,
+        emailMessage:
+          'Your files are unlocked on screen below. Add RESEND_API_KEY in Settings -> Secrets to also deliver download emails automatically.',
+      };
+    }
+
+    const liveSiteConfig = await getCachedLiveSiteConfig({ rootDir: __dirname }).catch(
+      () => undefined
+    );
+    const emailPayload = buildDigitalDownloadEmailContent({
+      brandName: liveSiteConfig?.brandName || 'TiyaSo Advisory Consultation',
+      supportEmail: liveSiteConfig?.contactEmail || getActiveAdminEmail(),
+      supportPhone: liveSiteConfig?.contactPhone || '',
+      customerName: params.orderDetails.customerName,
+      customerEmail: params.orderDetails.customerEmail,
+      referenceCode: params.orderDetails.referenceCode,
+      paymentMethod: params.orderDetails.paymentMethod || params.gatewayId,
+      paymentReference:
+        params.paymentReference || params.orderDetails.paymentReference || '',
+      totalAmount: params.orderDetails.totalAmount,
+      items: params.orderDetails.items,
+      shopUrl: `${canonicalSiteUrl}/shop`,
+    });
+
+    const customerSend = await sendResendEmail({
+      to: params.orderDetails.customerEmail,
+      subject: emailPayload.subject,
+      text: emailPayload.text,
+      html: emailPayload.html,
+      replyTo: liveSiteConfig?.contactEmail || getActiveAdminEmail(),
+      allowSandboxFallback:
+        params.orderDetails.customerEmail.toLowerCase() ===
+        getActiveAdminEmail().toLowerCase(),
+    });
+
+    // Notify Super Admin copy asynchronously when customer differs from admin
+    const adminRecipient = getActiveAdminEmail();
+    if (
+      params.orderDetails.customerEmail.toLowerCase() !==
+      adminRecipient.toLowerCase()
+    ) {
+      void sendResendEmail({
+        to: adminRecipient,
+        subject: `[Digital Order Paid] ${params.orderDetails.referenceCode} — ${params.orderDetails.customerName}`,
+        text: `Buyer: ${params.orderDetails.customerName} (${params.orderDetails.customerEmail})\nGateway: ${getPaymentGatewayLabel(params.gatewayId)}\nPayment Ref: ${params.paymentReference || params.orderDetails.paymentReference || 'Free/Verified'}\nTotal: ₹${params.orderDetails.totalAmount}\n\n${emailPayload.text}`,
+        html: emailPayload.html,
+        replyTo: params.orderDetails.customerEmail,
+        allowSandboxFallback: true,
+      }).catch(() => undefined);
+    }
+
+    if (customerSend.ok) {
+      return {
+        emailSent: true,
+        usedFallbackSender: customerSend.usedFallbackSender,
+        emailMessage: `Download links emailed to ${params.orderDetails.customerEmail}.`,
+      };
+    }
+
+    return {
+      emailSent: false,
+      emailMessage:
+        customerSend.error ||
+        `Files are ready on screen below; email delivery to ${params.orderDetails.customerEmail} could not complete right now.`,
+    };
+  }
+
+  // 13. Admin Payment Gateway Server Secret Status (Admin Authenticated Only)
+  app.get('/api/admin/payments/status', requireAdminSession, (_req, res) => {
+    const statuses = inspectServerPaymentGatewayEnv(process.env);
+    res.json({
+      ok: true,
+      gateways: statuses,
+    });
+  });
+
+  // 14. Admin Test Payment Gateway Credentials Connectivity (Admin Authenticated Only)
+  app.post('/api/admin/payments/test', requireAdminSession, async (req, res) => {
+    const rateKey = `payment-test:${getClientKey(req)}`;
+    const rate = checkRateLimit(rateKey, 10);
+    if (rate.blocked) {
+      res.status(429).json({
+        ok: false,
+        error: `Too many connection checks. Please wait ${Math.ceil(rate.retryAfterSeconds / 60)} minute(s).`,
+      });
+      return;
+    }
+    recordFailedAttempt(rateKey, 10);
+
+    const parsed = adminPaymentTestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ ok: false, error: 'Invalid payment gateway test request.' });
+      return;
+    }
+
+    const { gatewayId, mode } = parsed.data;
+    const label = getPaymentGatewayLabel(gatewayId);
+    const envStatus = inspectServerPaymentGatewayEnv(process.env).find(
+      (s) => s.id === gatewayId
+    );
+
+    if (!envStatus || !envStatus.credentialsConfigured) {
+      res.status(400).json({
+        ok: false,
+        error: `${label} server secrets are not configured yet. Add ${envStatus?.missingEnvVars.join(' & ') || 'required secrets'} in Settings -> Secrets and restart the server.`,
+      });
+      return;
+    }
+
+    try {
+      if (gatewayId === 'razorpay') {
+        const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
+        const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
+        const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+        const resp = await fetch('https://api.razorpay.com/v1/orders?count=1', {
+          headers: { Authorization: `Basic ${auth}` },
+        });
+        if (!resp.ok) {
+          res.status(502).json({
+            ok: false,
+            error: `Razorpay rejected the credentials (HTTP ${resp.status}). Verify RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.`,
+          });
+          return;
+        }
+        res.json({
+          ok: true,
+          message: `Razorpay API credentials verified (${envStatus.keyPreview}). Ready for ${mode.toUpperCase()} checkout.`,
+        });
+        return;
+      }
+
+      if (gatewayId === 'cashfree') {
+        const appId = (process.env.CASHFREE_APP_ID || '').trim();
+        const secretKey = (process.env.CASHFREE_SECRET_KEY || '').trim();
+        const base =
+          mode === 'live'
+            ? 'https://api.cashfree.com/pg/orders/nonexistent-ping-check'
+            : 'https://sandbox.cashfree.com/pg/orders/nonexistent-ping-check';
+        const resp = await fetch(base, {
+          headers: {
+            'x-client-id': appId,
+            'x-client-secret': secretKey,
+            'x-api-version': '2023-08-01',
+          },
+        });
+        // 404 means credentials authenticated cleanly; 401/403 means invalid key
+        if (resp.status === 401 || resp.status === 403) {
+          res.status(502).json({
+            ok: false,
+            error: `Cashfree authentication failed (HTTP ${resp.status}). Check CASHFREE_APP_ID and CASHFREE_SECRET_KEY for ${mode} mode.`,
+          });
+          return;
+        }
+        res.json({
+          ok: true,
+          message: `Cashfree ${mode.toUpperCase()} credentials verified (${envStatus.keyPreview}).`,
+        });
+        return;
+      }
+
+      if (gatewayId === 'instamojo') {
+        const apiKey = (process.env.INSTAMOJO_API_KEY || '').trim();
+        const authToken = (process.env.INSTAMOJO_AUTH_TOKEN || '').trim();
+        const base =
+          mode === 'live'
+            ? 'https://www.instamojo.com/api/1.1/payment-requests/'
+            : 'https://test.instamojo.com/api/1.1/payment-requests/';
+        const resp = await fetch(base, {
+          headers: {
+            'X-Api-Key': apiKey,
+            'X-Auth-Token': authToken,
+          },
+        });
+        if (!resp.ok) {
+          res.status(502).json({
+            ok: false,
+            error: `Instamojo rejected the credentials (HTTP ${resp.status}). Check INSTAMOJO_API_KEY and INSTAMOJO_AUTH_TOKEN.`,
+          });
+          return;
+        }
+        res.json({
+          ok: true,
+          message: `Instamojo ${mode.toUpperCase()} API credentials verified (${envStatus.keyPreview}).`,
+        });
+        return;
+      }
+
+      // Paytm, PayU Money, PhonePe: verify server secret presence & format
+      res.json({
+        ok: true,
+        message: `${label} server credentials are loaded (${envStatus.keyPreview}) and ready for ${mode.toUpperCase()} mode signing.`,
+      });
+    } catch {
+      res.status(502).json({
+        ok: false,
+        error: `Unable to reach ${label} API right now. Please try again in a moment.`,
+      });
+    }
+  });
+
+  // 15. Initiate Payment Gateway Checkout Session (Rate-Limited, Server-Signed)
+  app.post('/api/payments/create-session', async (req, res) => {
+    const rateKey = `pay-session:${getClientKey(req)}`;
+    const rate = checkRateLimit(rateKey, 20);
+    if (rate.blocked) {
+      res.status(429).json({
+        ok: false,
+        error: 'Too many payment attempts. Please wait a few minutes and try again.',
+      });
+      return;
+    }
+    recordFailedAttempt(rateKey, 20);
+
+    const parsed = createPaymentSessionSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        ok: false,
+        error: parsed.error.issues[0]?.message || 'Invalid payment checkout request.',
+      });
+      return;
+    }
+
+    const {
+      gatewayId,
+      mode,
+      orderId,
+      referenceCode,
+      amountInr,
+      customerName,
+      customerEmail,
+      customerPhone,
+      productSummary,
+      checkoutUrl,
+    } = parsed.data;
+
+    const label = getPaymentGatewayLabel(gatewayId);
+    const safeReturnBase =
+      (process.env.APP_URL || '').trim().replace(/\/+$/, '') || canonicalSiteUrl;
+    const safeCheckoutUrl =
+      checkoutUrl && validateGatewayCheckoutUrl(checkoutUrl) === null
+        ? checkoutUrl.trim()
+        : '';
+
+    const envStatus = inspectServerPaymentGatewayEnv(process.env).find(
+      (s) => s.id === gatewayId
+    );
+
+    if (!envStatus?.credentialsConfigured) {
+      if (safeCheckoutUrl) {
+        res.json({
+          ok: true,
+          provider: gatewayId,
+          flow: 'hosted_link',
+          redirectUrl: safeCheckoutUrl,
+          message: `Redirecting to ${label} hosted checkout page.`,
+        });
+        return;
+      }
+      res.json({
+        ok: true,
+        provider: gatewayId,
+        flow: 'credentials_pending',
+        message: `${label} order ${referenceCode} has been recorded. Complete gateway activation by adding ${envStatus?.missingEnvVars.join(' & ') || 'gateway secrets'} in Settings -> Secrets or adding a Hosted Payment Page URL in Admin -> Payment Gateways.`,
+      });
+      return;
+    }
+
+    try {
+      if (gatewayId === 'razorpay') {
+        const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
+        const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
+        const amountPaise = Math.round(amountInr * 100);
+        const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+        const resp = await fetch('https://api.razorpay.com/v1/orders', {
+          method: 'POST',
+          headers: {
+            Authorization: `Basic ${auth}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            amount: amountPaise,
+            currency: 'INR',
+            receipt: referenceCode.slice(0, 40),
+            notes: { orderId, customerEmail },
+          }),
+        });
+        const data = (await resp.json().catch(() => ({}))) as {
+          id?: string;
+          error?: { description?: string };
+        };
+        if (!resp.ok || !data.id) {
+          res.status(502).json({
+            ok: false,
+            error: data.error?.description || 'Razorpay could not create a payment order.',
+          });
+          return;
+        }
+        res.json({
+          ok: true,
+          provider: 'razorpay',
+          flow: 'razorpay_checkout',
+          keyId,
+          razorpayOrderId: data.id,
+          amountPaise,
+          currency: 'INR',
+        });
+        return;
+      }
+
+      if (gatewayId === 'cashfree') {
+        const appId = (process.env.CASHFREE_APP_ID || '').trim();
+        const secretKey = (process.env.CASHFREE_SECRET_KEY || '').trim();
+        const apiUrl =
+          mode === 'live'
+            ? 'https://api.cashfree.com/pg/orders'
+            : 'https://sandbox.cashfree.com/pg/orders';
+        const cleanPhone = customerPhone.replace(/\D/g, '').slice(-10) || '9999999999';
+        const resp = await fetch(apiUrl, {
+          method: 'POST',
+          headers: {
+            'x-client-id': appId,
+            'x-client-secret': secretKey,
+            'x-api-version': '2023-08-01',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            order_id: referenceCode.replace(/[^a-zA-Z0-9_-]/g, '_'),
+            order_amount: Number(amountInr.toFixed(2)),
+            order_currency: 'INR',
+            customer_details: {
+              customer_id: orderId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48),
+              customer_name: customerName,
+              customer_email: customerEmail,
+              customer_phone: cleanPhone,
+            },
+            order_meta: {
+              return_url: `${safeReturnBase}/shop?order_id={order_id}&gateway=cashfree`,
+            },
+          }),
+        });
+        const data = (await resp.json().catch(() => ({}))) as {
+          payment_session_id?: string;
+          cf_order_id?: string | number;
+          message?: string;
+        };
+        if (!resp.ok || !data.payment_session_id) {
+          res.status(502).json({
+            ok: false,
+            error: data.message || 'Cashfree could not initiate the payment session.',
+          });
+          return;
+        }
+        res.json({
+          ok: true,
+          provider: 'cashfree',
+          flow: 'cashfree_checkout',
+          paymentSessionId: data.payment_session_id,
+          cfOrderId: String(data.cf_order_id || referenceCode),
+          environment: mode === 'live' ? 'production' : 'sandbox',
+        });
+        return;
+      }
+
+      if (gatewayId === 'payu') {
+        const merchantKey = (process.env.PAYU_MERCHANT_KEY || '').trim();
+        const merchantSalt = (process.env.PAYU_MERCHANT_SALT || '').trim();
+        const amountStr = amountInr.toFixed(2);
+        const txnid = referenceCode.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 30);
+        const firstName = customerName.split(/\s+/)[0] || 'Customer';
+        const hash = computePayuRequestHash({
+          key: merchantKey,
+          txnid,
+          amount: amountStr,
+          productinfo: productSummary.slice(0, 90),
+          firstname: firstName,
+          email: customerEmail,
+          salt: merchantSalt,
+        });
+        const actionUrl =
+          mode === 'live'
+            ? 'https://secure.payu.in/_payment'
+            : 'https://test.payu.in/_payment';
+        res.json({
+          ok: true,
+          provider: 'payu',
+          flow: 'form_post',
+          actionUrl,
+          fields: {
+            key: merchantKey,
+            txnid,
+            amount: amountStr,
+            productinfo: productSummary.slice(0, 90),
+            firstname: firstName,
+            email: customerEmail,
+            phone: customerPhone.replace(/\D/g, '').slice(-10),
+            surl: `${safeReturnBase}/shop?gateway=payu&status=success&ref=${encodeURIComponent(referenceCode)}`,
+            furl: `${safeReturnBase}/shop?gateway=payu&status=failed&ref=${encodeURIComponent(referenceCode)}`,
+            hash,
+          },
+        });
+        return;
+      }
+
+      if (gatewayId === 'phonepe') {
+        const merchantId = (process.env.PHONEPE_MERCHANT_ID || '').trim();
+        const saltKey = (process.env.PHONEPE_SALT_KEY || '').trim();
+        const saltIndex = (process.env.PHONEPE_SALT_INDEX || '1').trim();
+        const payloadObj = {
+          merchantId,
+          merchantTransactionId: referenceCode.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 34),
+          merchantUserId: orderId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 34),
+          amount: Math.round(amountInr * 100),
+          redirectUrl: `${safeReturnBase}/shop?gateway=phonepe&ref=${encodeURIComponent(referenceCode)}`,
+          redirectMode: 'REDIRECT',
+          mobileNumber: customerPhone.replace(/\D/g, '').slice(-10),
+          paymentInstrument: { type: 'PAY_PAGE' },
+        };
+        const base64Payload = Buffer.from(JSON.stringify(payloadObj)).toString('base64');
+        const xVerify = computePhonePeVerifyHeader(
+          base64Payload,
+          '/pg/v1/pay',
+          saltKey,
+          saltIndex
+        );
+        const endpoint =
+          mode === 'live'
+            ? 'https://api.phonepe.com/apis/hermes/pg/v1/pay'
+            : 'https://api-preprod.phonepe.com/apis/pg-sandbox/pg/v1/pay';
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-VERIFY': xVerify,
+          },
+          body: JSON.stringify({ request: base64Payload }),
+        });
+        const data = (await resp.json().catch(() => ({}))) as {
+          success?: boolean;
+          message?: string;
+          data?: { instrumentResponse?: { redirectInfo?: { url?: string } } };
+        };
+        const redirectUrl = data.data?.instrumentResponse?.redirectInfo?.url;
+        if (!resp.ok || !data.success || !redirectUrl) {
+          res.status(502).json({
+            ok: false,
+            error: data.message || 'PhonePe could not initialize the checkout page.',
+          });
+          return;
+        }
+        res.json({
+          ok: true,
+          provider: 'phonepe',
+          flow: 'redirect',
+          redirectUrl,
+        });
+        return;
+      }
+
+      if (gatewayId === 'instamojo') {
+        const apiKey = (process.env.INSTAMOJO_API_KEY || '').trim();
+        const authToken = (process.env.INSTAMOJO_AUTH_TOKEN || '').trim();
+        const endpoint =
+          mode === 'live'
+            ? 'https://www.instamojo.com/api/1.1/payment-requests/'
+            : 'https://test.instamojo.com/api/1.1/payment-requests/';
+        const formBody = new URLSearchParams({
+          purpose: `${referenceCode} - ${productSummary}`.slice(0, 30),
+          amount: amountInr.toFixed(2),
+          buyer_name: customerName,
+          email: customerEmail,
+          phone: customerPhone.replace(/\D/g, '').slice(-10),
+          redirect_url: `${safeReturnBase}/shop?gateway=instamojo&ref=${encodeURIComponent(referenceCode)}`,
+          send_email: 'false',
+          send_sms: 'false',
+          allow_repeated_payments: 'false',
+        });
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'X-Api-Key': apiKey,
+            'X-Auth-Token': authToken,
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: formBody.toString(),
+        });
+        const data = (await resp.json().catch(() => ({}))) as {
+          success?: boolean;
+          message?: string;
+          payment_request?: { longurl?: string };
+        };
+        const longUrl = data.payment_request?.longurl;
+        if (!resp.ok || !data.success || !longUrl) {
+          res.status(502).json({
+            ok: false,
+            error:
+              typeof data.message === 'string'
+                ? data.message
+                : 'Instamojo could not create a payment link.',
+          });
+          return;
+        }
+        res.json({
+          ok: true,
+          provider: 'instamojo',
+          flow: 'redirect',
+          redirectUrl: longUrl,
+        });
+        return;
+      }
+
+      // Paytm Payment Gateway
+      if (safeCheckoutUrl) {
+        res.json({
+          ok: true,
+          provider: 'paytm',
+          flow: 'hosted_link',
+          redirectUrl: safeCheckoutUrl,
+          message: 'Redirecting to Paytm merchant checkout page.',
+        });
+        return;
+      }
+      const paytmMid = (process.env.PAYTM_MID || '').trim();
+      const paytmWebsite =
+        (process.env.PAYTM_WEBSITE || '').trim() ||
+        (mode === 'live' ? 'DEFAULT' : 'WEBSTAGING');
+      const paytmHost =
+        mode === 'live' ? 'https://securegw.paytm.in' : 'https://securegw-stage.paytm.in';
+      res.json({
+        ok: true,
+        provider: 'paytm',
+        flow: 'paytm_ready',
+        mid: paytmMid,
+        website: paytmWebsite,
+        host: paytmHost,
+        orderId: referenceCode,
+        message: `Paytm ${mode.toUpperCase()} transaction initialized for ${referenceCode}.`,
+      });
+    } catch {
+      res.status(502).json({
+        ok: false,
+        error: `Unable to connect to ${label} right now. Please try again shortly.`,
+      });
+    }
+  });
+
+  // 16. Verify Payment Gateway Signature / Settlement Server-Side + Dispatch Download Email
+  app.post('/api/payments/verify', async (req, res) => {
+    const rateKey = `pay-verify:${getClientKey(req)}`;
+    const rate = checkRateLimit(rateKey, 25);
+    if (rate.blocked) {
+      res.status(429).json({ ok: false, error: 'Too many verification attempts.' });
+      return;
+    }
+    recordFailedAttempt(rateKey, 25);
+
+    const parsed = verifyPaymentSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ ok: false, error: 'Invalid payment verification payload.' });
+      return;
+    }
+
+    const {
+      gatewayId,
+      orderId,
+      razorpayOrderId,
+      razorpayPaymentId,
+      razorpaySignature,
+      cashfreeOrderId,
+      phonepeTransactionId,
+      instamojoPaymentId,
+      mode,
+      orderDetails,
+    } = parsed.data;
+
+    let verified = false;
+    let paymentReference = '';
+
+    if (gatewayId === 'razorpay') {
+      const secret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
+      if (!secret || !razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+        res.status(400).json({
+          ok: false,
+          verified: false,
+          error: 'Missing Razorpay signature details or server secret.',
+        });
+        return;
+      }
+      const valid = verifyRazorpaySignature(
+        razorpayOrderId,
+        razorpayPaymentId,
+        razorpaySignature,
+        secret
+      );
+      if (!valid) {
+        res.status(400).json({
+          ok: false,
+          verified: false,
+          error: 'Razorpay payment signature verification failed.',
+        });
+        return;
+      }
+      verified = true;
+      paymentReference = razorpayPaymentId;
+    } else if (gatewayId === 'cashfree' && cashfreeOrderId) {
+      const appId = (process.env.CASHFREE_APP_ID || '').trim();
+      const secretKey = (process.env.CASHFREE_SECRET_KEY || '').trim();
+      if (!appId || !secretKey) {
+        res.status(400).json({
+          ok: false,
+          verified: false,
+          error: 'Cashfree server secrets missing.',
+        });
+        return;
+      }
+      const safeOrderId = encodeURIComponent(cashfreeOrderId);
+      const url =
+        mode === 'live'
+          ? `https://api.cashfree.com/pg/orders/${safeOrderId}`
+          : `https://sandbox.cashfree.com/pg/orders/${safeOrderId}`;
+      try {
+        const resp = await fetch(url, {
+          headers: {
+            'x-client-id': appId,
+            'x-client-secret': secretKey,
+            'x-api-version': '2023-08-01',
+          },
+        });
+        const data = (await resp.json().catch(() => ({}))) as {
+          order_status?: string;
+          cf_order_id?: string | number;
+        };
+        verified = resp.ok && data.order_status === 'PAID';
+        paymentReference = String(data.cf_order_id || cashfreeOrderId);
+      } catch {
+        res.status(502).json({
+          ok: false,
+          verified: false,
+          error: 'Unable to verify Cashfree order.',
+        });
+        return;
+      }
+    } else if (gatewayId === 'phonepe' && phonepeTransactionId) {
+      const merchantId = (process.env.PHONEPE_MERCHANT_ID || '').trim();
+      const saltKey = (process.env.PHONEPE_SALT_KEY || '').trim();
+      const saltIndex = (process.env.PHONEPE_SALT_INDEX || '1').trim();
+      if (!merchantId || !saltKey) {
+        res.status(400).json({
+          ok: false,
+          verified: false,
+          error: 'PhonePe server secrets missing.',
+        });
+        return;
+      }
+      const apiPath = `/pg/v1/status/${encodeURIComponent(merchantId)}/${encodeURIComponent(phonepeTransactionId)}`;
+      const xVerify = computePhonePeVerifyHeader('', apiPath, saltKey, saltIndex);
+      const host =
+        mode === 'live'
+          ? 'https://api.phonepe.com/apis/hermes'
+          : 'https://api-preprod.phonepe.com/apis/pg-sandbox';
+      try {
+        const resp = await fetch(`${host}${apiPath}`, {
+          headers: {
+            'Content-Type': 'application/json',
+            'X-VERIFY': xVerify,
+            'X-MERCHANT-ID': merchantId,
+          },
+        });
+        const data = (await resp.json().catch(() => ({}))) as {
+          success?: boolean;
+          code?: string;
+          data?: { transactionId?: string; state?: string };
+        };
+        verified =
+          resp.ok &&
+          Boolean(data.success) &&
+          (data.code === 'PAYMENT_SUCCESS' || data.data?.state === 'COMPLETED');
+        paymentReference = data.data?.transactionId || phonepeTransactionId;
+      } catch {
+        res.status(502).json({
+          ok: false,
+          verified: false,
+          error: 'Unable to verify PhonePe transaction.',
+        });
+        return;
+      }
+    } else if (gatewayId === 'instamojo' && instamojoPaymentId) {
+      const apiKey = (process.env.INSTAMOJO_API_KEY || '').trim();
+      const authToken = (process.env.INSTAMOJO_AUTH_TOKEN || '').trim();
+      if (!apiKey || !authToken) {
+        res.status(400).json({
+          ok: false,
+          verified: false,
+          error: 'Instamojo server secrets missing.',
+        });
+        return;
+      }
+      const base =
+        mode === 'live'
+          ? 'https://www.instamojo.com/api/1.1/payments'
+          : 'https://test.instamojo.com/api/1.1/payments';
+      try {
+        const resp = await fetch(`${base}/${encodeURIComponent(instamojoPaymentId)}/`, {
+          headers: {
+            'X-Api-Key': apiKey,
+            'X-Auth-Token': authToken,
+          },
+        });
+        const data = (await resp.json().catch(() => ({}))) as {
+          success?: boolean;
+          payment?: { status?: string; payment_id?: string };
+        };
+        verified =
+          resp.ok && Boolean(data.success) && data.payment?.status === 'Credit';
+        paymentReference = data.payment?.payment_id || instamojoPaymentId;
+      } catch {
+        res.status(502).json({
+          ok: false,
+          verified: false,
+          error: 'Unable to verify Instamojo payment.',
+        });
+        return;
+      }
+    } else {
+      res.status(400).json({
+        ok: false,
+        verified: false,
+        error: 'Unsupported verification request for this gateway.',
+      });
+      return;
+    }
+
+    if (!verified) {
+      res.json({
+        ok: false,
+        verified: false,
+        paymentReference,
+        error: 'Payment is not marked as paid yet by the gateway.',
+      });
+      return;
+    }
+
+    let emailSent = false;
+    let emailMessage = '';
+    let downloadToken: string | undefined;
+
+    if (orderDetails) {
+      downloadToken = signDownloadEmailToken({
+        orderId,
+        referenceCode: orderDetails.referenceCode,
+        customerEmail: orderDetails.customerEmail,
+      });
+      const mailResult = await dispatchDigitalOrderDownloadEmail({
+        gatewayId,
+        paymentReference,
+        orderDetails,
+      });
+      emailSent = mailResult.emailSent;
+      emailMessage = mailResult.emailMessage;
+    }
+
+    res.json({
+      ok: true,
+      verified: true,
+      paymentReference,
+      emailSent,
+      emailMessage,
+      downloadToken,
+    });
+  });
+
+  // 17. Free (₹0) Digital Order Download Email Dispatch (Rate-Limited)
+  app.post('/api/payments/free-order-email', async (req, res) => {
+    const rateKey = `free-dl-email:${getClientKey(req)}`;
+    const rate = checkRateLimit(rateKey, 8);
+    if (rate.blocked) {
+      res.status(429).json({
+        ok: false,
+        emailSent: false,
+        error: 'Too many download email requests. Please wait a few minutes.',
+      });
+      return;
+    }
+    recordFailedAttempt(rateKey, 8);
+
+    const parsed = freeOrderEmailSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        ok: false,
+        emailSent: false,
+        error: parsed.error.issues[0]?.message || 'Invalid free order email payload.',
+      });
+      return;
+    }
+
+    const { orderId, orderDetails } = parsed.data;
+    const downloadToken = signDownloadEmailToken({
+      orderId,
+      referenceCode: orderDetails.referenceCode,
+      customerEmail: orderDetails.customerEmail,
+    });
+
+    const mailResult = await dispatchDigitalOrderDownloadEmail({
+      gatewayId: orderDetails.paymentMethod || 'razorpay',
+      paymentReference: 'FREE-INSTANT-ACCESS',
+      orderDetails,
+    });
+
+    res.json({
+      ok: true,
+      emailSent: mailResult.emailSent,
+      emailMessage: mailResult.emailMessage,
+      downloadToken,
+    });
+  });
+
+  // 18. Verified Customer Resend Download Email (Requires Server-Signed Download Token)
+  app.post('/api/payments/resend-download-email', async (req, res) => {
+    const rateKey = `resend-dl-email:${getClientKey(req)}`;
+    const rate = checkRateLimit(rateKey, 5);
+    if (rate.blocked) {
+      res.status(429).json({
+        ok: false,
+        emailSent: false,
+        error: 'Too many resend attempts. Please wait a few minutes.',
+      });
+      return;
+    }
+    recordFailedAttempt(rateKey, 5);
+
+    const parsed = resendDownloadEmailSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        ok: false,
+        emailSent: false,
+        error: parsed.error.issues[0]?.message || 'Invalid resend request.',
+      });
+      return;
+    }
+
+    const { orderId, downloadToken, orderDetails } = parsed.data;
+    const tokenOk = verifyDownloadEmailToken(downloadToken, {
+      orderId,
+      referenceCode: orderDetails.referenceCode,
+      customerEmail: orderDetails.customerEmail,
+    });
+    if (!tokenOk) {
+      res.status(403).json({
+        ok: false,
+        emailSent: false,
+        error: 'Download email verification token expired or invalid.',
+      });
+      return;
+    }
+
+    const mailResult = await dispatchDigitalOrderDownloadEmail({
+      gatewayId: orderDetails.paymentMethod || 'razorpay',
+      paymentReference: orderDetails.paymentReference,
+      orderDetails,
+    });
+
+    res.json({
+      ok: true,
+      emailSent: mailResult.emailSent,
+      emailMessage: mailResult.emailMessage,
+    });
+  });
+
+  // 19. Admin Send / Resend Digital Download Email to Buyer (Admin Authenticated Only)
+  app.post('/api/admin/orders/send-download-email', requireAdminSession, async (req, res) => {
+    const rateKey = `admin-dl-email:${getClientKey(req)}`;
+    const rate = checkRateLimit(rateKey, 20);
+    if (rate.blocked) {
+      res.status(429).json({
+        ok: false,
+        error: 'Too many order emails sent in a short window. Please wait a few minutes.',
+      });
+      return;
+    }
+    recordFailedAttempt(rateKey, 20);
+
+    const parsed = adminSendOrderEmailSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        ok: false,
+        error: parsed.error.issues[0]?.message || 'Invalid order email payload.',
+      });
+      return;
+    }
+
+    const { orderDetails } = parsed.data;
+    const mailResult = await dispatchDigitalOrderDownloadEmail({
+      gatewayId: orderDetails.paymentMethod || 'razorpay',
+      paymentReference: orderDetails.paymentReference,
+      orderDetails,
+    });
+
+    res.json({
+      ok: true,
+      emailSent: mailResult.emailSent,
+      message: mailResult.emailMessage,
     });
   });
 

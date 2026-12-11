@@ -181,6 +181,11 @@ export const PackagesPageLazy = createLazyComponent(() =>
     default: mod.PackagesPage,
   }))
 );
+export const ShopPageLazy = createLazyComponent(() =>
+  import('../pages/ShopPage').then((mod) => ({
+    default: mod.ShopPage,
+  }))
+);
 export const BlogPageLazy = createLazyComponent(() =>
   import('../pages/BlogPage').then((mod) => ({ default: mod.BlogPage }))
 );

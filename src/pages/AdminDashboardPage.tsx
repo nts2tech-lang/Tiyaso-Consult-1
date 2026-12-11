@@ -4,6 +4,7 @@ import {
   BarChart3,
   Briefcase,
   CalendarCheck2,
+  CreditCard,
   Download,
   FileText,
   Globe2,
@@ -15,6 +16,7 @@ import {
   Palette,
   PhoneCall,
   ShieldCheck,
+  ShoppingBag,
   Users,
 } from 'lucide-react';
 import { AdminAuthGate } from '../components/admin/AdminAuthGate';
@@ -87,11 +89,23 @@ const SeoBacklinkHubPanel = lazy(() =>
     default: m.SeoBacklinkHubPanel,
   }))
 );
+const ShopManagementPanel = lazy(() =>
+  import('../components/admin/ShopManagementPanel').then((m) => ({
+    default: m.ShopManagementPanel,
+  }))
+);
+const PaymentGatewaysPanel = lazy(() =>
+  import('../components/admin/PaymentGatewaysPanel').then((m) => ({
+    default: m.PaymentGatewaysPanel,
+  }))
+);
 
 type AdminTab =
   | 'analytics'
   | 'seo'
   | 'packages'
+  | 'shop'
+  | 'payments'
   | 'services'
   | 'faqs'
   | 'testimonials'
@@ -196,6 +210,8 @@ export function AdminDashboardPage() {
     { id: 'analytics', label: 'Analytics & Reports', icon: BarChart3 },
     { id: 'seo', label: 'SEO, AI & Backlinks', icon: Globe2 },
     { id: 'packages', label: 'Package Management', icon: Layers },
+    { id: 'shop', label: 'Digital Shop & Orders', icon: ShoppingBag },
+    { id: 'payments', label: 'Payment Gateways', icon: CreditCard },
     { id: 'services', label: 'Services Manager', icon: Briefcase },
     { id: 'faqs', label: 'Vertical FAQs & SEO', icon: HelpCircle },
     { id: 'testimonials', label: 'Client Testimonials', icon: MessageSquareQuote },
@@ -522,6 +538,8 @@ export function AdminDashboardPage() {
               >
                 {activeTab === 'seo' && <SeoBacklinkHubPanel />}
                 {activeTab === 'packages' && <PackageManagementPanel />}
+                {activeTab === 'shop' && <ShopManagementPanel />}
+                {activeTab === 'payments' && <PaymentGatewaysPanel />}
                 {activeTab === 'services' && <ServicesManagerPanel />}
                 {activeTab === 'faqs' && <FaqManagerPanel />}
                 {activeTab === 'testimonials' && <TestimonialsManagerPanel />}

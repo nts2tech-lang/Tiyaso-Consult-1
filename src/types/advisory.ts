@@ -15,6 +15,7 @@ export type StaticRoutePath =
   | '/about'
   | '/services'
   | '/packages'
+  | '/shop'
   | '/services/business-growth'
   | '/services/play-school'
   | '/services/election-campaign'
@@ -235,6 +236,7 @@ export interface EmailNotification {
     | 'appointment_status'
     | 'contact_acknowledgement'
     | 'package_enquiry_acknowledgement'
+    | 'digital_order_confirmation'
     | 'newsletter_welcome'
     | 'security_alert';
   preview: string;
@@ -360,4 +362,111 @@ export interface PackageEnquiry {
   createdAt: string;
   updatedAt: string;
 }
+
+export type DigitalProductCategory =
+  | 'pdf'
+  | 'documents'
+  | 'software'
+  | 'templates';
+
+export type DigitalDeliveryMethod = 'instant_download' | 'email_and_whatsapp';
+
+export type DigitalOrderStatus =
+  | 'Pending Payment'
+  | 'Payment Verified'
+  | 'Delivered'
+  | 'Cancelled';
+
+export type PaymentGatewayId =
+  | 'razorpay'
+  | 'cashfree'
+  | 'paytm'
+  | 'payu'
+  | 'phonepe'
+  | 'instamojo';
+
+export type PaymentGatewayMode = 'test' | 'live';
+
+export type DigitalPaymentMethod = PaymentGatewayId;
+
+export interface PaymentGatewayConfig {
+  id: PaymentGatewayId;
+  name: string;
+  tagline: string;
+  checkoutDescription: string;
+  supportedModes: string[];
+  enabled: boolean;
+  isDefault: boolean;
+  mode: PaymentGatewayMode;
+  checkoutUrl: string;
+  displayOrder: number;
+  updatedAt: string;
+}
+
+export interface DigitalProduct {
+  id: string;
+  title: string;
+  slug: string;
+  category: DigitalProductCategory;
+  vertical?: VerticalSlug;
+  shortDescription: string;
+  fullDescription: string;
+  price: number;
+  originalPrice: number | null;
+  currency: string;
+  fileFormat: string;
+  fileSize: string;
+  version: string;
+  licenseType: string;
+  deliveryMethod: DigitalDeliveryMethod;
+  downloadUrl: string;
+  previewHighlights: string[];
+  systemRequirements: string;
+  coverImage: string;
+  badgeText: string;
+  featured: boolean;
+  isPublished: boolean;
+  isActive: boolean;
+  displayOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DigitalCartItem {
+  productId: string;
+  quantity: number;
+}
+
+export interface DigitalOrderItem {
+  productId: string;
+  title: string;
+  category: DigitalProductCategory;
+  fileFormat: string;
+  unitPrice: number;
+  quantity: number;
+  lineTotal: number;
+  downloadUrl?: string;
+}
+
+export interface DigitalOrder {
+  id: string;
+  referenceCode: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  organization: string;
+  city: string;
+  items: DigitalOrderItem[];
+  subtotal: number;
+  discountAmount: number;
+  totalAmount: number;
+  currency: string;
+  paymentMethod: DigitalPaymentMethod;
+  paymentReference: string;
+  notes: string;
+  status: DigitalOrderStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
 

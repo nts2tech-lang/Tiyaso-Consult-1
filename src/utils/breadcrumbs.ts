@@ -15,6 +15,7 @@ const STATIC_SEGMENT_LABELS: Record<string, string> = {
   about: 'About Us',
   services: 'Our Services',
   packages: 'Packages',
+  shop: 'Digital Shop',
   blog: 'News & Blog',
   contact: 'Contact Us',
   'privacy-policy': 'Privacy Policy',

@@ -59,6 +59,7 @@
 - [About Us](https://tiyaso.com/about): Corporate overview of Tiyaso Private Limited / Tiyaso Pvt Ltd (CIN: U70200DC2026PTC472567), Director's Message from Sudama (Ankit), institutional methodology, and pan-India delivery standards.
 - [All Services](https://tiyaso.com/services): Searchable directory of all 270+ consulting services across 4 verticals.
 - [Consulting Packages](https://tiyaso.com/packages): NGO Service Packages, Business Starter/Pro/Pro Max Packages, and Election Campaign Packages.
+- [Digital Shop](https://tiyaso.com/shop): Ready-to-use PDF guides, editable NGO/Play School/MCA legal documents, financial models, and School/NGO ERP software with instant digital delivery.
 - [News & Advisory Blog](https://tiyaso.com/blog): Compliance playbooks on 12A/80G/CSR-1, GST/ITR/MCA compliance, Montessori preschool setup, MSME franchising, and election booth compliance.
 - [Contact & Consultation Booking](https://tiyaso.com/contact): Live office address, phone, WhatsApp, email, and consultation booking for any vertical.
 

@@ -33,6 +33,7 @@ function getMobileRouteContext(
   if (route === '/') return { title: '', backTo: null };
   if (route === '/services') return { title: t('nav.services'), backTo: '/' };
   if (route === '/packages') return { title: t('nav.packages'), backTo: '/' };
+  if (route === '/shop') return { title: t('nav.shop'), backTo: '/' };
   if (route.startsWith('/services/')) {
     const slug = route.replace('/services/', '') as VerticalSlug;
     const copy = getVerticalCopy(slug);
@@ -61,8 +62,10 @@ export function Navbar() {
     setSearchOpen,
     openBookingModal,
     siteConfig,
+    shopCart,
   } = useAdvisory();
   const { t, getVerticalCopy } = useLanguage();
+  const shopCartCount = shopCart.reduce((sum, item) => sum + item.quantity, 0);
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [servicesMenuOpen, setServicesMenuOpen] = useState(false);
@@ -222,10 +225,10 @@ export function Navbar() {
             )}
           </div>
 
-          {/* Zone 2: 6 concise single-line text nav links (Desktop) */}
+          {/* Zone 2: Concise single-line text nav links (Desktop) */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden lg:flex items-center gap-6 text-sm font-medium"
+            className="hidden lg:flex items-center gap-4 xl:gap-5 text-sm font-medium"
           >
             <a
               href="/"
@@ -350,6 +353,27 @@ export function Navbar() {
               }`}
             >
               {t('nav.packages')}
+            </a>
+
+            <a
+              href="/shop"
+              aria-current={route === '/shop' ? 'page' : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                handleNav('/shop');
+              }}
+              className={`whitespace-nowrap shrink-0 py-1 transition-colors border-b-2 ${
+                route === '/shop'
+                  ? 'text-[#0B2559] dark:text-[#E0A82E] border-[#C8921F]'
+                  : 'text-slate-600 dark:text-slate-300 border-transparent hover:text-[#0B2559] dark:hover:text-white'
+              }`}
+            >
+              {t('nav.shop')}
+              {shopCartCount > 0 ? (
+                <span className="ml-1 font-mono text-xs text-[#A37010] dark:text-[#E0A82E] tabular-nums">
+                  ({shopCartCount})
+                </span>
+              ) : null}
             </a>
 
             <a
@@ -602,6 +626,7 @@ export function Navbar() {
                   {(
                     [
                       { label: t('nav.mobilePackages'), to: '/packages' },
+                      { label: t('nav.mobileShop'), to: '/shop' },
                       { label: t('nav.mobileServices'), to: '/services' },
                       { label: t('nav.mobileAbout'), to: '/about' },
                       { label: t('nav.mobileBlog'), to: '/blog' },

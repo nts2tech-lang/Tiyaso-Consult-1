@@ -48,6 +48,8 @@ export function ServicesManagerPanel() {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const visibleServices = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -97,13 +99,17 @@ export function ServicesManagerPanel() {
   const handleDeleteService = async (id: string, svcTitle: string) => {
     setFeedback(null);
     setErrorMsg(null);
+    setDeletingId(id);
     try {
       await deleteService(id);
-      setFeedback(`Removed "${svcTitle}" from Cloud Firestore.`);
+      setConfirmDeleteId(null);
+      setFeedback(`Removed "${svcTitle}" successfully.`);
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : 'Unable to remove service right now.'
       );
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -289,17 +295,37 @@ export function ServicesManagerPanel() {
                     {svc.subCategory || '—'}
                   </td>
                   <td className="py-2.5 px-4 text-right">
-                    {canEdit && (
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteService(svc.id, svc.title)}
-                        aria-label={`Delete ${svc.title}`}
-                        className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 hover:underline"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Remove</span>
-                      </button>
-                    )}
+                    {canEdit &&
+                      (confirmDeleteId === svc.id ? (
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={deletingId === svc.id}
+                            onClick={() => void handleDeleteService(svc.id, svc.title)}
+                            className="px-2 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold disabled:opacity-60 cursor-pointer"
+                          >
+                            {deletingId === svc.id ? 'Removing...' : 'Confirm'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingId === svc.id}
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2 py-1 rounded-md border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[11px] cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(svc.id)}
+                          aria-label={`Delete ${svc.title}`}
+                          className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Remove</span>
+                        </button>
+                      ))}
                   </td>
                 </tr>
               ))}
@@ -331,6 +357,8 @@ export function BlogCmsPanel() {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -386,13 +414,17 @@ export function BlogCmsPanel() {
   const handleDeleteBlog = async (id: string, postTitle: string) => {
     setFeedback(null);
     setErrorMsg(null);
+    setDeletingId(id);
     try {
       await deleteBlogPost(id);
-      setFeedback(`Deleted "${postTitle}" from Cloud Firestore.`);
+      setConfirmDeleteId(null);
+      setFeedback(`Deleted "${postTitle}" successfully.`);
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : 'Unable to delete blog post.'
       );
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -571,22 +603,44 @@ export function BlogCmsPanel() {
                 </td>
                 <td className="py-3 px-4 text-right space-x-3">
                   {canEdit && (
-                    <>
+                    <div className="inline-flex items-center justify-end gap-3">
                       <button
                         type="button"
                         onClick={() => void handleToggleBlog(post.id)}
-                        className="text-[#0B2559] dark:text-[#E0A82E] hover:underline font-medium"
+                        className="text-[#0B2559] dark:text-[#E0A82E] hover:underline font-medium cursor-pointer"
                       >
                         {post.published ? 'Unpublish' : 'Publish'}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteBlog(post.id, post.title)}
-                        className="text-rose-600 dark:text-rose-400 hover:underline font-medium"
-                      >
-                        Delete
-                      </button>
-                    </>
+                      {confirmDeleteId === post.id ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={deletingId === post.id}
+                            onClick={() => void handleDeleteBlog(post.id, post.title)}
+                            className="px-2 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold disabled:opacity-60 cursor-pointer"
+                          >
+                            {deletingId === post.id ? 'Deleting...' : 'Confirm'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingId === post.id}
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2 py-1 rounded-md border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[11px] cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(post.id)}
+                          aria-label={`Delete ${post.title}`}
+                          className="text-rose-600 dark:text-rose-400 hover:underline font-medium cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      )}
+                    </div>
                   )}
                 </td>
               </tr>
@@ -1329,6 +1383,8 @@ export function FaqManagerPanel() {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const visibleFaqs = useMemo(() => {
     return faqs
@@ -1373,13 +1429,17 @@ export function FaqManagerPanel() {
   const handleDeleteFaq = async (id: string) => {
     setFeedback(null);
     setErrorMsg(null);
+    setDeletingId(id);
     try {
       await deleteFaq(id);
-      setFeedback('Removed FAQ from Cloud Firestore.');
+      setConfirmDeleteId(null);
+      setFeedback('Removed FAQ successfully.');
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : 'Unable to remove FAQ right now.'
       );
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -1594,17 +1654,37 @@ export function FaqManagerPanel() {
                   {faq.answer}
                 </p>
               </div>
-              {canEdit && (
-                <button
-                  type="button"
-                  onClick={() => void handleDeleteFaq(faq.id)}
-                  aria-label={`Delete FAQ ${faq.question}`}
-                  className="inline-flex items-center gap-1 text-xs text-rose-600 dark:text-rose-400 hover:underline shrink-0"
-                >
-                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Remove</span>
-                </button>
-              )}
+              {canEdit &&
+                (confirmDeleteId === faq.id ? (
+                  <div className="inline-flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={deletingId === faq.id}
+                      onClick={() => void handleDeleteFaq(faq.id)}
+                      className="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold disabled:opacity-60 cursor-pointer"
+                    >
+                      {deletingId === faq.id ? 'Removing...' : 'Confirm'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deletingId === faq.id}
+                      onClick={() => setConfirmDeleteId(null)}
+                      className="px-2 py-1 rounded-md border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[11px] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteId(faq.id)}
+                    aria-label={`Delete FAQ ${faq.question}`}
+                    className="inline-flex items-center gap-1 text-xs text-rose-600 dark:text-rose-400 hover:underline shrink-0 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Remove</span>
+                  </button>
+                ))}
             </div>
           ))}
         </div>

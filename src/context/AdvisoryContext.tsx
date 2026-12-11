@@ -53,6 +53,11 @@ import {
   INITIAL_PACKAGE_ENQUIRIES,
 } from '../data/packages';
 import {
+  INITIAL_DIGITAL_PRODUCTS,
+  LEGACY_DEMO_DIGITAL_PRODUCT_IDS,
+} from '../data/shopProducts';
+import { INITIAL_PAYMENT_GATEWAYS } from '../data/paymentGateways';
+import {
   auth,
   db,
   googleProvider,
@@ -66,12 +71,20 @@ import type {
   BlogPost,
   CloudBackup,
   ContactInquiry,
+  DigitalCartItem,
+  DigitalOrder,
+  DigitalOrderStatus,
+  DigitalPaymentMethod,
+  DigitalProduct,
   EmailNotification,
   FaqItem,
   NewsletterSubscriber,
   PackageCategory,
   PackageEnquiry,
   PackageEnquiryStatus,
+  PaymentGatewayConfig,
+  PaymentGatewayId,
+  PaymentGatewayMode,
   RoleKey,
   RoutePath,
   ServiceItem,
@@ -141,6 +154,21 @@ import {
   sanitizeServiceItemPayload,
   sanitizeSiteConfigPayload,
 } from '../utils/firestoreSanitizers';
+import {
+  addItemToCart,
+  computeCartTotals,
+  removeItemFromCart,
+  sanitizeDigitalOrderPayload,
+  sanitizeDigitalProductPayload,
+  setCartItemQuantity,
+} from '../utils/shop';
+import type { ServerGatewaySecretStatus } from '../utils/paymentCrypto';
+import {
+  isValidPaymentGatewayId,
+  mergePaymentGatewaysWithDefaults,
+  sanitizePaymentGatewayPayload,
+  setDefaultPaymentGateway,
+} from '../utils/paymentGateways';
 import { generateReferenceCode, slugify } from '../utils/validators';
 
 const STORAGE_KEYS = {
@@ -162,7 +190,57 @@ const STORAGE_KEYS = {
   packages: 'tiyaso_packages_v3',
   packageEnquiries: 'tiyaso_package_enquiries_v1',
   testimonials: 'tiyaso_testimonials_v1',
+  digitalProducts: 'tiyaso_digital_products_v2',
+  digitalOrders: 'tiyaso_digital_orders_v1',
+  shopCart: 'tiyaso_shop_cart_v1',
+  customerOrders: 'tiyaso_customer_orders_v1',
+  paymentGateways: 'tiyaso_payment_gateways_v1',
+  deletedRecordIds: 'tiyaso_deleted_record_ids_v1',
 };
+
+type DeletableEntityBucket =
+  | 'services'
+  | 'faqs'
+  | 'blogPosts'
+  | 'packages'
+  | 'testimonials'
+  | 'digitalProducts'
+  | 'digitalOrders';
+
+type DeletedRecordMap = Record<DeletableEntityBucket, string[]>;
+
+const EMPTY_DELETED_RECORDS: DeletedRecordMap = {
+  services: [],
+  faqs: [],
+  blogPosts: [],
+  packages: [],
+  testimonials: [],
+  digitalProducts: [],
+  digitalOrders: [],
+};
+
+function loadDeletedRecordSet(bucket: DeletableEntityBucket): Set<string> {
+  const all = loadLocal<Partial<DeletedRecordMap>>(
+    STORAGE_KEYS.deletedRecordIds,
+    EMPTY_DELETED_RECORDS
+  );
+  const list = Array.isArray(all[bucket]) ? all[bucket] : [];
+  return new Set(list.filter((id): id is string => typeof id === 'string'));
+}
+
+function recordDeletedEntityId(bucket: DeletableEntityBucket, id: string): void {
+  const all = loadLocal<Partial<DeletedRecordMap>>(
+    STORAGE_KEYS.deletedRecordIds,
+    EMPTY_DELETED_RECORDS
+  );
+  const nextSet = new Set(Array.isArray(all[bucket]) ? all[bucket] : []);
+  nextSet.add(id);
+  saveLocal(STORAGE_KEYS.deletedRecordIds, {
+    ...EMPTY_DELETED_RECORDS,
+    ...all,
+    [bucket]: Array.from(nextSet).slice(-400),
+  });
+}
 
 const INITIAL_TESTIMONIALS: Testimonial[] = TESTIMONIALS.map((item, idx) => ({
   ...item,
@@ -257,6 +335,12 @@ interface AdvisoryContextValue {
   packages: AdvisoryPackage[];
   packageEnquiries: PackageEnquiry[];
   testimonials: Testimonial[];
+  digitalProducts: DigitalProduct[];
+  digitalOrders: DigitalOrder[];
+  shopCart: DigitalCartItem[];
+  recentCustomerOrders: DigitalOrder[];
+  paymentGateways: PaymentGatewayConfig[];
+  digitalProductsLoading: boolean;
   packagesLoading: boolean;
   servicesLoading: boolean;
   testimonialsLoading: boolean;
@@ -465,6 +549,60 @@ interface AdvisoryContextValue {
   reorderTestimonial: (id: string, direction: 'up' | 'down') => Promise<void>;
   syncTestimonialsToCloud: () => Promise<number>;
 
+  // Digital Shop Cart, Public Checkout & Admin Management
+  addToShopCart: (productId: string, quantity?: number) => void;
+  updateShopCartQuantity: (productId: string, quantity: number) => void;
+  removeFromShopCart: (productId: string) => void;
+  clearShopCart: () => void;
+  submitDigitalOrder: (input: {
+    customerName: string;
+    customerEmail: string;
+    customerPhone: string;
+    organization?: string;
+    city?: string;
+    paymentMethod: DigitalPaymentMethod;
+    paymentReference?: string;
+    notes?: string;
+  }) => Promise<{ order: DigitalOrder; notification: EmailNotification }>;
+  saveDigitalProduct: (product: DigitalProduct) => Promise<DigitalProduct>;
+  deleteDigitalProduct: (id: string) => Promise<void>;
+  toggleDigitalProductPublish: (id: string) => Promise<void>;
+  syncDigitalProductsToCloud: () => Promise<number>;
+  updateDigitalOrderStatus: (
+    id: string,
+    status: DigitalOrderStatus,
+    notes?: string
+  ) => Promise<void>;
+  deleteDigitalOrder: (id: string) => Promise<void>;
+  markCustomerOrderVerified: (
+    orderId: string,
+    details: {
+      paymentReference?: string;
+      status?: DigitalOrderStatus;
+      emailSent?: boolean;
+    }
+  ) => Promise<DigitalOrder | null>;
+  sendDigitalOrderDownloadEmail: (
+    order: DigitalOrder
+  ) => Promise<{ ok: boolean; emailSent: boolean; message: string }>;
+
+  // Payment Gateway Integration (Non-Secret Operational Config + Server Status)
+  savePaymentGateway: (
+    gateway: PaymentGatewayConfig
+  ) => Promise<{ gateway: PaymentGatewayConfig; syncedToCloud: boolean }>;
+  togglePaymentGatewayEnabled: (
+    id: PaymentGatewayId
+  ) => Promise<{ syncedToCloud: boolean }>;
+  setDefaultGateway: (
+    id: PaymentGatewayId
+  ) => Promise<{ syncedToCloud: boolean }>;
+  syncPaymentGatewaysToCloud: () => Promise<number>;
+  fetchPaymentGatewayServerStatus: () => Promise<ServerGatewaySecretStatus[]>;
+  testPaymentGatewayConnection: (
+    id: PaymentGatewayId,
+    mode: PaymentGatewayMode
+  ) => Promise<{ ok: boolean; message: string }>;
+
   // Public advisory session cache controls
   refreshAdvisoryData: (force?: boolean) => Promise<void>;
   clearAdvisoryCache: () => void;
@@ -488,16 +626,19 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
   const [bookingPrefill, setBookingPrefill] = useState<BookingPrefill>({});
 
   const mergeSeededServices = (stored: ServiceItem[]): ServiceItem[] => {
+    const deletedIds = loadDeletedRecordSet('services');
     const byId = new Map<string, ServiceItem>();
     const existingKeys = new Set<string>();
     const normalizeKey = (vertical: string, title: string) =>
       `${vertical}::${title.trim().toLowerCase().replace(/\s+/g, ' ')}`;
 
     for (const item of stored) {
+      if (deletedIds.has(item.id)) continue;
       byId.set(item.id, item);
       existingKeys.add(normalizeKey(item.vertical, item.title));
     }
     for (const seed of INITIAL_SERVICES) {
+      if (deletedIds.has(seed.id)) continue;
       const key = normalizeKey(seed.vertical, seed.title);
       if (!byId.has(seed.id) && !existingKeys.has(key)) {
         byId.set(seed.id, seed);
@@ -508,13 +649,16 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
   };
 
   const mergeSeededBlogPosts = (stored: BlogPost[]): BlogPost[] => {
+    const deletedIds = loadDeletedRecordSet('blogPosts');
     const byId = new Map<string, BlogPost>();
     const existingSlugs = new Set<string>();
     for (const post of stored) {
+      if (deletedIds.has(post.id)) continue;
       byId.set(post.id, post);
       existingSlugs.add(post.slug.trim().toLowerCase());
     }
     for (const seed of INITIAL_BLOG_POSTS) {
+      if (deletedIds.has(seed.id)) continue;
       const slugKey = seed.slug.trim().toLowerCase();
       if (!byId.has(seed.id) && !existingSlugs.has(slugKey)) {
         byId.set(seed.id, seed);
@@ -535,8 +679,10 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     );
   });
   const [faqs, setFaqs] = useState<FaqItem[]>(() => {
+    const deletedFaqIds = loadDeletedRecordSet('faqs');
     const cached = readSessionCache<FaqItem[]>(ADVISORY_SESSION_CACHE_KEYS.faqs);
-    return cached ?? loadLocal(STORAGE_KEYS.faqs, INITIAL_FAQS);
+    const source = cached ?? loadLocal(STORAGE_KEYS.faqs, INITIAL_FAQS);
+    return source.filter((f) => !deletedFaqIds.has(f.id));
   });
   const [blogPosts, setBlogPosts] = useState<BlogPost[]>(() => {
     const cached = readSessionCache<BlogPost[]>(
@@ -646,6 +792,46 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
   );
   const [blogPostsLoading, setBlogPostsLoading] = useState<boolean>(
     () => !isSessionCacheFresh(ADVISORY_SESSION_CACHE_KEYS.blogPosts)
+  );
+  const [digitalProducts, setDigitalProducts] = useState<DigitalProduct[]>(() => {
+    const cached = readSessionCache<DigitalProduct[]>(
+      ADVISORY_SESSION_CACHE_KEYS.digitalProducts
+    );
+    if (cached) {
+      return cached.filter((p) => !LEGACY_DEMO_DIGITAL_PRODUCT_IDS.has(p.id));
+    }
+    const saved = loadLocal<DigitalProduct[]>(
+      STORAGE_KEYS.digitalProducts,
+      INITIAL_DIGITAL_PRODUCTS
+    );
+    return saved.filter((p) => !LEGACY_DEMO_DIGITAL_PRODUCT_IDS.has(p.id));
+  });
+  const [digitalOrders, setDigitalOrders] = useState<DigitalOrder[]>(() =>
+    loadLocal<DigitalOrder[]>(STORAGE_KEYS.digitalOrders, [])
+  );
+  const [shopCart, setShopCart] = useState<DigitalCartItem[]>(() =>
+    loadLocal<DigitalCartItem[]>(STORAGE_KEYS.shopCart, [])
+  );
+  const [recentCustomerOrders, setRecentCustomerOrders] = useState<DigitalOrder[]>(
+    () => loadLocal<DigitalOrder[]>(STORAGE_KEYS.customerOrders, [])
+  );
+  const [paymentGateways, setPaymentGateways] = useState<PaymentGatewayConfig[]>(
+    () => {
+      const cached = readSessionCache<PaymentGatewayConfig[]>(
+        ADVISORY_SESSION_CACHE_KEYS.paymentGateways
+      );
+      if (cached && Array.isArray(cached) && cached.length > 0) {
+        return mergePaymentGatewaysWithDefaults(cached);
+      }
+      const saved = loadLocal<PaymentGatewayConfig[]>(
+        STORAGE_KEYS.paymentGateways,
+        INITIAL_PAYMENT_GATEWAYS
+      );
+      return mergePaymentGatewaysWithDefaults(saved);
+    }
+  );
+  const [digitalProductsLoading, setDigitalProductsLoading] = useState<boolean>(
+    () => !isSessionCacheFresh(ADVISORY_SESSION_CACHE_KEYS.digitalProducts)
   );
   const [packagesError, setPackagesError] = useState<string | null>(null);
   const [pageViews, setPageViews] = useState<number>(1284);
@@ -798,6 +984,11 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         } else if (event.key === STORAGE_KEYS.testimonials) {
           const parsed = JSON.parse(event.newValue) as Testimonial[];
           if (Array.isArray(parsed)) setTestimonials(parsed);
+        } else if (event.key === STORAGE_KEYS.paymentGateways) {
+          const parsed = JSON.parse(event.newValue) as PaymentGatewayConfig[];
+          if (Array.isArray(parsed)) {
+            setPaymentGateways(mergePaymentGatewaysWithDefaults(parsed));
+          }
         }
       } catch {
         // Ignore malformed cross-tab storage payloads
@@ -847,6 +1038,23 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     [packageEnquiries]
   );
   useEffect(() => saveLocal(STORAGE_KEYS.testimonials, testimonials), [testimonials]);
+  useEffect(
+    () => saveLocal(STORAGE_KEYS.digitalProducts, digitalProducts),
+    [digitalProducts]
+  );
+  useEffect(
+    () => saveLocal(STORAGE_KEYS.digitalOrders, digitalOrders),
+    [digitalOrders]
+  );
+  useEffect(() => saveLocal(STORAGE_KEYS.shopCart, shopCart), [shopCart]);
+  useEffect(
+    () => saveLocal(STORAGE_KEYS.customerOrders, recentCustomerOrders),
+    [recentCustomerOrders]
+  );
+  useEffect(
+    () => saveLocal(STORAGE_KEYS.paymentGateways, paymentGateways),
+    [paymentGateways]
+  );
 
   // Keyboard shortcut Cmd/Ctrl+K for global search
   useEffect(() => {
@@ -904,6 +1112,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     packageCategories,
     packages,
     testimonials,
+    digitalProducts,
   });
   publicDataRef.current = {
     siteConfig,
@@ -913,6 +1122,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     packageCategories,
     packages,
     testimonials,
+    digitalProducts,
   };
 
   // Load public siteConfig & advisory catalog from Firestore in parallel using
@@ -1164,6 +1374,91 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           if (isMountedRef.current) setTestimonialsLoading(false);
         }
       })(),
+      (async () => {
+        if (!forceRefresh) {
+          const cached = readSessionCache<DigitalProduct[]>(
+            ADVISORY_SESSION_CACHE_KEYS.digitalProducts
+          );
+          if (cached && isMountedRef.current) {
+            setDigitalProducts(
+              cached.filter((p) => !LEGACY_DEMO_DIGITAL_PRODUCT_IDS.has(p.id))
+            );
+            setDigitalProductsLoading(false);
+          }
+        }
+        try {
+          const shopSnap = await getDocs(
+            query(
+              collection(db, 'digitalProducts'),
+              where('isPublished', '==', true),
+              where('isActive', '==', true)
+            )
+          );
+          if (!isMountedRef.current) return;
+          const resolvedProducts = shopSnap.empty
+            ? []
+            : shopSnap.docs
+                .map((d) => sanitizeDigitalProductPayload(d.data() as DigitalProduct))
+                .filter((p) => !LEGACY_DEMO_DIGITAL_PRODUCT_IDS.has(p.id))
+                .sort((a, b) => a.displayOrder - b.displayOrder);
+          setDigitalProducts(resolvedProducts);
+          writeSessionCache(
+            ADVISORY_SESSION_CACHE_KEYS.digitalProducts,
+            resolvedProducts
+          );
+        } catch {
+          // Keep current local digital products if Firestore is offline
+        } finally {
+          if (isMountedRef.current) setDigitalProductsLoading(false);
+        }
+      })(),
+      (async () => {
+        if (!forceRefresh) {
+          const cached = readSessionCache<PaymentGatewayConfig[]>(
+            ADVISORY_SESSION_CACHE_KEYS.paymentGateways
+          );
+          if (cached && Array.isArray(cached) && cached.length > 0 && isMountedRef.current) {
+            setPaymentGateways(mergePaymentGatewaysWithDefaults(cached));
+          }
+        }
+        try {
+          const gwSnap = await getDocs(
+            query(
+              collection(db, 'paymentGateways'),
+              where('enabled', '==', true)
+            )
+          );
+          if (!isMountedRef.current) return;
+          if (!gwSnap.empty) {
+            const enabledById = new Map<string, PaymentGatewayConfig>();
+            gwSnap.docs.forEach((d) => {
+              const raw = d.data() as Partial<PaymentGatewayConfig>;
+              const candidateId = raw.id ?? d.id;
+              if (!isValidPaymentGatewayId(candidateId)) return;
+              const sanitized = sanitizePaymentGatewayPayload({
+                ...raw,
+                id: candidateId,
+              });
+              if (sanitized) enabledById.set(sanitized.id, sanitized);
+            });
+            if (enabledById.size > 0) {
+              const resolved = INITIAL_PAYMENT_GATEWAYS.map((base) => {
+                const remote = enabledById.get(base.id);
+                return remote
+                  ? remote
+                  : { ...base, enabled: false, isDefault: false };
+              }).sort((a, b) => a.displayOrder - b.displayOrder);
+              setPaymentGateways(resolved);
+              writeSessionCache(
+                ADVISORY_SESSION_CACHE_KEYS.paymentGateways,
+                resolved
+              );
+            }
+          }
+        } catch {
+          // Keep current local payment gateway defaults if Firestore is offline or unseeded
+        }
+      })(),
     ]);
   }, []);
 
@@ -1174,6 +1469,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         setPackagesLoading(true);
         setTestimonialsLoading(true);
         setBlogPostsLoading(true);
+        setDigitalProductsLoading(true);
       }
       await hydratePublicFirestore(force);
     },
@@ -1393,9 +1689,14 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           try {
             const faqSnap = await getDocs(collection(db, 'faqs'));
             if (active && !faqSnap.empty) {
+              const deletedFaqIds = loadDeletedRecordSet('faqs');
               const remote = faqSnap.docs.map((d) => d.data() as FaqItem);
-              const byId = new Map(INITIAL_FAQS.map((f) => [f.id, f]));
-              remote.forEach((r) => byId.set(r.id, r));
+              const byId = new Map(
+                INITIAL_FAQS.filter((f) => !deletedFaqIds.has(f.id)).map((f) => [f.id, f])
+              );
+              remote.forEach((r) => {
+                if (!deletedFaqIds.has(r.id)) byId.set(r.id, r);
+              });
               const merged = Array.from(byId.values()).sort(
                 (a, b) => a.order - b.order
               );
@@ -1613,6 +1914,74 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
             }
           } catch (err) {
             handleFirestoreError(err, OperationType.LIST, 'testimonials', false);
+          }
+        })(),
+        (async () => {
+          try {
+            const [prodSnap, ordSnap] = await Promise.all([
+              getDocs(collection(db, 'digitalProducts')).catch(() => null),
+              getDocs(collection(db, 'digitalOrders')).catch(() => null),
+            ]);
+            if (!active) return;
+            if (prodSnap) {
+              if (prodSnap.empty) {
+                setDigitalProducts([]);
+              } else {
+                const legacyDemoDocs = prodSnap.docs.filter((d) =>
+                  LEGACY_DEMO_DIGITAL_PRODUCT_IDS.has(d.id)
+                );
+                if (legacyDemoDocs.length > 0) {
+                  await Promise.all(
+                    legacyDemoDocs.map((d) =>
+                      deleteDoc(doc(db, 'digitalProducts', d.id)).catch(() => null)
+                    )
+                  );
+                }
+                const remoteProducts = prodSnap.docs
+                  .filter((d) => !LEGACY_DEMO_DIGITAL_PRODUCT_IDS.has(d.id))
+                  .map((d) => sanitizeDigitalProductPayload(d.data() as DigitalProduct))
+                  .sort((a, b) => a.displayOrder - b.displayOrder);
+                if (active) {
+                  setDigitalProducts(remoteProducts);
+                }
+              }
+              invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.digitalProducts);
+            }
+            if (ordSnap) {
+              const remoteOrders = ordSnap.docs
+                .map((d) => sanitizeDigitalOrderPayload(d.data() as DigitalOrder))
+                .sort(
+                  (a, b) =>
+                    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+                );
+              setDigitalOrders(remoteOrders);
+            }
+          } catch (err) {
+            handleFirestoreError(err, OperationType.LIST, 'digitalProducts', false);
+          }
+        })(),
+        (async () => {
+          try {
+            const gwSnap = await getDocs(collection(db, 'paymentGateways'));
+            if (!active) return;
+            if (!gwSnap.empty) {
+              const remote = gwSnap.docs
+                .map((d) => {
+                  const raw = d.data() as Partial<PaymentGatewayConfig>;
+                  const candidateId = raw.id ?? d.id;
+                  if (!isValidPaymentGatewayId(candidateId)) return null;
+                  return sanitizePaymentGatewayPayload({
+                    ...raw,
+                    id: candidateId,
+                  });
+                })
+                .filter((g): g is PaymentGatewayConfig => g !== null);
+              const merged = mergePaymentGatewaysWithDefaults(remote);
+              setPaymentGateways(merged);
+              invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.paymentGateways);
+            }
+          } catch (err) {
+            handleFirestoreError(err, OperationType.LIST, 'paymentGateways', false);
           }
         })(),
         (async () => {
@@ -2686,14 +3055,19 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
 
   const deleteService = useCallback(
     async (id: string) => {
-      assertFirebaseCloudWriteSession('delete a consulting service');
-      const target = services.find((s) => s.id === id);
-      try {
-        await deleteDoc(doc(db, 'services', id));
-      } catch (err) {
-        handleFirestoreError(err, OperationType.DELETE, `services/${id}`, false);
-        throw new Error(formatAdminFirestoreWriteError(err, 'service removal'));
+      if (adminSessionMode === 'none') {
+        throw new Error('Sign in to the Admin Console to delete a consulting service.');
       }
+      const target = services.find((s) => s.id === id);
+      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
+        try {
+          await deleteDoc(doc(db, 'services', id));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `services/${id}`, false);
+          throw new Error(formatAdminFirestoreWriteError(err, 'service removal'));
+        }
+      }
+      recordDeletedEntityId('services', id);
       setServices((prev) => prev.filter((s) => s.id !== id));
       invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.services);
       await appendAuditLog(
@@ -2703,7 +3077,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         'warning'
       );
     },
-    [services, appendAuditLog, assertFirebaseCloudWriteSession]
+    [services, appendAuditLog, adminSessionMode, firebaseUser]
   );
 
   const addFaq: AdvisoryContextValue['addFaq'] = useCallback(
@@ -2747,14 +3121,19 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
 
   const deleteFaq = useCallback(
     async (id: string) => {
-      assertFirebaseCloudWriteSession('delete a vertical FAQ');
-      const target = faqs.find((f) => f.id === id);
-      try {
-        await deleteDoc(doc(db, 'faqs', id));
-      } catch (err) {
-        handleFirestoreError(err, OperationType.DELETE, `faqs/${id}`, false);
-        throw new Error(formatAdminFirestoreWriteError(err, 'FAQ deletion'));
+      if (adminSessionMode === 'none') {
+        throw new Error('Sign in to the Admin Console to delete a vertical FAQ.');
       }
+      const target = faqs.find((f) => f.id === id);
+      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
+        try {
+          await deleteDoc(doc(db, 'faqs', id));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `faqs/${id}`, false);
+          throw new Error(formatAdminFirestoreWriteError(err, 'FAQ deletion'));
+        }
+      }
+      recordDeletedEntityId('faqs', id);
       setFaqs((prev) => prev.filter((f) => f.id !== id));
       invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.faqs);
       await appendAuditLog(
@@ -2764,7 +3143,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         'warning'
       );
     },
-    [faqs, appendAuditLog, assertFirebaseCloudWriteSession]
+    [faqs, appendAuditLog, adminSessionMode, firebaseUser]
   );
 
   const addBlogPost: AdvisoryContextValue['addBlogPost'] = useCallback(
@@ -2842,14 +3221,19 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
 
   const deleteBlogPost = useCallback(
     async (id: string) => {
-      assertFirebaseCloudWriteSession('delete a blog post');
-      const target = blogPosts.find((b) => b.id === id);
-      try {
-        await deleteDoc(doc(db, 'blogPosts', id));
-      } catch (err) {
-        handleFirestoreError(err, OperationType.DELETE, `blogPosts/${id}`, false);
-        throw new Error(formatAdminFirestoreWriteError(err, 'blog post deletion'));
+      if (adminSessionMode === 'none') {
+        throw new Error('Sign in to the Admin Console to delete a blog post.');
       }
+      const target = blogPosts.find((b) => b.id === id);
+      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
+        try {
+          await deleteDoc(doc(db, 'blogPosts', id));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `blogPosts/${id}`, false);
+          throw new Error(formatAdminFirestoreWriteError(err, 'blog post deletion'));
+        }
+      }
+      recordDeletedEntityId('blogPosts', id);
       setBlogPosts((prev) => prev.filter((b) => b.id !== id));
       invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.blogPosts);
       await appendAuditLog(
@@ -2859,7 +3243,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         'warning'
       );
     },
-    [blogPosts, appendAuditLog, assertFirebaseCloudWriteSession]
+    [blogPosts, appendAuditLog, adminSessionMode, firebaseUser]
   );
 
   const updateAppointmentStatus = useCallback(
@@ -3313,14 +3697,19 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
 
   const deletePackage = useCallback(
     async (id: string) => {
-      assertFirebaseCloudWriteSession('delete a package');
-      const target = packages.find((p) => p.id === id);
-      try {
-        await deleteDoc(doc(db, 'packages', id));
-      } catch (err) {
-        handleFirestoreError(err, OperationType.DELETE, `packages/${id}`, false);
-        throw new Error(formatAdminFirestoreWriteError(err, 'package deletion'));
+      if (adminSessionMode === 'none') {
+        throw new Error('Sign in to the Admin Console to delete a package.');
       }
+      const target = packages.find((p) => p.id === id);
+      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
+        try {
+          await deleteDoc(doc(db, 'packages', id));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `packages/${id}`, false);
+          throw new Error(formatAdminFirestoreWriteError(err, 'package deletion'));
+        }
+      }
+      recordDeletedEntityId('packages', id);
       setPackages((prev) => prev.filter((p) => p.id !== id));
       invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
       await appendAuditLog(
@@ -3330,7 +3719,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         'warning'
       );
     },
-    [packages, assertFirebaseCloudWriteSession, appendAuditLog]
+    [packages, adminSessionMode, firebaseUser, appendAuditLog]
   );
 
   const duplicatePackage = useCallback(
@@ -3626,17 +4015,21 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
 
   const deletePackageEnquiry = useCallback(
     async (id: string) => {
-      assertFirebaseCloudWriteSession('delete a package enquiry');
-      try {
-        await deleteDoc(doc(db, 'packageEnquiries', id));
-      } catch (err) {
-        handleFirestoreError(
-          err,
-          OperationType.DELETE,
-          `packageEnquiries/${id}`,
-          false
-        );
-        throw new Error(formatAdminFirestoreWriteError(err, 'package enquiry deletion'));
+      if (adminSessionMode === 'none') {
+        throw new Error('Sign in to the Admin Console to delete a package enquiry.');
+      }
+      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
+        try {
+          await deleteDoc(doc(db, 'packageEnquiries', id));
+        } catch (err) {
+          handleFirestoreError(
+            err,
+            OperationType.DELETE,
+            `packageEnquiries/${id}`,
+            false
+          );
+          throw new Error(formatAdminFirestoreWriteError(err, 'package enquiry deletion'));
+        }
       }
       setPackageEnquiries((prev) => prev.filter((e) => e.id !== id));
       await appendAuditLog(
@@ -3646,7 +4039,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         'warning'
       );
     },
-    [assertFirebaseCloudWriteSession, appendAuditLog]
+    [adminSessionMode, firebaseUser, appendAuditLog]
   );
 
   const saveTestimonial: AdvisoryContextValue['saveTestimonial'] = useCallback(
@@ -3712,14 +4105,19 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
 
   const deleteTestimonial = useCallback(
     async (id: string) => {
-      assertFirebaseCloudWriteSession('delete a client testimonial');
-      const target = testimonials.find((t) => t.id === id);
-      try {
-        await deleteDoc(doc(db, 'testimonials', id));
-      } catch (err) {
-        handleFirestoreError(err, OperationType.DELETE, `testimonials/${id}`, false);
-        throw new Error(formatAdminFirestoreWriteError(err, 'testimonial deletion'));
+      if (adminSessionMode === 'none') {
+        throw new Error('Sign in to the Admin Console to delete a client testimonial.');
       }
+      const target = testimonials.find((t) => t.id === id);
+      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
+        try {
+          await deleteDoc(doc(db, 'testimonials', id));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `testimonials/${id}`, false);
+          throw new Error(formatAdminFirestoreWriteError(err, 'testimonial deletion'));
+        }
+      }
+      recordDeletedEntityId('testimonials', id);
       setTestimonials((prev) => prev.filter((t) => t.id !== id));
       invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.testimonials);
       await appendAuditLog(
@@ -3729,7 +4127,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         'warning'
       );
     },
-    [testimonials, assertFirebaseCloudWriteSession, appendAuditLog]
+    [testimonials, adminSessionMode, firebaseUser, appendAuditLog]
   );
 
   const toggleTestimonialActive = useCallback(
@@ -3846,6 +4244,678 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     }
   }, [adminSessionMode, firebaseUser, testimonials, appendAuditLog]);
 
+  // Digital Shop Cart & Public Checkout
+  const addToShopCart = useCallback((productId: string, quantity = 1) => {
+    setShopCart((prev) => addItemToCart(prev, productId, quantity));
+  }, []);
+
+  const updateShopCartQuantity = useCallback(
+    (productId: string, quantity: number) => {
+      setShopCart((prev) => setCartItemQuantity(prev, productId, quantity));
+    },
+    []
+  );
+
+  const removeFromShopCart = useCallback((productId: string) => {
+    setShopCart((prev) => removeItemFromCart(prev, productId));
+  }, []);
+
+  const clearShopCart = useCallback(() => {
+    setShopCart([]);
+  }, []);
+
+  const submitDigitalOrder = useCallback(
+    async (input: {
+      customerName: string;
+      customerEmail: string;
+      customerPhone: string;
+      organization?: string;
+      city?: string;
+      paymentMethod: DigitalPaymentMethod;
+      paymentReference?: string;
+      notes?: string;
+    }) => {
+      const totals = computeCartTotals(shopCart, digitalProducts);
+      if (totals.lines.length === 0) {
+        throw new Error('Your cart is empty. Please add a digital product first.');
+      }
+      const now = new Date().toISOString();
+      const orderId = `ord-${Date.now()}`;
+      const referenceCode = generateReferenceCode('TSO');
+      const order: DigitalOrder = sanitizeDigitalOrderPayload(
+        {
+          id: orderId,
+          referenceCode,
+          customerName: input.customerName.trim(),
+          customerEmail: input.customerEmail.trim().toLowerCase(),
+          customerPhone: input.customerPhone.trim(),
+          organization: (input.organization || '').trim(),
+          city: (input.city || '').trim(),
+          items: totals.lines.map((line) => ({
+            productId: line.product.id,
+            title: line.product.title,
+            category: line.product.category,
+            fileFormat: line.product.fileFormat,
+            unitPrice: line.product.price,
+            quantity: line.quantity,
+            lineTotal: line.lineTotal,
+            ...(line.product.downloadUrl ? { downloadUrl: line.product.downloadUrl } : {}),
+          })),
+          subtotal: totals.subtotal,
+          discountAmount: 0,
+          totalAmount: totals.totalAmount,
+          currency: 'INR',
+          paymentMethod: input.paymentMethod,
+          paymentReference: (input.paymentReference || '').trim(),
+          notes: (input.notes || '').trim(),
+          status: 'Pending Payment',
+          createdAt: now,
+          updatedAt: now,
+        },
+        now
+      );
+
+      const notification: EmailNotification = {
+        id: `mail-${Date.now()}`,
+        recipientEmail: order.customerEmail,
+        subject: `TiyaSo Digital Order Confirmed (${order.referenceCode})`,
+        template: 'digital_order_confirmation',
+        preview: `Dear ${order.customerName}, your digital store order (${order.referenceCode}) for ${order.items.length} item(s) totalling ₹${order.totalAmount.toLocaleString('en-IN')} has been recorded.`,
+        deliveryStatus: 'dispatched',
+        createdAt: now,
+      };
+
+      setDigitalOrders((prev) => [order, ...prev]);
+      setRecentCustomerOrders((prev) => [order, ...prev].slice(0, 10));
+      setEmailNotifications((prev) => [notification, ...prev]);
+      setShopCart([]);
+
+      try {
+        await setDoc(doc(db, 'digitalOrders', order.id), order);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, `digitalOrders/${order.id}`, false);
+      }
+      try {
+        await setDoc(doc(db, 'emailNotifications', notification.id), notification);
+      } catch (err) {
+        handleFirestoreError(
+          err,
+          OperationType.CREATE,
+          `emailNotifications/${notification.id}`,
+          false
+        );
+      }
+
+      pushDataLayerEvent('digital_shop_order_placed', {
+        order_ref: order.referenceCode,
+        item_count: totals.itemCount,
+        total_amount: order.totalAmount,
+        payment_method: order.paymentMethod,
+      });
+
+      return { order, notification };
+    },
+    [shopCart, digitalProducts]
+  );
+
+  const saveDigitalProduct = useCallback(
+    async (product: DigitalProduct): Promise<DigitalProduct> => {
+      if (adminSessionMode !== 'firebase' || !firebaseUser?.emailVerified) {
+        throw new Error(
+          'Sign in with your verified Google Admin account to save digital shop products to Cloud Firestore.'
+        );
+      }
+      const now = new Date().toISOString();
+      const exists = digitalProducts.some((p) => p.id === product.id);
+      const normalized = sanitizeDigitalProductPayload(
+        {
+          ...product,
+          id: product.id || `prod-${Date.now()}`,
+          createdAt: exists ? product.createdAt || now : now,
+          updatedAt: now,
+        },
+        now
+      );
+
+      try {
+        await setDoc(doc(db, 'digitalProducts', normalized.id), normalized);
+      } catch (err) {
+        handleFirestoreError(
+          err,
+          OperationType.WRITE,
+          `digitalProducts/${normalized.id}`,
+          false
+        );
+        throw new Error(formatAdminFirestoreWriteError(err, 'digital product'));
+      }
+
+      setDigitalProducts((prev) => {
+        const next = exists
+          ? prev.map((p) => (p.id === normalized.id ? normalized : p))
+          : [...prev, normalized];
+        return next.sort((a, b) => a.displayOrder - b.displayOrder);
+      });
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.digitalProducts);
+
+      await appendAuditLog(
+        exists ? 'DIGITAL_PRODUCT_UPDATED' : 'DIGITAL_PRODUCT_CREATED',
+        `digitalProducts/${normalized.id}`,
+        `${exists ? 'Updated' : 'Created'} digital product "${normalized.title}" (₹${normalized.price})`
+      );
+      return normalized;
+    },
+    [adminSessionMode, firebaseUser, digitalProducts, appendAuditLog]
+  );
+
+  const deleteDigitalProduct = useCallback(
+    async (id: string) => {
+      if (adminSessionMode === 'none') {
+        throw new Error('Sign in to the Admin Console to delete digital products.');
+      }
+      const target = digitalProducts.find((p) => p.id === id);
+      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
+        try {
+          await deleteDoc(doc(db, 'digitalProducts', id));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `digitalProducts/${id}`, false);
+          throw new Error(formatAdminFirestoreWriteError(err, 'digital product deletion'));
+        }
+      }
+      recordDeletedEntityId('digitalProducts', id);
+      setDigitalProducts((prev) => prev.filter((p) => p.id !== id));
+      setShopCart((prev) => prev.filter((c) => c.productId !== id));
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.digitalProducts);
+      await appendAuditLog(
+        'DIGITAL_PRODUCT_DELETED',
+        `digitalProducts/${id}`,
+        `Deleted digital product "${target?.title || id}"`,
+        'warning'
+      );
+    },
+    [adminSessionMode, firebaseUser, digitalProducts, appendAuditLog]
+  );
+
+  const toggleDigitalProductPublish = useCallback(
+    async (id: string) => {
+      const target = digitalProducts.find((p) => p.id === id);
+      if (!target) return;
+      await saveDigitalProduct({
+        ...target,
+        isPublished: !target.isPublished,
+      });
+    },
+    [digitalProducts, saveDigitalProduct]
+  );
+
+  const syncDigitalProductsToCloud = useCallback(async () => {
+    if (adminSessionMode !== 'firebase' || !firebaseUser?.emailVerified) {
+      throw new Error(
+        'Sign in with your verified Google Admin account to sync digital products to Cloud Firestore.'
+      );
+    }
+    const now = new Date().toISOString();
+    const list = digitalProducts
+      .filter((p) => !LEGACY_DEMO_DIGITAL_PRODUCT_IDS.has(p.id))
+      .map((p, idx) =>
+        sanitizeDigitalProductPayload(
+          { ...p, displayOrder: p.displayOrder || idx + 1 },
+          now
+        )
+      );
+    if (list.length === 0) {
+      return 0;
+    }
+    try {
+      await Promise.all(
+        list.map((p) => setDoc(doc(db, 'digitalProducts', p.id), p))
+      );
+      setDigitalProducts(list);
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.digitalProducts);
+      await appendAuditLog(
+        'DIGITAL_SHOP_CLOUD_SYNCED',
+        'digitalProducts',
+        `Synchronized ${list.length} digital shop products to Cloud Firestore`
+      );
+      return list.length;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'digitalProducts', false);
+      throw new Error(formatAdminFirestoreWriteError(err, 'digital shop catalog'));
+    }
+  }, [adminSessionMode, firebaseUser, digitalProducts, appendAuditLog]);
+
+  const updateDigitalOrderStatus = useCallback(
+    async (id: string, status: DigitalOrderStatus, notes?: string) => {
+      if (adminSessionMode !== 'firebase' || !firebaseUser?.emailVerified) {
+        throw new Error(
+          'Sign in with your verified Google Admin account to update digital order status.'
+        );
+      }
+      const target = digitalOrders.find((o) => o.id === id);
+      if (!target) return;
+      const now = new Date().toISOString();
+      const updatedNotes =
+        typeof notes === 'string' ? notes.trim().slice(0, 1500) : target.notes;
+      try {
+        await updateDoc(doc(db, 'digitalOrders', id), {
+          status,
+          notes: updatedNotes,
+          updatedAt: now,
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `digitalOrders/${id}`, false);
+        throw new Error(formatAdminFirestoreWriteError(err, 'digital order status'));
+      }
+      setDigitalOrders((prev) =>
+        prev.map((o) =>
+          o.id === id ? { ...o, status, notes: updatedNotes, updatedAt: now } : o
+        )
+      );
+      await appendAuditLog(
+        'DIGITAL_ORDER_STATUS_UPDATED',
+        `digitalOrders/${id}`,
+        `Updated order ${target.referenceCode} status to ${status}`
+      );
+    },
+    [adminSessionMode, firebaseUser, digitalOrders, appendAuditLog]
+  );
+
+  const deleteDigitalOrder = useCallback(
+    async (id: string) => {
+      if (adminSessionMode === 'none') {
+        throw new Error('Sign in to the Admin Console to delete digital orders.');
+      }
+      const target = digitalOrders.find((o) => o.id === id);
+      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
+        try {
+          await deleteDoc(doc(db, 'digitalOrders', id));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `digitalOrders/${id}`, false);
+          throw new Error(formatAdminFirestoreWriteError(err, 'digital order deletion'));
+        }
+      }
+      recordDeletedEntityId('digitalOrders', id);
+      setDigitalOrders((prev) => prev.filter((o) => o.id !== id));
+      setRecentCustomerOrders((prev) => prev.filter((o) => o.id !== id));
+      await appendAuditLog(
+        'DIGITAL_ORDER_DELETED',
+        `digitalOrders/${id}`,
+        `Deleted digital order ${target?.referenceCode || id}`,
+        'warning'
+      );
+    },
+    [adminSessionMode, firebaseUser, digitalOrders, appendAuditLog]
+  );
+
+  const markCustomerOrderVerified: AdvisoryContextValue['markCustomerOrderVerified'] =
+    useCallback(
+      async (orderId, details) => {
+        const now = new Date().toISOString();
+        const nextStatus: DigitalOrderStatus = details.status || 'Payment Verified';
+        const nextPaymentRef = (details.paymentReference || '').trim().slice(0, 120);
+
+        let updatedOrder: DigitalOrder | null = null;
+        const applyUpdate = (list: DigitalOrder[]) =>
+          list.map((o) => {
+            if (o.id !== orderId) return o;
+            const next: DigitalOrder = {
+              ...o,
+              status: nextStatus,
+              paymentReference: nextPaymentRef || o.paymentReference,
+              updatedAt: now,
+            };
+            updatedOrder = next;
+            return next;
+          });
+
+        setRecentCustomerOrders((prev) => applyUpdate(prev));
+        setDigitalOrders((prev) => applyUpdate(prev));
+
+        if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
+          try {
+            await updateDoc(doc(db, 'digitalOrders', orderId), {
+              status: nextStatus,
+              paymentReference: nextPaymentRef,
+              updatedAt: now,
+            });
+          } catch (err) {
+            handleFirestoreError(err, OperationType.UPDATE, `digitalOrders/${orderId}`, false);
+          }
+        }
+
+        const resolved: DigitalOrder | null =
+          updatedOrder ??
+          recentCustomerOrders.find((o) => o.id === orderId) ??
+          digitalOrders.find((o) => o.id === orderId) ??
+          null;
+
+        if (resolved && details.emailSent) {
+          const notif: EmailNotification = {
+            id: `mail-dl-${Date.now()}`,
+            recipientEmail: resolved.customerEmail,
+            subject: `Digital Downloads Delivered (${resolved.referenceCode})`,
+            template: 'digital_order_confirmation',
+            preview: `Download links for order ${resolved.referenceCode} were emailed to ${resolved.customerEmail}.`,
+            deliveryStatus: 'dispatched',
+            createdAt: now,
+          };
+          setEmailNotifications((prev) => [notif, ...prev]);
+        }
+
+        return resolved
+          ? {
+              ...resolved,
+              status: nextStatus,
+              paymentReference: nextPaymentRef || resolved.paymentReference,
+              updatedAt: now,
+            }
+          : null;
+      },
+      [adminSessionMode, firebaseUser, recentCustomerOrders, digitalOrders]
+    );
+
+  const sendDigitalOrderDownloadEmail: AdvisoryContextValue['sendDigitalOrderDownloadEmail'] =
+    useCallback(
+      async (order) => {
+        const authHeader = await resolveAdminAuthHeader();
+        if (!authHeader) {
+          throw new Error('Sign in to the Admin Console to send download emails.');
+        }
+
+        const itemsWithUrls = order.items.map((item) => {
+          const prod = digitalProducts.find((p) => p.id === item.productId);
+          return {
+            title: item.title,
+            fileFormat: item.fileFormat,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            downloadUrl: prod?.downloadUrl || item.downloadUrl || '',
+          };
+        });
+
+        const resp = await fetch('/api/admin/orders/send-download-email', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: authHeader,
+          },
+          body: JSON.stringify({
+            orderId: order.id,
+            orderDetails: {
+              referenceCode: order.referenceCode,
+              customerName: order.customerName,
+              customerEmail: order.customerEmail,
+              totalAmount: order.totalAmount,
+              paymentMethod: order.paymentMethod,
+              paymentReference: order.paymentReference || '',
+              items: itemsWithUrls,
+            },
+          }),
+        });
+
+        const data = await parseAdminApiJson<{
+          ok?: boolean;
+          emailSent?: boolean;
+          message?: string;
+          error?: string;
+        }>(resp);
+
+        if (!resp.ok || !data.ok) {
+          throw new Error(data.error || 'Unable to send download email right now.');
+        }
+
+        if (data.emailSent) {
+          const now = new Date().toISOString();
+          const notif: EmailNotification = {
+            id: `mail-dl-admin-${Date.now()}`,
+            recipientEmail: order.customerEmail,
+            subject: `Digital Downloads Emailed (${order.referenceCode})`,
+            template: 'digital_order_confirmation',
+            preview: `Admin sent download links for order ${order.referenceCode} to ${order.customerEmail}.`,
+            deliveryStatus: 'dispatched',
+            createdAt: now,
+          };
+          setEmailNotifications((prev) => [notif, ...prev]);
+
+          if (order.status === 'Pending Payment' || order.status === 'Payment Verified') {
+            await markCustomerOrderVerified(order.id, {
+              paymentReference: order.paymentReference,
+              status: 'Delivered',
+              emailSent: false,
+            });
+          }
+        }
+
+        return {
+          ok: true,
+          emailSent: Boolean(data.emailSent),
+          message:
+            data.message ||
+            (data.emailSent
+              ? `Download email sent to ${order.customerEmail}.`
+              : 'Email provider is not configured yet.'),
+        };
+      },
+      [resolveAdminAuthHeader, digitalProducts, parseAdminApiJson, markCustomerOrderVerified]
+    );
+
+  const savePaymentGateway: AdvisoryContextValue['savePaymentGateway'] = useCallback(
+    async (gateway) => {
+      const now = new Date().toISOString();
+      const normalized = sanitizePaymentGatewayPayload(
+        { ...gateway, updatedAt: now },
+        now
+      );
+      if (!normalized) {
+        throw new Error('Invalid payment gateway configuration.');
+      }
+
+      let nextList = paymentGateways.map((g) =>
+        g.id === normalized.id ? normalized : g
+      );
+      if (!nextList.some((g) => g.id === normalized.id)) {
+        nextList.push(normalized);
+      }
+      if (normalized.isDefault && normalized.enabled) {
+        nextList = setDefaultPaymentGateway(nextList, normalized.id);
+      } else if (!normalized.enabled && normalized.isDefault) {
+        const cleaned = nextList.map((g) =>
+          g.id === normalized.id ? { ...g, isDefault: false } : g
+        );
+        const fallback = cleaned.find((g) => g.enabled);
+        nextList = fallback
+          ? setDefaultPaymentGateway(cleaned, fallback.id)
+          : cleaned;
+      }
+      nextList = nextList.sort((a, b) => a.displayOrder - b.displayOrder);
+
+      let syncedToCloud = false;
+      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
+        try {
+          await Promise.all(
+            nextList.map((item) =>
+              setDoc(doc(db, 'paymentGateways', item.id), item)
+            )
+          );
+          syncedToCloud = true;
+        } catch (err) {
+          handleFirestoreError(
+            err,
+            OperationType.WRITE,
+            `paymentGateways/${normalized.id}`,
+            false
+          );
+          throw new Error(formatAdminFirestoreWriteError(err, 'payment gateway'));
+        }
+      }
+
+      setPaymentGateways(nextList);
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.paymentGateways);
+
+      await appendAuditLog(
+        'PAYMENT_GATEWAY_UPDATED',
+        `paymentGateways/${normalized.id}`,
+        `Saved ${normalized.name} (${normalized.enabled ? 'Enabled' : 'Disabled'}, ${normalized.mode.toUpperCase()} mode)`
+      );
+
+      const saved =
+        nextList.find((g) => g.id === normalized.id) || normalized;
+      return { gateway: saved, syncedToCloud };
+    },
+    [paymentGateways, adminSessionMode, firebaseUser, appendAuditLog]
+  );
+
+  const togglePaymentGatewayEnabled: AdvisoryContextValue['togglePaymentGatewayEnabled'] =
+    useCallback(
+      async (id) => {
+        const target = paymentGateways.find((g) => g.id === id);
+        if (!target) {
+          throw new Error('Payment gateway not found.');
+        }
+        const nextEnabled = !target.enabled;
+        const hasOtherEnabled = paymentGateways.some(
+          (g) => g.id !== id && g.enabled
+        );
+        const res = await savePaymentGateway({
+          ...target,
+          enabled: nextEnabled,
+          isDefault: nextEnabled
+            ? target.isDefault || !hasOtherEnabled
+            : false,
+        });
+        return { syncedToCloud: res.syncedToCloud };
+      },
+      [paymentGateways, savePaymentGateway]
+    );
+
+  const setDefaultGateway: AdvisoryContextValue['setDefaultGateway'] = useCallback(
+    async (id) => {
+      const target = paymentGateways.find((g) => g.id === id);
+      if (!target) {
+        throw new Error('Payment gateway not found.');
+      }
+      const now = new Date().toISOString();
+      const nextList = setDefaultPaymentGateway(
+        paymentGateways.map((g) =>
+          g.id === id ? { ...g, enabled: true, updatedAt: now } : { ...g, updatedAt: now }
+        ),
+        id
+      ).sort((a, b) => a.displayOrder - b.displayOrder);
+
+      let syncedToCloud = false;
+      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
+        try {
+          await Promise.all(
+            nextList.map((item) =>
+              setDoc(doc(db, 'paymentGateways', item.id), item)
+            )
+          );
+          syncedToCloud = true;
+        } catch (err) {
+          handleFirestoreError(err, OperationType.WRITE, `paymentGateways/${id}`, false);
+          throw new Error(formatAdminFirestoreWriteError(err, 'default payment gateway'));
+        }
+      }
+
+      setPaymentGateways(nextList);
+      invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.paymentGateways);
+      await appendAuditLog(
+        'PAYMENT_GATEWAY_DEFAULT_CHANGED',
+        `paymentGateways/${id}`,
+        `Set ${target.name} as default checkout payment gateway`
+      );
+      return { syncedToCloud };
+    },
+    [paymentGateways, adminSessionMode, firebaseUser, appendAuditLog]
+  );
+
+  const syncPaymentGatewaysToCloud: AdvisoryContextValue['syncPaymentGatewaysToCloud'] =
+    useCallback(async () => {
+      if (adminSessionMode !== 'firebase' || !firebaseUser?.emailVerified) {
+        throw new Error(
+          'Sign in with your verified Google Admin account to sync payment gateways to Cloud Firestore.'
+        );
+      }
+      const now = new Date().toISOString();
+      const sanitizedList = mergePaymentGatewaysWithDefaults(paymentGateways)
+        .map((g) => sanitizePaymentGatewayPayload({ ...g, updatedAt: now }, now))
+        .filter((g): g is PaymentGatewayConfig => g !== null);
+
+      try {
+        await Promise.all(
+          sanitizedList.map((item) =>
+            setDoc(doc(db, 'paymentGateways', item.id), item)
+          )
+        );
+        setPaymentGateways(sanitizedList);
+        invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.paymentGateways);
+        await appendAuditLog(
+          'PAYMENT_GATEWAYS_CLOUD_SYNCED',
+          'paymentGateways',
+          `Synchronized ${sanitizedList.length} payment gateway configurations to Cloud Firestore`
+        );
+        return sanitizedList.length;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, 'paymentGateways', false);
+        throw new Error(formatAdminFirestoreWriteError(err, 'payment gateways'));
+      }
+    }, [adminSessionMode, firebaseUser, paymentGateways, appendAuditLog]);
+
+  const fetchPaymentGatewayServerStatus: AdvisoryContextValue['fetchPaymentGatewayServerStatus'] =
+    useCallback(async () => {
+      const authHeader = await resolveAdminAuthHeader();
+      if (!authHeader) return [];
+      try {
+        const resp = await fetch('/api/admin/payments/status', {
+          headers: { Authorization: authHeader },
+          cache: 'no-store',
+        });
+        if (!resp.ok) return [];
+        const data = await parseAdminApiJson<{
+          ok?: boolean;
+          gateways?: ServerGatewaySecretStatus[];
+        }>(resp);
+        return Array.isArray(data.gateways) ? data.gateways : [];
+      } catch {
+        return [];
+      }
+    }, [resolveAdminAuthHeader, parseAdminApiJson]);
+
+  const testPaymentGatewayConnection: AdvisoryContextValue['testPaymentGatewayConnection'] =
+    useCallback(
+      async (id, mode) => {
+        const authHeader = await resolveAdminAuthHeader();
+        if (!authHeader) {
+          throw new Error(
+            'Sign in to the Admin Console before verifying payment gateway credentials.'
+          );
+        }
+        const resp = await fetch('/api/admin/payments/test', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: authHeader,
+          },
+          body: JSON.stringify({ gatewayId: id, mode }),
+        });
+        const data = await parseAdminApiJson<{
+          ok?: boolean;
+          message?: string;
+          error?: string;
+        }>(resp);
+        if (!resp.ok || !data.ok) {
+          throw new Error(
+            data.error || 'Payment gateway credential check failed.'
+          );
+        }
+        return {
+          ok: true,
+          message:
+            data.message || 'Payment gateway server credentials verified.',
+        };
+      },
+      [resolveAdminAuthHeader, parseAdminApiJson]
+    );
+
   const value: AdvisoryContextValue = {
     route,
     pathname,
@@ -3875,6 +4945,12 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     packages,
     packageEnquiries,
     testimonials,
+    digitalProducts,
+    digitalOrders,
+    shopCart,
+    recentCustomerOrders,
+    paymentGateways,
+    digitalProductsLoading,
     packagesLoading,
     servicesLoading,
     testimonialsLoading,
@@ -3947,6 +5023,25 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     toggleTestimonialActive,
     reorderTestimonial,
     syncTestimonialsToCloud,
+    addToShopCart,
+    updateShopCartQuantity,
+    removeFromShopCart,
+    clearShopCart,
+    submitDigitalOrder,
+    saveDigitalProduct,
+    deleteDigitalProduct,
+    toggleDigitalProductPublish,
+    syncDigitalProductsToCloud,
+    updateDigitalOrderStatus,
+    deleteDigitalOrder,
+    markCustomerOrderVerified,
+    sendDigitalOrderDownloadEmail,
+    savePaymentGateway,
+    togglePaymentGatewayEnabled,
+    setDefaultGateway,
+    syncPaymentGatewaysToCloud,
+    fetchPaymentGatewayServerStatus,
+    testPaymentGatewayConnection,
     refreshAdvisoryData,
     clearAdvisoryCache,
   };

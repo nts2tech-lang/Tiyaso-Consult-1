@@ -73,6 +73,7 @@ export function SeoHeadManager() {
     blogPosts,
     packages,
     packageCategories,
+    digitalProducts,
   } = useAdvisory();
   const { trackPageView } = useGtm();
 
@@ -179,6 +180,7 @@ export function SeoHeadManager() {
       blogPosts,
       packages,
       packageCategories,
+      digitalProducts,
       baseUrl,
       gbpProfileUrl: envCfg.gbpProfileUrl || undefined,
     });
@@ -194,7 +196,7 @@ export function SeoHeadManager() {
 
     trackSpaPageView(pathname, meta.title);
     trackPageView(pathname, meta.title);
-  }, [pathname, siteConfig, services, faqs, blogPosts, packages, packageCategories, trackPageView]);
+  }, [pathname, siteConfig, services, faqs, blogPosts, packages, packageCategories, digitalProducts, trackPageView]);
 
   useSeoMetaValidator(
     pathname,

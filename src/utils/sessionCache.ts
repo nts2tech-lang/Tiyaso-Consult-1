@@ -18,6 +18,8 @@ export const ADVISORY_SESSION_CACHE_KEYS = {
   blogPosts: 'blogPosts',
   packagesBundle: 'packagesBundle',
   testimonials: 'testimonials',
+  digitalProducts: 'digitalProducts',
+  paymentGateways: 'paymentGateways',
 } as const;
 
 export type AdvisorySessionCacheKey =

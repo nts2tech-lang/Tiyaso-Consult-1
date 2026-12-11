@@ -30,6 +30,7 @@ import {
   PrivacyPolicyPageLazy,
   SearchModalLazy,
   ServicesHubPageLazy,
+  ShopPageLazy,
   TermsConditionsPageLazy,
 } from './utils/lazyChunks';
 import { dismissInitialPreloader } from './utils/preloader';
@@ -38,6 +39,7 @@ const AdminDashboardPage = AdminDashboardLazy.Component;
 const AboutPage = AboutPageLazy.Component;
 const ServicesHubPage = ServicesHubPageLazy.Component;
 const PackagesPage = PackagesPageLazy.Component;
+const ShopPage = ShopPageLazy.Component;
 const BlogPage = BlogPageLazy.Component;
 const ContactPage = ContactPageLazy.Component;
 const PrivacyPolicyPage = PrivacyPolicyPageLazy.Component;
@@ -122,6 +124,12 @@ function AppShell() {
         return (
           <Suspense fallback={<PackagesPageSkeleton />}>
             <PackagesPage />
+          </Suspense>
+        );
+      case '/shop':
+        return (
+          <Suspense fallback={<PageRouteSkeleton />}>
+            <ShopPage />
           </Suspense>
         );
       case '/services/business-growth':

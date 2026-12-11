@@ -42,6 +42,7 @@ function resolveRouteSeoDefaults(routePath: string): {
   if (
     routePath === '/services' ||
     routePath === '/packages' ||
+    routePath === '/shop' ||
     routePath.startsWith('/services/')
   ) {
     return { changefreq: 'weekly', priority: '0.9' };

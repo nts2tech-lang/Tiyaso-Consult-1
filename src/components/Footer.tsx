@@ -109,6 +109,7 @@ export function Footer() {
                     { label: t('nav.about'), to: '/about' },
                     { label: t('nav.services'), to: '/services' },
                     { label: t('nav.packages'), to: '/packages' },
+                    { label: t('nav.shop'), to: '/shop' },
                     { label: t('footer.csrLink'), to: '/contact', hash: 'csr-donor' },
                     { label: t('nav.blog'), to: '/blog' },
                     { label: t('nav.contact'), to: '/contact' },

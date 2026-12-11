@@ -8,6 +8,7 @@ import {
 import type {
   AdvisoryPackage,
   BlogPost,
+  DigitalProduct,
   FaqItem,
   PackageCategory,
   ServiceItem,
@@ -68,6 +69,7 @@ export const STATIC_ROUTES: StaticRoutePath[] = [
   '/about',
   '/services',
   '/packages',
+  '/shop',
   '/services/business-growth',
   '/services/play-school',
   '/services/election-campaign',
@@ -679,6 +681,27 @@ export function buildPageSeoMeta(
         ],
       };
 
+    case '/shop':
+      return {
+        title: `Digital Shop — PDFs, Legal Documents & Software | TiyaSo`,
+        description:
+          'Buy ready-to-use NGO 12A/80G/CSR-1 PDF guides, Play School SOP & curriculum packs, MCA/GST legal documents, financial models, and School/NGO ERP software.',
+        canonicalUrl: toAbsoluteUrl(baseUrl, '/shop'),
+        robots: PUBLIC_ROBOTS_DIRECTIVE,
+        ogType: 'website',
+        ogImage: toAbsoluteUrl(
+          baseUrl,
+          '/src/assets/images/shop_hero_digital_1796963438740.jpg'
+        ),
+        ogLocale: 'en_IN',
+        keywords:
+          'TiyaSo Digital Shop, NGO 12A 80G CSR-1 PDF Kit, Play School SOP Curriculum Documents, Business Legal MCA Templates India, School NGO ERP Software, CSR Grant Proposal Templates, Financial Model Excel Templates India',
+        breadcrumbs: [
+          { label: 'Home', href: '/' },
+          { label: 'Digital Shop', href: '/shop' },
+        ],
+      };
+
     case '/blog':
       return {
         title: `Advisory Insights, CSR & Compliance Guides | TiyaSo`,
@@ -938,6 +961,7 @@ export function buildStructuredDataGraph(
     blogPosts: BlogPost[];
     packages?: AdvisoryPackage[];
     packageCategories?: PackageCategory[];
+    digitalProducts?: DigitalProduct[];
     baseUrl: string;
     gbpProfileUrl?: string;
   }
@@ -949,6 +973,7 @@ export function buildStructuredDataGraph(
     blogPosts,
     packages = [],
     packageCategories = [],
+    digitalProducts = [],
     baseUrl,
     gbpProfileUrl,
   } = ctx;
@@ -1132,6 +1157,7 @@ export function buildStructuredDataGraph(
     else if (
       parsed.staticRoute === '/services' ||
       parsed.staticRoute === '/packages' ||
+      parsed.staticRoute === '/shop' ||
       parsed.staticRoute === '/blog'
     ) {
       webPageType = 'CollectionPage';
@@ -1448,6 +1474,41 @@ export function buildStructuredDataGraph(
     });
   }
 
+  // Digital Shop Products ItemList on /shop
+  if (parsed.kind === 'static' && parsed.staticRoute === '/shop') {
+    const publishedDigital = digitalProducts
+      .filter((p) => p.isPublished && p.isActive)
+      .sort((a, b) => a.displayOrder - b.displayOrder);
+
+    graph.push({
+      '@type': 'ItemList',
+      '@id': `${meta.canonicalUrl}#digital-products`,
+      name: 'TiyaSo Advisory Consultation — Digital Products Store',
+      numberOfItems: publishedDigital.length,
+      itemListElement: publishedDigital.map((product, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        item: {
+          '@type': product.category === 'software' ? 'SoftwareApplication' : 'Product',
+          name: product.title,
+          description: product.shortDescription,
+          category: product.category,
+          ...(product.coverImage
+            ? { image: toAbsoluteUrl(baseUrl, product.coverImage) }
+            : {}),
+          brand: { '@id': orgId },
+          offers: {
+            '@type': 'Offer',
+            price: product.price,
+            priceCurrency: product.currency || 'INR',
+            availability: 'https://schema.org/InStock',
+            url: `${meta.canonicalUrl}#${product.slug}`,
+          },
+        },
+      })),
+    });
+  }
+
   // BlogPosting + Person + optional Article FAQPage on /blog/:slug
   if (parsed.kind === 'blog-post' && parsed.blogSlug) {
     const post = publishedPosts.find((p) => p.slug === parsed.blogSlug);
@@ -1512,6 +1573,7 @@ export function buildSitemapXml(
     { path: '/about', priority: '0.8', changefreq: 'monthly' },
     { path: '/services', priority: '0.9', changefreq: 'weekly' },
     { path: '/packages', priority: '0.9', changefreq: 'weekly' },
+    { path: '/shop', priority: '0.9', changefreq: 'weekly' },
     { path: '/services/business-growth', priority: '0.9', changefreq: 'weekly' },
     { path: '/services/play-school', priority: '0.9', changefreq: 'weekly' },
     { path: '/services/election-campaign', priority: '0.9', changefreq: 'weekly' },

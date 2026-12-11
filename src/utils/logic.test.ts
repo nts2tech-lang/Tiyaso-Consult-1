@@ -1958,6 +1958,7 @@ test('sitemap.config.ts automatically crawls static & published blog routes and 
   assert.ok(paths.includes('/about'));
   assert.ok(paths.includes('/services'));
   assert.ok(paths.includes('/packages'));
+  assert.ok(paths.includes('/shop'));
   assert.ok(paths.includes('/services/business-growth'));
   assert.ok(paths.includes('/services/play-school'));
   assert.ok(paths.includes('/services/election-campaign'));
@@ -1968,7 +1969,7 @@ test('sitemap.config.ts automatically crawls static & published blog routes and 
   assert.ok(paths.includes('/privacy-policy'));
   assert.ok(paths.includes('/terms-and-conditions'));
   assert.ok(!paths.includes('/admin'), 'Sitemap must exclude private /admin route');
-  assert.equal(entries.length, 18);
+  assert.equal(entries.length, 19);
 
   const xml = generateSitemapXml({
     siteUrl: 'https://tiyaso.com/',
@@ -4131,5 +4132,758 @@ test('Live Contact Us sync to Google & AI search metadata: Firestore siteConfig 
   }
 });
 
+test('Digital Shop starts with zero demo products while filtering, cart arithmetic, validation, Firestore sanitizers, and /shop SEO/routing work deterministically', async () => {
+  const { INITIAL_DIGITAL_PRODUCTS, LEGACY_DEMO_DIGITAL_PRODUCT_IDS } = await import(
+    '../data/shopProducts'
+  );
+  const {
+    addItemToCart,
+    buildOrderWhatsAppMessage,
+    computeCartTotals,
+    computeDiscountPercent,
+    filterAndSortDigitalProducts,
+    formatInrPrice,
+    getDigitalCategoryLabel,
+    removeItemFromCart,
+    sanitizeDigitalOrderPayload,
+    sanitizeDigitalProductPayload,
+    setCartItemQuantity,
+    validateDigitalProductInput,
+    validateShopCheckoutInput,
+  } = await import('./shop');
+  const { resolveRouteBreadcrumbs } = await import('./breadcrumbs');
+  const { buildPageSeoMeta, buildStructuredDataGraph, parseAppRoute } = await import('./seo');
+  const { buildLlmsTxt, buildLlmsFullTxt, renderSeoHtmlDocument } = await import('./serverSeo');
+  const { DEFAULT_SITE_CONFIG, INITIAL_BLOG_POSTS, INITIAL_SERVICES } = await import('../data/catalog');
+  const { INITIAL_FAQS } = await import('../data/faqs');
+  const fs = await import('fs');
+  const path = await import('path');
 
+  // 1. Storefront ships clean with zero seeded demo products
+  assert.equal(INITIAL_DIGITAL_PRODUCTS.length, 0);
+  assert.equal(LEGACY_DEMO_DIGITAL_PRODUCT_IDS.size, 6);
+  assert.ok(LEGACY_DEMO_DIGITAL_PRODUCT_IDS.has('prod-ngo-12a-80g-csr-kit'));
 
+  const SAMPLE_PRODUCTS = [
+    {
+      id: 'prod-digital-101',
+      title: 'NGO 12A & 80G Filing Document Pack',
+      slug: 'ngo-12a-80g-filing-document-pack',
+      category: 'documents' as const,
+      vertical: 'ngo-growth' as const,
+      shortDescription: 'Editable Trust Deed, Bye-Laws and Form 10A/10AB filing checklist.',
+      fullDescription: 'Complete editable document kit for Indian Trusts and Societies.',
+      price: 1499,
+      originalPrice: 2999,
+      currency: 'INR' as const,
+      fileFormat: 'DOCX + PDF',
+      fileSize: '15 MB',
+      version: '2026 Edition',
+      licenseType: 'Single Organization License',
+      deliveryMethod: 'email_and_whatsapp' as const,
+      downloadUrl: '',
+      coverImage: '',
+      previewHighlights: ['Editable Trust Deed', 'Form 10A checklist'],
+      systemRequirements: 'MS Word / PDF Reader',
+      badgeText: 'Bestseller',
+      featured: true,
+      isPublished: true,
+      isActive: true,
+      displayOrder: 1,
+      createdAt: '2026-12-10T10:00:00.000Z',
+      updatedAt: '2026-12-10T10:00:00.000Z',
+    },
+    {
+      id: 'prod-digital-102',
+      title: 'Play School Montessori Curriculum PDF',
+      slug: 'play-school-montessori-curriculum-pdf',
+      category: 'pdf' as const,
+      vertical: 'play-school' as const,
+      shortDescription: 'Montessori syllabus and lesson plan PDF bundle for preschools.',
+      fullDescription: 'Structured Playgroup to UKG Montessori lesson plan handbook.',
+      price: 1999,
+      originalPrice: 3499,
+      currency: 'INR' as const,
+      fileFormat: 'PDF Bundle',
+      fileSize: '28 MB',
+      version: '2026 Edition',
+      licenseType: 'Single Campus License',
+      deliveryMethod: 'email_and_whatsapp' as const,
+      downloadUrl: '',
+      coverImage: '',
+      previewHighlights: ['Annual Montessori calendar'],
+      systemRequirements: 'PDF Reader',
+      badgeText: '',
+      featured: true,
+      isPublished: true,
+      isActive: true,
+      displayOrder: 2,
+      createdAt: '2026-12-10T10:05:00.000Z',
+      updatedAt: '2026-12-10T10:05:00.000Z',
+    },
+    {
+      id: 'prod-digital-103',
+      title: 'School Fee & Receipt Desktop Software',
+      slug: 'school-fee-receipt-desktop-software',
+      category: 'software' as const,
+      vertical: 'play-school' as const,
+      shortDescription: 'Offline billing and receipt generator utility for schools and NGOs.',
+      fullDescription: 'Lifetime single-institution fee and receipt software utility.',
+      price: 3999,
+      originalPrice: 6999,
+      currency: 'INR' as const,
+      fileFormat: 'Desktop Utility',
+      fileSize: '42 MB',
+      version: 'v3.0',
+      licenseType: 'Lifetime License',
+      deliveryMethod: 'email_and_whatsapp' as const,
+      downloadUrl: '',
+      coverImage: '',
+      previewHighlights: ['PDF receipt generator'],
+      systemRequirements: 'Windows 10/11',
+      badgeText: '',
+      featured: false,
+      isPublished: true,
+      isActive: true,
+      displayOrder: 3,
+      createdAt: '2026-12-10T10:10:00.000Z',
+      updatedAt: '2026-12-10T10:10:00.000Z',
+    },
+  ];
+
+  // 2. Price & discount formatting
+  assert.equal(formatInrPrice(0), 'Free');
+  assert.equal(formatInrPrice(1499), '₹1,499');
+  assert.equal(formatInrPrice(3999), '₹3,999');
+  assert.equal(computeDiscountPercent(1499, 2999), 50);
+  assert.equal(computeDiscountPercent(1499, 1499), null);
+  assert.equal(computeDiscountPercent(1499, null), null);
+  assert.equal(getDigitalCategoryLabel('software'), 'Software');
+
+  // 3. Filtering & sorting
+  const softwareOnly = filterAndSortDigitalProducts(SAMPLE_PRODUCTS, {
+    category: 'software',
+  });
+  assert.equal(softwareOnly.length, 1);
+  assert.equal(softwareOnly[0].id, 'prod-digital-103');
+
+  const searchHits = filterAndSortDigitalProducts(SAMPLE_PRODUCTS, {
+    searchQuery: 'montessori',
+  });
+  assert.ok(searchHits.some((p) => p.id === 'prod-digital-102'));
+
+  const byPriceAsc = filterAndSortDigitalProducts(SAMPLE_PRODUCTS, {
+    sortBy: 'price_asc',
+  });
+  for (let i = 1; i < byPriceAsc.length; i++) {
+    assert.ok(byPriceAsc[i - 1].price <= byPriceAsc[i].price);
+  }
+
+  const byPriceDesc = filterAndSortDigitalProducts(SAMPLE_PRODUCTS, {
+    sortBy: 'price_desc',
+  });
+  for (let i = 1; i < byPriceDesc.length; i++) {
+    assert.ok(byPriceDesc[i - 1].price >= byPriceDesc[i].price);
+  }
+
+  // 4. Cart arithmetic & immutability
+  let cart = addItemToCart([], SAMPLE_PRODUCTS[0].id, 1);
+  cart = addItemToCart(cart, SAMPLE_PRODUCTS[0].id, 2);
+  cart = addItemToCart(cart, SAMPLE_PRODUCTS[2].id, 1);
+  assert.equal(cart.length, 2);
+  assert.equal(cart[0].quantity, 3);
+
+  cart = setCartItemQuantity(cart, SAMPLE_PRODUCTS[0].id, 2);
+  const totals = computeCartTotals(cart, SAMPLE_PRODUCTS);
+  assert.equal(totals.itemCount, 3);
+  assert.equal(
+    totals.subtotal,
+    SAMPLE_PRODUCTS[0].price * 2 + SAMPLE_PRODUCTS[2].price
+  );
+  assert.ok(totals.totalSavings > 0);
+
+  cart = removeItemFromCart(cart, SAMPLE_PRODUCTS[2].id);
+  assert.equal(cart.length, 1);
+
+  // 5. Checkout validation
+  const emptyTotals = computeCartTotals([], SAMPLE_PRODUCTS);
+  assert.ok(
+    validateShopCheckoutInput(
+      {
+        customerName: 'Ananya Sharma',
+        customerEmail: 'ananya@trust.org',
+        customerPhone: '+91 98765 43210',
+        organization: '',
+        city: '',
+        paymentMethod: 'razorpay',
+        paymentReference: '',
+        notes: '',
+      },
+      emptyTotals
+    )
+  );
+  assert.ok(
+    validateShopCheckoutInput(
+      {
+        customerName: 'A',
+        customerEmail: 'bad-email',
+        customerPhone: '123',
+        organization: '',
+        city: '',
+        paymentMethod: 'razorpay',
+        paymentReference: '',
+        notes: '',
+      },
+      totals
+    )
+  );
+  assert.equal(
+    validateShopCheckoutInput(
+      {
+        customerName: 'Ananya Sharma',
+        customerEmail: 'ananya@trust.org',
+        customerPhone: '+91 98765 43210',
+        organization: 'Seva Trust',
+        city: 'New Delhi',
+        paymentMethod: 'razorpay',
+        paymentReference: '',
+        notes: '',
+      },
+      totals
+    ),
+    null
+  );
+
+  // 6. Admin product validation & Firestore sanitizers
+  assert.ok(
+    validateDigitalProductInput({
+      title: 'Hi',
+      category: 'pdf',
+      shortDescription: 'Too short',
+      price: 100,
+      fileFormat: 'PDF',
+    })
+  );
+  assert.ok(
+    validateDigitalProductInput({
+      ...SAMPLE_PRODUCTS[0],
+      downloadUrl: 'javascript:alert(1)',
+    })
+  );
+  assert.equal(validateDigitalProductInput(SAMPLE_PRODUCTS[0]), null);
+
+  const sanitizedProduct = sanitizeDigitalProductPayload({
+    ...SAMPLE_PRODUCTS[0],
+    downloadUrl: 'javascript:alert(1)',
+  });
+  assert.equal(sanitizedProduct.downloadUrl, '');
+  assert.equal(sanitizedProduct.currency, 'INR');
+
+  const sanitizedOrder = sanitizeDigitalOrderPayload({
+    id: 'ord-test-1',
+    referenceCode: 'TSO-2601',
+    customerName: 'Ananya Sharma',
+    customerEmail: 'ananya@trust.org',
+    customerPhone: '+91 98765 43210',
+    organization: 'Seva Trust',
+    city: 'New Delhi',
+    items: [
+      {
+        productId: SAMPLE_PRODUCTS[0].id,
+        title: SAMPLE_PRODUCTS[0].title,
+        category: SAMPLE_PRODUCTS[0].category,
+        fileFormat: SAMPLE_PRODUCTS[0].fileFormat,
+        unitPrice: SAMPLE_PRODUCTS[0].price,
+        quantity: 1,
+        lineTotal: SAMPLE_PRODUCTS[0].price,
+      },
+    ],
+    subtotal: SAMPLE_PRODUCTS[0].price,
+    discountAmount: 0,
+    totalAmount: SAMPLE_PRODUCTS[0].price,
+    currency: 'INR',
+    paymentMethod: 'razorpay',
+    paymentReference: 'pay_Rzp987654',
+    status: 'Pending Payment',
+    notes: 'Urgent',
+    createdAt: '2026-12-10T10:00:00.000Z',
+    updatedAt: '2026-12-10T10:00:00.000Z',
+  });
+  assert.equal(sanitizedOrder.status, 'Pending Payment');
+  assert.equal(sanitizedOrder.paymentMethod, 'razorpay');
+  assert.ok(buildOrderWhatsAppMessage(sanitizedOrder).includes('TSO-2601'));
+  assert.ok(buildOrderWhatsAppMessage(sanitizedOrder).includes('Razorpay'));
+
+  // 7. Routing, breadcrumbs, SEO metadata, JSON-LD, llms.txt & SSR HTML for /shop
+  assert.deepEqual(parseAppRoute('/shop'), {
+    kind: 'static',
+    pathname: '/shop',
+    staticRoute: '/shop',
+  });
+  const crumbs = resolveRouteBreadcrumbs('/shop');
+  assert.deepEqual(crumbs, [
+    { label: 'Home', href: '/' },
+    { label: 'Digital Shop', href: '/shop' },
+  ]);
+
+  const shopMeta = buildPageSeoMeta('/shop', {
+    siteConfig: DEFAULT_SITE_CONFIG,
+    blogPosts: INITIAL_BLOG_POSTS,
+    services: INITIAL_SERVICES,
+    faqs: INITIAL_FAQS,
+    baseUrl: 'https://tiyaso.com',
+  });
+  assert.ok(shopMeta.title.includes('Digital Shop'));
+  assert.equal(shopMeta.canonicalUrl, 'https://tiyaso.com/shop');
+
+  const shopGraph = buildStructuredDataGraph('/shop', {
+    siteConfig: DEFAULT_SITE_CONFIG,
+    services: INITIAL_SERVICES,
+    faqs: INITIAL_FAQS,
+    blogPosts: INITIAL_BLOG_POSTS,
+    digitalProducts: SAMPLE_PRODUCTS,
+    baseUrl: 'https://tiyaso.com',
+  }) as { '@graph': Array<Record<string, unknown>> };
+  assert.ok(shopGraph['@graph'].some((n) => n['@type'] === 'CollectionPage'));
+  assert.ok(shopGraph['@graph'].some((n) => n['@type'] === 'ItemList'));
+
+  const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf-8');
+  const renderedShop = renderSeoHtmlDocument(indexHtml, '/shop', {
+    siteUrl: 'https://tiyaso.com',
+  });
+  assert.equal(renderedShop.statusCode, 200);
+  assert.ok(renderedShop.html.includes('Digital Shop'));
+  assert.ok(!renderedShop.html.includes('NGO 12A, 80G & CSR-1 Complete Compliance'));
+  assert.ok(buildLlmsTxt('https://tiyaso.com').includes('https://tiyaso.com/shop'));
+  assert.ok(
+    !buildLlmsFullTxt('https://tiyaso.com').includes('NGO 12A, 80G & CSR-1 Complete Compliance')
+  );
+});
+
+test('Payment Gateways integration supports Razorpay, Cashfree, Paytm, PayU Money, PhonePe, Instamojo and removes legacy manual payment methods', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { INITIAL_PAYMENT_GATEWAYS, PAYMENT_GATEWAY_ENV_SPECS } = await import(
+    '../data/paymentGateways'
+  );
+  const {
+    PAYMENT_GATEWAY_IDS,
+    getPaymentGatewayLabel,
+    isValidPaymentGatewayId,
+    mergePaymentGatewaysWithDefaults,
+    resolveCheckoutGateways,
+    sanitizePaymentGatewayPayload,
+    setDefaultPaymentGateway,
+    validateGatewayCheckoutUrl,
+    validatePaymentGatewayInput,
+  } = await import('./paymentGateways');
+  const {
+    computePayuRequestHash,
+    computePhonePeVerifyHeader,
+    computeRazorpaySignature,
+    inspectServerPaymentGatewayEnv,
+    verifyRazorpaySignature,
+  } = await import('./paymentCrypto');
+  const {
+    computeCartTotals,
+    sanitizeDigitalProductPayload,
+    validateShopCheckoutInput,
+  } = await import('./shop');
+
+  // 1. All 6 required Indian payment gateways are present and legacy methods are rejected
+  assert.deepEqual(PAYMENT_GATEWAY_IDS, [
+    'razorpay',
+    'cashfree',
+    'paytm',
+    'payu',
+    'phonepe',
+    'instamojo',
+  ]);
+  assert.equal(INITIAL_PAYMENT_GATEWAYS.length, 6);
+  assert.equal(Object.keys(PAYMENT_GATEWAY_ENV_SPECS).length, 6);
+  for (const id of PAYMENT_GATEWAY_IDS) {
+    assert.equal(isValidPaymentGatewayId(id), true);
+    assert.ok(getPaymentGatewayLabel(id).length > 3);
+  }
+  assert.equal(isValidPaymentGatewayId('upi'), false);
+  assert.equal(isValidPaymentGatewayId('bank_transfer'), false);
+  assert.equal(isValidPaymentGatewayId('whatsapp_assisted'), false);
+
+  // Shop checkout rejects removed legacy manual methods
+  const sampleProduct = sanitizeDigitalProductPayload({
+    id: 'prod-gw-test',
+    slug: 'gw-test',
+    title: 'Play School Compliance Kit',
+    category: 'pdf',
+    vertical: 'play-school',
+    shortDescription: 'Play school compliance PDF kit for founders.',
+    fullDescription: 'Complete compliance PDF kit with templates.',
+    price: 1499,
+    originalPrice: 2499,
+    currency: 'INR',
+    fileFormat: 'PDF',
+    fileSize: '4 MB',
+    version: 'v1.0',
+    licenseType: 'Single Organization',
+    deliveryMethod: 'instant_download',
+    downloadUrl: '',
+    coverImage: '',
+    previewHighlights: ['SOP manual'],
+    systemRequirements: 'PDF Reader',
+    badgeText: '',
+    featured: false,
+    isPublished: true,
+    isActive: true,
+    displayOrder: 1,
+    createdAt: '2026-12-10T10:00:00.000Z',
+    updatedAt: '2026-12-10T10:00:00.000Z',
+  });
+  const sampleTotals = computeCartTotals(
+    [{ productId: sampleProduct.id, quantity: 1 }],
+    [sampleProduct]
+  );
+  for (const legacyMethod of ['upi', 'bank_transfer', 'whatsapp_assisted']) {
+    const err = validateShopCheckoutInput(
+      {
+        customerName: 'Ananya Sharma',
+        customerEmail: 'ananya@trust.org',
+        customerPhone: '+91 98765 43210',
+        organization: '',
+        city: '',
+        paymentMethod: legacyMethod as never,
+        paymentReference: '',
+        notes: '',
+      },
+      sampleTotals
+    );
+    assert.ok(err, `Expected legacy method "${legacyMethod}" to be rejected`);
+  }
+
+  // 2. HTTPS-only hosted checkout URL validation blocks unsafe schemes & SSRF hosts
+  assert.equal(validateGatewayCheckoutUrl(''), null);
+  assert.equal(validateGatewayCheckoutUrl('https://rzp.io/l/tiyaso-shop'), null);
+  assert.ok(validateGatewayCheckoutUrl('http://rzp.io/l/insecure'));
+  assert.ok(validateGatewayCheckoutUrl('javascript:alert(1)'));
+  assert.ok(validateGatewayCheckoutUrl('https://localhost:3000/pay'));
+  assert.ok(validateGatewayCheckoutUrl('https://127.0.0.1/pay'));
+  assert.ok(validateGatewayCheckoutUrl('https://169.254.169.254/latest/meta-data'));
+
+  // 3. Gateway validation, payload sanitization (strips secret keys), default promotion & checkout ordering
+  assert.equal(validatePaymentGatewayInput(INITIAL_PAYMENT_GATEWAYS[0]), null);
+  assert.ok(
+    validatePaymentGatewayInput({
+      ...INITIAL_PAYMENT_GATEWAYS[0],
+      checkoutUrl: 'http://insecure.example.com',
+    })
+  );
+
+  const sanitized = sanitizePaymentGatewayPayload({
+    ...INITIAL_PAYMENT_GATEWAYS[1],
+    enabled: true,
+    checkoutUrl: 'https://payments.cashfree.com/forms/tiyaso',
+    // Simulate attempted secret injection — must be stripped
+    ...({ secretKey: 'cfsk_live_LEAKED', apiKey: 'should_not_persist' } as Record<string, unknown>),
+  });
+  assert.ok(sanitized);
+  assert.equal('secretKey' in (sanitized as unknown as Record<string, unknown>), false);
+  assert.equal('apiKey' in (sanitized as unknown as Record<string, unknown>), false);
+
+  const merged = mergePaymentGatewaysWithDefaults([
+    { ...INITIAL_PAYMENT_GATEWAYS[1], enabled: true },
+  ]);
+  assert.equal(merged.length, 6);
+
+  const withCashfreeDefault = setDefaultPaymentGateway(merged, 'cashfree');
+  const checkoutList = resolveCheckoutGateways(withCashfreeDefault);
+  assert.equal(checkoutList[0].id, 'cashfree');
+  assert.equal(checkoutList[0].isDefault, true);
+  assert.equal(checkoutList.filter((g) => g.isDefault).length, 1);
+
+  // 4. Server crypto helpers & env inspection (zero secret leaks)
+  const fakeEnv = {
+    RAZORPAY_KEY_ID: 'rzp_test_1234567890abcd',
+    RAZORPAY_KEY_SECRET: 'super_secret_razorpay_value',
+    CASHFREE_APP_ID: 'CF_APP_987654321',
+    CASHFREE_SECRET_KEY: '',
+  };
+  const envReport = inspectServerPaymentGatewayEnv(fakeEnv);
+  const rzpStatus = envReport.find((s) => s.id === 'razorpay')!;
+  const cfStatus = envReport.find((s) => s.id === 'cashfree')!;
+  assert.equal(rzpStatus.credentialsConfigured, true);
+  assert.deepEqual(rzpStatus.missingEnvVars, []);
+  assert.ok(rzpStatus.keyPreview.includes('rzp_'));
+  assert.ok(!JSON.stringify(envReport).includes('super_secret_razorpay_value'));
+  assert.equal(cfStatus.credentialsConfigured, false);
+  assert.deepEqual(cfStatus.missingEnvVars, ['CASHFREE_SECRET_KEY']);
+
+  const rzpSig = computeRazorpaySignature('order_123', 'pay_456', 'test_secret_key');
+  assert.equal(
+    verifyRazorpaySignature('order_123', 'pay_456', rzpSig, 'test_secret_key'),
+    true
+  );
+  assert.equal(
+    verifyRazorpaySignature('order_123', 'pay_456', rzpSig.replace(/^./, rzpSig[0] === 'a' ? 'b' : 'a'), 'test_secret_key'),
+    false
+  );
+  const payuHash = computePayuRequestHash({
+    key: 'gtKFFx',
+    txnid: 'TSO1001',
+    amount: '1499.00',
+    productinfo: 'Compliance Kit',
+    firstname: 'Ananya',
+    email: 'ananya@trust.org',
+    salt: 'eCwWELxi',
+  });
+  assert.equal(payuHash.length, 128);
+  const phonePeHeader = computePhonePeVerifyHeader(
+    'eyJtZXJjaGFudElkIjoiVEVTVCJ9',
+    '/pg/v1/pay',
+    'salt_key_123',
+    '1'
+  );
+  assert.ok(/^[a-f0-9]{64}###1$/.test(phonePeHeader));
+
+  // 5. Parity checks: .env.example & firestore.rules contain all 6 gateways and zero legacy methods
+  const envExample = fs.readFileSync(path.resolve(process.cwd(), '.env.example'), 'utf-8');
+  for (const spec of Object.values(PAYMENT_GATEWAY_ENV_SPECS)) {
+    for (const envVar of spec.requiredEnvVars) {
+      assert.ok(envExample.includes(`${envVar}=`), `Expected .env.example to define ${envVar}`);
+    }
+  }
+  const rulesText = fs.readFileSync(path.resolve(process.cwd(), 'firestore.rules'), 'utf-8');
+  assert.ok(rulesText.includes('match /paymentGateways/{gatewayId}'));
+  assert.ok(rulesText.includes("'cashfree'") && rulesText.includes("'payu'"));
+  assert.ok(!rulesText.includes("'bank_transfer'"));
+  assert.ok(!rulesText.includes("'whatsapp_assisted'"));
+});
+
+test('Post-payment downloads unlock cleanly on screen, escape email HTML, block unsafe URLs, and parse gateway returns', async () => {
+  const {
+    buildDigitalDownloadEmailContent,
+    buildDownloadReceiptText,
+    isOrderUnlockedForDownload,
+    isSafePublicDownloadUrl,
+    parseShopReturnQuery,
+    resolveOrderDownloadItems,
+  } = await import('./paymentDownloads');
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+
+  // 1. Safe public URL validation blocks javascript:, data:, localhost, and cloud metadata IPs
+  assert.equal(isSafePublicDownloadUrl('https://files.tiyaso.com/kits/ngo-kit.pdf'), true);
+  assert.equal(isSafePublicDownloadUrl('javascript:alert(1)'), false);
+  assert.equal(isSafePublicDownloadUrl('data:text/html,<script>alert(1)</script>'), false);
+  assert.equal(isSafePublicDownloadUrl('http://127.0.0.1/secret.pdf'), false);
+  assert.equal(isSafePublicDownloadUrl('http://169.254.169.254/latest/meta-data/'), false);
+  assert.equal(isSafePublicDownloadUrl('http://localhost:3000/admin'), false);
+
+  // 2. Order download unlock rules
+  assert.equal(
+    isOrderUnlockedForDownload({ totalAmount: 1499, status: 'Pending Payment' }, false),
+    false
+  );
+  assert.equal(
+    isOrderUnlockedForDownload({ totalAmount: 1499, status: 'Pending Payment' }, true),
+    true
+  );
+  assert.equal(
+    isOrderUnlockedForDownload({ totalAmount: 1499, status: 'Payment Verified' }, false),
+    true
+  );
+  assert.equal(
+    isOrderUnlockedForDownload({ totalAmount: 1499, status: 'Delivered' }, false),
+    true
+  );
+  assert.equal(
+    isOrderUnlockedForDownload({ totalAmount: 0, status: 'Pending Payment' }, false),
+    true
+  );
+  assert.equal(
+    isOrderUnlockedForDownload({ totalAmount: 0, status: 'Cancelled' }, true),
+    false
+  );
+
+  // 3. Resolve order download items strips unsafe URLs and hides paid links while pending
+  const sampleProducts = [
+    {
+      id: 'prod-1',
+      title: 'NGO 12A & 80G Handbook',
+      slug: 'ngo-handbook',
+      category: 'pdf' as const,
+      shortDescription: 'Complete statutory compliance handbook.',
+      fullDescription: 'Full compliance handbook.',
+      price: 999,
+      originalPrice: 1499,
+      currency: 'INR',
+      fileFormat: 'PDF',
+      fileSize: '8 MB',
+      version: 'v1.0',
+      licenseType: 'Single Organization License',
+      deliveryMethod: 'instant_download' as const,
+      downloadUrl: 'https://files.tiyaso.com/ngo-12a-80g.pdf',
+      coverImage: '',
+      previewHighlights: [],
+      systemRequirements: '',
+      badgeText: '',
+      featured: true,
+      isPublished: true,
+      isActive: true,
+      displayOrder: 1,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    },
+    {
+      id: 'prod-bad-url',
+      title: 'Unsafe Link Test',
+      slug: 'unsafe-test',
+      category: 'documents' as const,
+      shortDescription: 'Tests javascript URL blocking.',
+      fullDescription: 'Tests javascript URL blocking.',
+      price: 0,
+      originalPrice: null,
+      currency: 'INR',
+      fileFormat: 'DOCX',
+      fileSize: '1 MB',
+      version: 'v1.0',
+      licenseType: 'Single License',
+      deliveryMethod: 'instant_download' as const,
+      downloadUrl: 'javascript:alert(1)',
+      coverImage: '',
+      previewHighlights: [],
+      systemRequirements: '',
+      badgeText: '',
+      featured: false,
+      isPublished: true,
+      isActive: true,
+      displayOrder: 2,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    },
+  ];
+
+  const paidOrder = {
+    id: 'ord-1001',
+    referenceCode: 'TSO-2026-1001',
+    customerName: 'Priya Sharma',
+    customerEmail: 'priya@ngo.in',
+    customerPhone: '+91 98110 11223',
+    organization: 'Asha Foundation',
+    city: 'New Delhi',
+    items: [
+      {
+        productId: 'prod-1',
+        title: 'NGO 12A & 80G Handbook',
+        category: 'pdf' as const,
+        fileFormat: 'PDF',
+        unitPrice: 999,
+        quantity: 1,
+        lineTotal: 999,
+      },
+      {
+        productId: 'prod-bad-url',
+        title: 'Unsafe Link Test',
+        category: 'documents' as const,
+        fileFormat: 'DOCX',
+        unitPrice: 0,
+        quantity: 1,
+        lineTotal: 0,
+      },
+    ],
+    subtotal: 999,
+    discountAmount: 0,
+    totalAmount: 999,
+    currency: 'INR',
+    paymentMethod: 'razorpay' as const,
+    paymentReference: 'pay_RzpTest999',
+    notes: '',
+    status: 'Pending Payment' as const,
+    createdAt: '2026-12-10T10:00:00.000Z',
+    updatedAt: '2026-12-10T10:00:00.000Z',
+  };
+
+  const pendingResolved = resolveOrderDownloadItems(paidOrder, sampleProducts, false);
+  assert.equal(pendingResolved[0].unlocked, false);
+  assert.equal(pendingResolved[0].downloadUrl, '');
+  assert.equal(pendingResolved[1].unlocked, true);
+  assert.equal(pendingResolved[1].downloadUrl, ''); // javascript: URL stripped
+
+  const verifiedResolved = resolveOrderDownloadItems(
+    { ...paidOrder, status: 'Payment Verified' },
+    sampleProducts,
+    false
+  );
+  assert.equal(verifiedResolved[0].unlocked, true);
+  assert.equal(verifiedResolved[0].downloadUrl, 'https://files.tiyaso.com/ngo-12a-80g.pdf');
+
+  // 4. Receipt text contains reference, payment ID, and unlocked URL
+  const receipt = buildDownloadReceiptText(
+    { ...paidOrder, status: 'Payment Verified' },
+    verifiedResolved
+  );
+  assert.ok(receipt.includes('TSO-2026-1001'));
+  assert.ok(receipt.includes('pay_RzpTest999'));
+  assert.ok(receipt.includes('https://files.tiyaso.com/ngo-12a-80g.pdf'));
+
+  // 5. Email HTML escapes XSS payloads and blocks unsafe download URLs
+  const email = buildDigitalDownloadEmailContent({
+    customerName: '<img src=x onerror=alert(1)>',
+    customerEmail: 'priya@ngo.in',
+    referenceCode: 'TSO-2026-1001',
+    paymentMethod: 'razorpay',
+    paymentReference: 'pay_<script>xss</script>',
+    totalAmount: 999,
+    items: [
+      {
+        title: '<b>Kit</b> & Guide',
+        fileFormat: 'PDF',
+        quantity: 1,
+        unitPrice: 999,
+        downloadUrl: 'https://files.tiyaso.com/ngo-12a-80g.pdf',
+      },
+      {
+        title: 'Malicious Link Product',
+        fileFormat: 'PDF',
+        quantity: 1,
+        unitPrice: 0,
+        downloadUrl: 'javascript:alert(1)',
+      },
+    ],
+  });
+  assert.equal(email.downloadableCount, 1);
+  assert.ok(!email.html.includes('<img src=x onerror=alert(1)>'));
+  assert.ok(!email.html.includes('<script>xss</script>'));
+  assert.ok(!email.html.includes('javascript:alert(1)'));
+  assert.ok(email.html.includes('&lt;img src=x onerror=alert(1)&gt;'));
+  assert.ok(email.html.includes('https://files.tiyaso.com/ngo-12a-80g.pdf'));
+
+  // 6. Gateway return query parser handles Cashfree, PayU, PhonePe, Instamojo
+  assert.deepEqual(
+    parseShopReturnQuery('?gateway=cashfree&order_id=TSO_2026_1001'),
+    {
+      gateway: 'cashfree',
+      orderRef: 'TSO_2026_1001',
+      cashfreeOrderId: 'TSO_2026_1001',
+      paymentId: undefined,
+      status: undefined,
+    }
+  );
+  assert.deepEqual(
+    parseShopReturnQuery('?gateway=payu&status=success&ref=TSO-2026-1001&mihpayid=998877'),
+    {
+      gateway: 'payu',
+      orderRef: 'TSO-2026-1001',
+      cashfreeOrderId: undefined,
+      paymentId: '998877',
+      status: 'success',
+    }
+  );
+  assert.equal(parseShopReturnQuery('?gateway=unknown&ref=123'), null);
+
+  // 7. Regression guard: ShopManagementPanel must not use iframe-blocked window.confirm
+  const shopPanelCode = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/admin/ShopManagementPanel.tsx'),
+    'utf-8'
+  );
+  assert.ok(!shopPanelCode.includes('window.confirm'));
+  assert.ok(shopPanelCode.includes('Confirm Delete'));
+});
