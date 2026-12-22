@@ -9,7 +9,7 @@ import {
 } from './MotionPrimitives';
 import { useAdvisory } from '../context/AdvisoryContext';
 import { useLanguage } from '../context/LanguageContext';
-import type { VerticalSlug } from '../types/advisory';
+import type { PackageCategory, PackageCategorySlug } from '../types/advisory';
 import { focusChildBySelector, resolveRovingIndex } from '../utils/a11y';
 import {
   formatPackagePrice,
@@ -36,7 +36,7 @@ export function HomeFeaturedPackages({
     [packageCategories, packages]
   );
 
-  const [activeCategoryId, setActiveCategoryId] = useState<VerticalSlug>(
+  const [activeCategoryId, setActiveCategoryId] = useState<PackageCategorySlug>(
     () => publicCategories[0]?.id ?? 'ngo-growth'
   );
   const tablistRef = useRef<HTMLDivElement | null>(null);
@@ -134,7 +134,11 @@ export function HomeFeaturedPackages({
         >
           {publicCategories.map((cat, idx) => {
             const isSelected = cat.id === activeCategory.id;
-            const localizedCat = getVerticalCopy(cat.id);
+            const tabLabel = isHindi
+              ? cat.id === 'digital-india'
+                ? 'डिजिटल इंडिया'
+                : getVerticalCopy(cat.id).shortTitle
+              : cat.name;
             return (
               <button
                 key={cat.id}
@@ -152,7 +156,7 @@ export function HomeFeaturedPackages({
                     : 'text-slate-700 dark:text-slate-300 hover:text-[#0B2559] dark:hover:text-white'
                 }`}
               >
-                {isHindi ? localizedCat.shortTitle : cat.name}
+                {tabLabel}
               </button>
             );
           })}
@@ -165,37 +169,45 @@ export function HomeFeaturedPackages({
           aria-labelledby={`featured-pkg-tab-${activeCategory.id}`}
         >
         {/* Selected Category Summary Line */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-5 mb-6 border-b border-slate-200 dark:border-slate-800">
-          <div className="space-y-0.5">
-            <h3 className="text-base sm:text-lg font-semibold text-[#0B2559] dark:text-white">
-              {isHindi
-                ? getVerticalCopy(activeCategory.id).title
-                : activeCategory.displayTitle}
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-              {isHindi
-                ? getVerticalCopy(activeCategory.id).tagline
-                : activeCategory.subtitle}
-            </p>
-          </div>
-          <a
-            href={`/packages#${activeCategory.slug}`}
-            onClick={(e) => {
-              e.preventDefault();
-              navigate('/packages', activeCategory.slug);
-            }}
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 text-xs font-semibold text-[#A37010] dark:text-[#E0A82E] hover:underline whitespace-nowrap shrink-0"
-          >
-            <span>
-              {t('featuredPkg.openCategory', {
-                name: isHindi
-                  ? getVerticalCopy(activeCategory.id).shortTitle
-                  : activeCategory.name,
-              })}
-            </span>
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </a>
-        </div>
+        {(() => {
+          const localizedHeader = (cat: PackageCategory) =>
+            cat.id === 'digital-india'
+              ? {
+                  title: 'डिजिटल इंडिया सेटअप पैकेज',
+                  shortTitle: 'डिजिटल इंडिया',
+                  tagline:
+                    'स्मार्ट क्लासरूम, कॉन्फ्रेंस रूम, ऑनलाइन टीचिंग स्टूडियो, डिजिटल बोर्ड, 3D पैनल और बल्क कंप्यूटर लैब',
+                }
+              : getVerticalCopy(cat.id);
+          const activeLoc = isHindi ? localizedHeader(activeCategory) : null;
+          return (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-5 mb-6 border-b border-slate-200 dark:border-slate-800">
+              <div className="space-y-0.5">
+                <h3 className="text-base sm:text-lg font-semibold text-[#0B2559] dark:text-white">
+                  {activeLoc ? activeLoc.title : activeCategory.displayTitle}
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                  {activeLoc ? activeLoc.tagline : activeCategory.subtitle}
+                </p>
+              </div>
+              <a
+                href={`/packages#${activeCategory.slug}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/packages', activeCategory.slug);
+                }}
+                className="self-start sm:self-auto inline-flex items-center gap-1.5 text-xs font-semibold text-[#A37010] dark:text-[#E0A82E] hover:underline whitespace-nowrap shrink-0"
+              >
+                <span>
+                  {t('featuredPkg.openCategory', {
+                    name: activeLoc ? activeLoc.shortTitle : activeCategory.name,
+                  })}
+                </span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </a>
+            </div>
+          );
+        })()}
 
         {/* Service Packages Grid */}
         <div

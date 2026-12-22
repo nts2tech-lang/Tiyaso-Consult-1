@@ -60,6 +60,10 @@ service cloud.firestore {
       return v in ['business-growth', 'play-school', 'election-campaign', 'ngo-growth'];
     }
 
+    function isValidPackageCategorySlug(v) {
+      return isValidVertical(v) || v == 'digital-india';
+    }
+
     // Validation Blueprints (Pillar 2)
     function isValidAdminAccess(data) {
       return data.keys().hasAll(['id', 'email', 'name', 'role', 'status', 'grantedBy', 'createdAt', 'updatedAt']) &&
@@ -282,7 +286,7 @@ service cloud.firestore {
     function isValidPackageCategory(data) {
       return data.keys().hasAll(['id', 'slug', 'name', 'displayTitle', 'subtitle', 'description', 'icon', 'image', 'displayOrder', 'isActive', 'updatedAt']) &&
         data.keys().hasOnly(['id', 'slug', 'name', 'displayTitle', 'subtitle', 'description', 'icon', 'image', 'displayOrder', 'isActive', 'updatedAt']) &&
-        isValidVertical(data.id) &&
+        isValidPackageCategorySlug(data.id) &&
         data.slug == data.id &&
         data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
         data.displayTitle is string && data.displayTitle.size() >= 3 && data.displayTitle.size() <= 120 &&
@@ -314,7 +318,7 @@ service cloud.firestore {
           'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
-        isValidVertical(data.categoryId) &&
+        isValidPackageCategorySlug(data.categoryId) &&
         data.name is string && data.name.size() >= 3 && data.name.size() <= 120 &&
         data.slug is string && data.slug.size() >= 3 && data.slug.size() <= 140 && data.slug.matches('^[a-z0-9\\-]+$') &&
         data.subtitle is string && data.subtitle.size() <= 160 &&
@@ -369,7 +373,7 @@ service cloud.firestore {
         data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 24 &&
         data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
         data.city is string && data.city.size() >= 2 && data.city.size() <= 80 &&
-        isValidVertical(data.categoryId) &&
+        isValidPackageCategorySlug(data.categoryId) &&
         data.categoryName is string && data.categoryName.size() >= 2 && data.categoryName.size() <= 80 &&
         isValidId(data.packageId) &&
         data.packageName is string && data.packageName.size() >= 2 && data.packageName.size() <= 120 &&

@@ -176,6 +176,11 @@ export const ServicesHubPageLazy = createLazyComponent(() =>
     default: mod.ServicesHubPage,
   }))
 );
+export const DigitalIndiaPageLazy = createLazyComponent(() =>
+  import('../pages/DigitalIndiaPage').then((mod) => ({
+    default: mod.DigitalIndiaPage,
+  }))
+);
 export const PackagesPageLazy = createLazyComponent(() =>
   import('../pages/PackagesPage').then((mod) => ({
     default: mod.PackagesPage,

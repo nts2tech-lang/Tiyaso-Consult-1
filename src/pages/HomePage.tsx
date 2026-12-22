@@ -8,6 +8,7 @@ import {
   Play,
   Search,
 } from 'lucide-react';
+import { DIGITAL_INDIA_HERO_IMAGE, DIGITAL_INDIA_SETUPS } from '../data/digitalIndiaSetups';
 import { focusChildBySelector, resolveRovingIndex } from '../utils/a11y';
 import { HomeFeaturedPackages } from '../components/HomeFeaturedPackages';
 import {
@@ -54,17 +55,49 @@ export function HomePage() {
 
   const isPaused = hoverPaused || focusPaused || userPaused;
 
+  const digitalIndiaSlide = {
+    id: 'digital-india',
+    vertical: 'business-growth' as VerticalSlug,
+    href: '/services/digital-india' as RoutePath,
+    shortTitle: isHindi ? 'डिजिटल इंडिया' : 'Digital India',
+    subLabel: isHindi
+      ? `${DIGITAL_INDIA_SETUPS.length} कम्पलीट सेटअप`
+      : `${DIGITAL_INDIA_SETUPS.length} Complete Setups`,
+    kicker: isHindi
+      ? 'डिजिटल इंडिया · कम्पलीट सेटअप'
+      : 'Digital India · With Complete Setup',
+    headline: isHindi
+      ? 'डिजिटल क्लासरूम, स्टूडियो, कंप्यूटर लैब और 3D पैनल सेटअप'
+      : 'Digital Classrooms, Studios, Bulk Computer Labs & 3D Panels',
+    description: isHindi
+      ? 'स्कूल, कॉलेज, कोचिंग, ऑफिस और क्रिएटर्स के लिए हार्डवेयर, इंस्टॉलेशन, नेटवर्किंग और ट्रेनिंग सहित कम्पलीट टर्नकी सेटअप।'
+      : 'Complete turnkey setup for smart classrooms, video conference rooms, creator teaching studios, bulk computer labs, digital ad boards & 3D building panels.',
+    primaryCta: isHindi ? 'फ्री साइट सर्वे बुक करें' : 'Book Site Survey',
+    secondaryCta: isHindi ? 'डिजिटल इंडिया देखें' : 'Explore Digital India',
+    image: DIGITAL_INDIA_HERO_IMAGE,
+    imageAlt:
+      'Modern Digital India smart classroom and turnkey digital infrastructure setup by TiyaSo Advisory',
+    serviceTitle: 'Digital India — Complete Setup Consultation',
+    isCustomPage: true,
+  };
+
+  const heroSlideCount = HERO_SLIDES.length + 1;
+  const isCustomDigitalSlide = slideIdx === HERO_SLIDES.length;
+
   useEffect(() => {
     if (isPaused) return;
     const timer = window.setInterval(() => {
-      setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
+      setSlideIdx((prev) => (prev + 1) % heroSlideCount);
     }, 6500);
     return () => window.clearInterval(timer);
-  }, [isPaused]);
+  }, [isPaused, heroSlideCount]);
 
-  const currentSlide = HERO_SLIDES[slideIdx];
-  const nextSlide = HERO_SLIDES[(slideIdx + 1) % HERO_SLIDES.length];
-  const localizedSlide = getHeroSlideCopy(currentSlide.id);
+  const currentBaseSlide = HERO_SLIDES[Math.min(slideIdx, HERO_SLIDES.length - 1)];
+  const nextBaseSlide = HERO_SLIDES[(slideIdx + 1) % HERO_SLIDES.length];
+  const localizedSlide = isCustomDigitalSlide
+    ? null
+    : getHeroSlideCopy(currentBaseSlide.id);
+  const currentSlide = isCustomDigitalSlide ? digitalIndiaSlide : currentBaseSlide;
   const activeServices = services.filter((s) => s.active);
   const latestPosts = blogPosts.filter((p) => p.published).slice(0, 3);
 
@@ -75,7 +108,7 @@ export function HomePage() {
     const result = resolveRovingIndex({
       key: e.key,
       currentIndex: idx,
-      count: HERO_SLIDES.length,
+      count: heroSlideCount,
       orientation: 'horizontal',
     });
     if (!result.handled) return;
@@ -102,17 +135,27 @@ export function HomePage() {
       >
         <div className="relative min-h-[340px] sm:min-h-[420px] lg:min-h-[470px] flex items-center">
           <div className="absolute inset-0">
-            <HeroImageLoader
-              key={currentSlide.id}
-              src={currentSlide.image}
-              nextSrc={nextSlide.image}
-              alt={currentSlide.imageAlt}
-              fallbackTitle={currentSlide.kicker}
-              preset="hero"
-              width={1376}
-              height={768}
-              className="w-full h-full object-cover object-center transition-opacity duration-500"
-            />
+            {isCustomDigitalSlide ? (
+              <img
+                key={digitalIndiaSlide.id}
+                src={digitalIndiaSlide.image}
+                alt={digitalIndiaSlide.imageAlt}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-center transition-opacity duration-500"
+              />
+            ) : (
+              <HeroImageLoader
+                key={currentBaseSlide.id}
+                src={currentBaseSlide.image}
+                nextSrc={nextBaseSlide.image}
+                alt={currentBaseSlide.imageAlt}
+                fallbackTitle={currentBaseSlide.kicker}
+                preset="hero"
+                width={1376}
+                height={768}
+                className="w-full h-full object-cover object-center transition-opacity duration-500"
+              />
+            )}
             <div
               className="absolute inset-0 bg-gradient-to-b sm:bg-gradient-to-r from-[#061229]/95 via-[#061229]/85 to-[#061229]/55 sm:to-[#061229]/45"
               aria-hidden="true"
@@ -129,7 +172,7 @@ export function HomePage() {
               className="max-w-3xl space-y-3 sm:space-y-4"
             >
               <span className="sr-only">
-                Slide {slideIdx + 1} of {HERO_SLIDES.length}:{' '}
+                Slide {slideIdx + 1} of {heroSlideCount}:{' '}
                 {localizedSlide?.headline ?? currentSlide.headline}
               </span>
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] sm:text-sm font-medium text-[#F0C466]">
@@ -150,19 +193,34 @@ export function HomePage() {
                 <button
                   type="button"
                   onClick={() =>
-                    openBookingModal({ vertical: currentSlide.vertical })
+                    openBookingModal(
+                      isCustomDigitalSlide
+                        ? {
+                            vertical: 'business-growth',
+                            serviceTitle: digitalIndiaSlide.serviceTitle,
+                          }
+                        : { vertical: currentBaseSlide.vertical }
+                    )
                   }
-                  className="inline-flex items-center justify-center gap-2 h-12 sm:h-auto px-5 sm:px-6 sm:py-3 rounded-xl sm:rounded-lg bg-[#C8921F] hover:bg-[#E0A82E] text-[#061229] font-semibold text-sm transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-2 h-12 sm:h-auto px-5 sm:px-6 sm:py-3 rounded-xl sm:rounded-lg bg-[#C8921F] hover:bg-[#E0A82E] text-[#061229] font-semibold text-sm transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Calendar className="w-4 h-4" aria-hidden="true" />
                   <span>{localizedSlide?.primaryCta ?? currentSlide.primaryCta}</span>
                 </button>
 
                 <a
-                  href={`/services/${currentSlide.vertical}`}
+                  href={
+                    isCustomDigitalSlide
+                      ? digitalIndiaSlide.href
+                      : `/services/${currentBaseSlide.vertical}`
+                  }
                   onClick={(e) => {
                     e.preventDefault();
-                    navigate(`/services/${currentSlide.vertical}` as RoutePath);
+                    navigate(
+                      isCustomDigitalSlide
+                        ? digitalIndiaSlide.href
+                        : (`/services/${currentBaseSlide.vertical}` as RoutePath)
+                    );
                   }}
                   className="inline-flex items-center justify-center gap-2 h-11 sm:h-auto px-5 sm:py-3 rounded-xl sm:rounded-lg border border-white/30 hover:border-white/60 bg-white/5 hover:bg-white/10 text-white font-medium text-sm transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
                 >
@@ -178,7 +236,7 @@ export function HomePage() {
                 ref={heroTablistRef}
                 role="tablist"
                 aria-label="Hero slide selector"
-                className="flex w-full overflow-x-auto no-scrollbar snap-x gap-2 sm:grid sm:grid-cols-4 flex-1 max-w-3xl"
+                className="flex w-full overflow-x-auto no-scrollbar snap-x gap-2 sm:grid sm:grid-cols-5 flex-1 max-w-4xl"
               >
                 {HERO_SLIDES.map((slide, idx) => {
                   const active = idx === slideIdx;
@@ -196,7 +254,7 @@ export function HomePage() {
                       tabIndex={active ? 0 : -1}
                       onClick={() => setSlideIdx(idx)}
                       onKeyDown={(e) => handleHeroTabKeyDown(e, idx)}
-                      className={`min-w-[148px] sm:min-w-0 shrink-0 snap-start text-left px-3.5 py-2.5 rounded-xl sm:rounded-lg transition-colors border ${
+                      className={`min-w-[148px] sm:min-w-0 shrink-0 snap-start text-left px-3 py-2.5 rounded-xl sm:rounded-lg transition-colors border cursor-pointer ${
                         active
                           ? 'bg-white/15 border-[#E0A82E] text-white'
                           : 'bg-white/[0.03] sm:bg-transparent border-white/15 text-slate-300 hover:bg-white/10'
@@ -220,6 +278,29 @@ export function HomePage() {
                     </button>
                   );
                 })}
+                <button
+                  key={digitalIndiaSlide.id}
+                  id={`hero-slide-tab-${digitalIndiaSlide.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isCustomDigitalSlide}
+                  aria-controls="hero-slide-panel"
+                  tabIndex={isCustomDigitalSlide ? 0 : -1}
+                  onClick={() => setSlideIdx(HERO_SLIDES.length)}
+                  onKeyDown={(e) => handleHeroTabKeyDown(e, HERO_SLIDES.length)}
+                  className={`min-w-[148px] sm:min-w-0 shrink-0 snap-start text-left px-3 py-2.5 rounded-xl sm:rounded-lg transition-colors border cursor-pointer ${
+                    isCustomDigitalSlide
+                      ? 'bg-white/15 border-[#E0A82E] text-white'
+                      : 'bg-white/[0.03] sm:bg-transparent border-white/15 text-slate-300 hover:bg-white/10'
+                  }`}
+                >
+                  <div className="text-xs font-semibold whitespace-nowrap truncate">
+                    {`${String(HERO_SLIDES.length + 1).padStart(2, '0')} · ${digitalIndiaSlide.shortTitle}`}
+                  </div>
+                  <div className="text-[11px] text-slate-300 mt-0.5 tabular-nums whitespace-nowrap">
+                    {digitalIndiaSlide.subLabel}
+                  </div>
+                </button>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
@@ -245,7 +326,7 @@ export function HomePage() {
                   type="button"
                   onClick={() =>
                     setSlideIdx(
-                      (prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length
+                      (prev) => (prev - 1 + heroSlideCount) % heroSlideCount
                     )
                   }
                   aria-label="Previous featured slide"
@@ -256,7 +337,7 @@ export function HomePage() {
                 <button
                   type="button"
                   onClick={() =>
-                    setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length)
+                    setSlideIdx((prev) => (prev + 1) % heroSlideCount)
                   }
                   aria-label="Next featured slide"
                   className="w-10 h-10 inline-flex items-center justify-center rounded-lg border border-white/25 hover:bg-white/10 text-white transition-colors"
@@ -517,6 +598,136 @@ export function HomePage() {
               </FeatureCardMotion>
             );
           })}
+
+          {/* 05. Featured Full-Width Card — Digital India (Complete Turnkey Setup) */}
+          <FeatureCardMotion
+            as="article"
+            inStaggerGroup
+            hoverLift
+            className="md:col-span-2 group bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 hover:border-[#C8921F] dark:hover:border-[#E0A82E] rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch shadow-xs sm:shadow-none transition-colors"
+          >
+            <div className="lg:col-span-6 aspect-[16/9] lg:aspect-auto lg:min-h-[340px] overflow-hidden bg-slate-900 relative">
+              <img
+                src={DIGITAL_INDIA_HERO_IMAGE}
+                alt="Digital India complete turnkey setup by TiyaSo Advisory including smart classroom, studio, conference room, bulk computer lab, digital ad board, and 3D building panel"
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+              />
+
+              {/* Hover / Keyboard-Focus 'Book Now' CTA Reveal Overlay */}
+              <div className="hidden sm:flex absolute inset-0 items-end justify-between gap-3 p-5 bg-gradient-to-t from-[#061229]/90 via-[#061229]/35 to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200 ease-out">
+                <div className="min-w-0 translate-y-2 group-hover:translate-y-0 group-focus-within:translate-y-0 transition-transform duration-200 ease-out">
+                  <p className="text-[11px] font-medium text-[#F0C466] tracking-wide">
+                    Digital India · With Complete Setup
+                  </p>
+                  <p className="text-xs text-slate-200 truncate">
+                    Free site survey &amp; turnkey BOQ estimate
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    openBookingModal({
+                      vertical: 'business-growth',
+                      serviceTitle: 'Digital India — Complete Setup Consultation',
+                    })
+                  }
+                  aria-label="Book Site Survey for Digital India"
+                  className="translate-y-2 group-hover:translate-y-0 group-focus-within:translate-y-0 transition-all duration-200 ease-out inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#C8921F] hover:bg-[#E0A82E] text-[#061229] font-semibold text-xs sm:text-sm shadow-md active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer"
+                >
+                  <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Book Site Survey</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 p-4 sm:p-8 flex flex-col justify-between space-y-4 sm:space-y-6">
+              <div className="space-y-2 sm:space-y-3">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
+                  <span className="font-mono font-semibold text-[#A37010] dark:text-[#E0A82E]">
+                    {t('home.verticalIndex', { index: '05' })}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums">
+                    {isHindi
+                      ? `${DIGITAL_INDIA_SETUPS.length} कम्पलीट सेटअप`
+                      : `${DIGITAL_INDIA_SETUPS.length} Complete Setups`}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-semibold text-[#0B2559] dark:text-slate-200">
+                    {isHindi ? 'कम्पलीट सेटअप सहित' : 'Featured Division'}
+                  </span>
+                </div>
+
+                <h3 className="text-lg sm:text-2xl font-editorial font-semibold text-[#0B2559] dark:text-white leading-snug">
+                  {isHindi
+                    ? 'डिजिटल इंडिया — कम्पलीट टर्नकी सेटअप'
+                    : 'Digital India — Complete Turnkey Setup'}
+                </h3>
+
+                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-snug">
+                  {isHindi
+                    ? 'Digital India — Complete Turnkey Setup'
+                    : 'स्कूल, कॉलेज, कोचिंग, ऑफिस एवं क्रिएटर्स के लिए कम्पलीट डिजिटल सेटअप'}
+                </p>
+
+                <p className="text-[13px] sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {isHindi
+                    ? 'हार्डवेयर सप्लाई, नेटवर्किंग, एकॉस्टिक व लाइटिंग फिटिंग, इंस्टॉलेशन और स्टाफ ट्रेनिंग के साथ 6 सम्पूर्ण डिजिटल इन्फ्रास्ट्रक्चर समाधान।'
+                    : 'End-to-end hardware supply, mounting, LAN networking, acoustic & lighting integration, software configuration, and staff training across six turnkey solutions.'}
+                </p>
+
+                <ul className="pt-1 sm:pt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+                  {DIGITAL_INDIA_SETUPS.map((setup) => (
+                    <li key={setup.id} className="flex items-start gap-2">
+                      <span
+                        className="text-[#C8921F] font-bold leading-4 font-mono"
+                        aria-hidden="true"
+                      >
+                        {setup.number}.
+                      </span>
+                      <span>{setup.shortLabel}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="pt-3.5 sm:pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+                <a
+                  href="/services/digital-india"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/services/digital-india');
+                  }}
+                  className="min-h-[40px] sm:min-h-0 px-3 sm:px-0 rounded-xl sm:rounded-none bg-slate-100 dark:bg-slate-800/80 sm:bg-transparent sm:dark:bg-transparent inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#0B2559] dark:text-[#E0A82E] sm:hover:underline active:scale-[0.98] transition-transform whitespace-nowrap shrink-0"
+                >
+                  <span>
+                    {isHindi
+                      ? 'डिजिटल इंडिया देखें'
+                      : 'Explore Digital India'}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    openBookingModal({
+                      vertical: 'business-growth',
+                      serviceTitle: 'Digital India — Complete Setup Consultation',
+                    })
+                  }
+                  className="min-h-[40px] px-4 py-2 text-xs font-semibold rounded-xl bg-[#0B2559] hover:bg-[#123370] dark:bg-[#C8921F] dark:hover:bg-[#E0A82E] text-white dark:text-[#061229] inline-flex items-center gap-1.5 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{isHindi ? 'साइट सर्वे बुक करें' : 'Book Site Survey'}</span>
+                </button>
+              </div>
+            </div>
+          </FeatureCardMotion>
         </StaggerCardGrid>
       </section>
 

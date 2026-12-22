@@ -4,6 +4,8 @@ export type VerticalSlug =
   | 'election-campaign'
   | 'ngo-growth';
 
+export type PackageCategorySlug = VerticalSlug | 'digital-india';
+
 export type RoleKey =
   | 'super_admin'
   | 'content_editor'
@@ -20,6 +22,7 @@ export type StaticRoutePath =
   | '/services/play-school'
   | '/services/election-campaign'
   | '/services/ngo-growth'
+  | '/services/digital-india'
   | '/blog'
   | '/contact'
   | '/privacy-policy'
@@ -275,7 +278,8 @@ export type PackageIconKey =
   | 'megaphone'
   | 'compass'
   | 'layers'
-  | 'target';
+  | 'target'
+  | 'monitor';
 
 export type PackageEnquiryStatus =
   | 'New'
@@ -292,8 +296,8 @@ export interface PackageFeatureItem {
 }
 
 export interface PackageCategory {
-  id: VerticalSlug;
-  slug: VerticalSlug;
+  id: PackageCategorySlug;
+  slug: PackageCategorySlug;
   name: string;
   displayTitle: string;
   subtitle: string;
@@ -307,7 +311,7 @@ export interface PackageCategory {
 
 export interface AdvisoryPackage {
   id: string;
-  categoryId: VerticalSlug;
+  categoryId: PackageCategorySlug;
   name: string;
   slug: string;
   subtitle: string;
@@ -352,7 +356,7 @@ export interface PackageEnquiry {
   phone: string;
   email: string;
   city: string;
-  categoryId: VerticalSlug;
+  categoryId: PackageCategorySlug;
   categoryName: string;
   packageId: string;
   packageName: string;

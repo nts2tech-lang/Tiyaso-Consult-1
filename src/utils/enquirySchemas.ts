@@ -59,6 +59,7 @@ export const CONTACT_INQUIRY_VERTICALS = [
   'play-school',
   'election-campaign',
   'ngo-growth',
+  'digital-india',
   'general',
 ] as const;
 

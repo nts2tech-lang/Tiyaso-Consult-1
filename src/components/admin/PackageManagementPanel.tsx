@@ -26,9 +26,9 @@ import { useAdvisory } from '../../context/AdvisoryContext';
 import type {
   AdvisoryPackage,
   PackageCategory,
+  PackageCategorySlug,
   PackageEnquiryStatus,
   PackageIconKey,
-  VerticalSlug,
 } from '../../types/advisory';
 import {
   PACKAGE_ENQUIRY_STATUSES,
@@ -45,7 +45,7 @@ import { PACKAGE_ICON_OPTIONS, PackageIcon } from '../PackageIcon';
 import { PACKAGE_IMAGE_PRESETS, PackageFormModal } from './PackageFormModal';
 
 function createEmptyPackage(
-  categoryId: VerticalSlug,
+  categoryId: PackageCategorySlug,
   nextOrder: number
 ): AdvisoryPackage {
   const now = new Date().toISOString();
@@ -129,7 +129,7 @@ export function PackageManagementPanel() {
   >(canManagePackages ? 'packages' : 'enquiries');
 
   // List filter & pagination state
-  const [categoryFilter, setCategoryFilter] = useState<'all' | VerticalSlug>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | PackageCategorySlug>('all');
   const [statusFilter, setStatusFilter] = useState<
     'all' | 'published' | 'draft' | 'inactive' | 'featured'
   >('all');
@@ -212,7 +212,7 @@ export function PackageManagementPanel() {
   const [enqStatusFilter, setEnqStatusFilter] = useState<
     'all' | PackageEnquiryStatus
   >('all');
-  const [enqCategoryFilter, setEnqCategoryFilter] = useState<'all' | VerticalSlug>(
+  const [enqCategoryFilter, setEnqCategoryFilter] = useState<'all' | PackageCategorySlug>(
     'all'
   );
 
@@ -269,7 +269,7 @@ export function PackageManagementPanel() {
   }, [previewPkg, confirmDeletePkg, confirmDeleteEnqId]);
 
   const categoryNameMap = useMemo(() => {
-    const map = new Map<VerticalSlug, string>();
+    const map = new Map<PackageCategorySlug, string>();
     packageCategories.forEach((c) => map.set(c.id, c.name));
     return map;
   }, [packageCategories]);
@@ -355,7 +355,7 @@ export function PackageManagementPanel() {
   };
 
   const handleStartCreatePackage = () => {
-    const defaultCat: VerticalSlug =
+    const defaultCat: PackageCategorySlug =
       categoryFilter === 'all' ? 'business-growth' : categoryFilter;
     const sameCat = packages.filter((p) => p.categoryId === defaultCat);
     const nextOrder =
@@ -456,8 +456,8 @@ export function PackageManagementPanel() {
             Package Management
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Create, edit, price, design, reorder, and publish consulting packages
-            in Firestore across all 4 verticals.
+            Create, edit, price, design, reorder, and publish packages in
+            Firestore across all 5 divisions (including Digital India).
           </p>
         </div>
 
@@ -708,7 +708,7 @@ export function PackageManagementPanel() {
           </div>
 
           {/* Clickable Category Filter & Count Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             {countSummaries.map((summary) => (
               <button
                 key={summary.categoryId}
@@ -768,12 +768,14 @@ export function PackageManagementPanel() {
                   aria-label="Filter packages by category"
                   value={categoryFilter}
                   onChange={(e) => {
-                    setCategoryFilter(e.target.value as 'all' | VerticalSlug);
+                    setCategoryFilter(e.target.value as 'all' | PackageCategorySlug);
                     setCurrentPage(1);
                   }}
                   className="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-200"
                 >
-                  <option value="all">All 4 Categories ({packages.length})</option>
+                  <option value="all">
+                    All {packageCategories.length} Categories ({packages.length})
+                  </option>
                   {packageCategories.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -1153,7 +1155,7 @@ export function PackageManagementPanel() {
       )}
 
       {/* =================================================================== */}
-      {/* SUB-TAB 2: CATEGORY MANAGEMENT (4 CATEGORIES)                       */}
+      {/* SUB-TAB 2: CATEGORY MANAGEMENT (5 CATEGORIES)                       */}
       {/* =================================================================== */}
       {subTab === 'categories' && canManagePackages && (
         <div className="space-y-4">
@@ -1480,7 +1482,7 @@ export function PackageManagementPanel() {
                 aria-label="Filter enquiries by category"
                 value={enqCategoryFilter}
                 onChange={(e) =>
-                  setEnqCategoryFilter(e.target.value as 'all' | VerticalSlug)
+                  setEnqCategoryFilter(e.target.value as 'all' | PackageCategorySlug)
                 }
                 className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-200"
               >

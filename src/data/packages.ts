@@ -8,9 +8,25 @@ const IMG_BUSINESS = '/src/assets/images/hero_business_growth_1795683093712.jpg'
 const IMG_PRESCHOOL = '/src/assets/images/hero_playschool_setup_1795683095918.jpg';
 const IMG_ELECTION = '/src/assets/images/hero_election_warroom_1795683097715.jpg';
 const IMG_NGO = '/src/assets/images/hero_ngo_impact_1795683097418.jpg';
+const IMG_DIGITAL_CLASSROOM = '/assets/aistudio/1_-Tiyaso_638ae180.jpg';
+const IMG_DIGITAL_STUDIO =
+  '/src/assets/images/online_teaching_studio_setup_1797947918086.jpg';
+const IMG_DIGITAL_LAB =
+  '/src/assets/images/bulk_computer_lab_setup_1797948185844.jpg';
 
 const CATALOG_TS = '2026-12-08T00:00:00.000Z';
 const PLAYSCHOOL_CATALOG_TS = '2026-12-10T00:00:00.000Z';
+const DIGITAL_INDIA_CATALOG_TS = '2026-12-22T00:00:00.000Z';
+
+const DIGITAL_INDIA_TERMS_AND_CONDITIONS = [
+  'Package Scope: Hardware, mounts, cabling, configuration, and on-site installation will be delivered as specified in the approved quotation and site-survey report.',
+  'Site Readiness: Uninterrupted power supply, earthing, AC/ventilation, internet line, and civil/wall clearance are to be arranged by the client prior to installation unless included in the quotation.',
+  'Brand & Model Equivalence: Display panels, cameras, PCs, networking gear, and LED modules are subject to stock availability; equivalent or higher-spec brands may be offered with prior approval.',
+  'Outdoor & Structural Approvals: For outdoor Digital Advertising Boards and 3D LED Panels, municipal/building NOC and structural approvals remain the client responsibility.',
+  'Freight & Installation: Pan-India transport, crane/scaffolding (for exterior facades), and travel outside base city are itemized transparently in the final quotation.',
+  'Warranty & AMC: Manufacturer warranties apply to supplied hardware; extended AMC and content-management subscriptions are optional annual plans.',
+  'Commercial Terms: Exact pricing, GST, payment milestones, and delivery schedules are confirmed in writing after the site survey.',
+].join('\n');
 
 const PLAYSCHOOL_TERMS_AND_CONDITIONS = [
   'Package Scope: Products, software and services will be provided according to the selected package and the final approved quotation.',
@@ -105,6 +121,21 @@ export const INITIAL_PACKAGE_CATEGORIES: PackageCategory[] = [
     displayOrder: 4,
     isActive: true,
     updatedAt: PLAYSCHOOL_CATALOG_TS,
+  },
+  {
+    id: 'digital-india',
+    slug: 'digital-india',
+    name: 'Digital India',
+    displayTitle: 'Digital India Setup Packages',
+    subtitle:
+      'Smart Classrooms, Conference Rooms, Teaching Studios, Ad Boards, 3D Panels & Bulk Computer Labs',
+    description:
+      'Complete turnkey hardware, networking, installation, calibration, and operator training packages for schools, colleges, coaching institutes, offices, creators, and commercial buildings across India.',
+    icon: 'monitor',
+    image: IMG_DIGITAL_CLASSROOM,
+    displayOrder: 5,
+    isActive: true,
+    updatedAt: DIGITAL_INDIA_CATALOG_TS,
   },
 ];
 
@@ -912,6 +943,285 @@ export const INITIAL_PACKAGES: AdvisoryPackage[] = [
       'From planning to grand opening, get complete Play School establishment and development support.',
     createdAt: PLAYSCHOOL_CATALOG_TS,
     updatedAt: PLAYSCHOOL_CATALOG_TS,
+  },
+
+  // =========================================================================
+  // CATEGORY 5: DIGITAL INDIA TURNKEY SETUP PACKAGES (3)
+  // =========================================================================
+  {
+    id: 'pkg-digital-india-starter',
+    categoryId: 'digital-india',
+    name: 'Starter Digital Setup Package',
+    slug: 'starter-digital-setup-package',
+    subtitle: 'Single Smart Classroom or Online Teaching Studio — Complete Setup',
+    shortDescription:
+      'Ideal for individual coaching centers, educators, video creators, and single-room schools launching their first smart teaching or recording setup.',
+    fullDescription:
+      'A ready-to-use turnkey starter package covering either a single Digital Classroom Setup (for school, college, or coaching) or a compact Online Teaching & Video Creator Studio — supplied, mounted, calibrated, and handed over with staff orientation.',
+    pricingType: 'contact',
+    price: null,
+    previousPrice: null,
+    currency: 'INR',
+    discountLabel: '',
+    duration: '1–2 Weeks Turnkey Installation',
+    features: [
+      {
+        id: 'di-st-1',
+        text: '4K Interactive Flat Panel (65"/75") or Dual-Screen Creator Desk',
+        description: 'Hardware Setup',
+        highlighted: true,
+      },
+      {
+        id: 'di-st-2',
+        text: 'Heavy-Duty Wall Mount or Rolling Floor Stand',
+        description: 'Installation',
+      },
+      {
+        id: 'di-st-3',
+        text: '4K Webcam / Entry Studio Camera & Wireless Collar Microphone',
+        description: 'Audio & Video',
+        highlighted: true,
+      },
+      {
+        id: 'di-st-4',
+        text: 'LED Key Light & Basic Room Lighting Calibration',
+        description: 'Lighting',
+      },
+      {
+        id: 'di-st-5',
+        text: 'Screen-Sharing, Whiteboarding & OBS Recording Software Setup',
+        description: 'Software Configuration',
+      },
+      {
+        id: 'di-st-6',
+        text: 'Concealed HDMI, USB & Power Cabling with Surge Protection',
+        description: 'Wiring & Safety',
+      },
+      {
+        id: 'di-st-7',
+        text: 'Teacher / Creator Hands-On Onboarding Session',
+        description: 'Training',
+      },
+    ],
+    additionalBenefits: [
+      'Free room-layout checklist before dispatch',
+      '1-year manufacturer hardware warranty coordination',
+      'Remote troubleshooting desk (30 days post-handover)',
+    ],
+    icon: 'monitor',
+    image: IMG_DIGITAL_STUDIO,
+    cardTheme: 'classic',
+    badgeText: '',
+    isPopular: false,
+    isRecommended: false,
+    isFeatured: false,
+    isDraftSample: false,
+    ctaText: 'Get This Package',
+    ctaType: 'enquiry',
+    ctaCustomUrl: '',
+    termsAndConditions: DIGITAL_INDIA_TERMS_AND_CONDITIONS,
+    isPublished: true,
+    isActive: true,
+    displayOrder: 1,
+    seoTitle: 'Starter Digital Classroom & Teaching Studio Package | TiyaSo',
+    seoDescription:
+      'Complete turnkey single-room Digital Classroom or Online Teaching & Video Creator setup with 4K panel, camera, mic, lighting, and onboarding.',
+    canonicalUrl: '/packages',
+    ogTitle: 'Starter Digital Setup Package – TiyaSo Digital India',
+    ogDescription:
+      'Launch a ready-to-teach smart classroom or creator studio with complete installation and training.',
+    createdAt: DIGITAL_INDIA_CATALOG_TS,
+    updatedAt: DIGITAL_INDIA_CATALOG_TS,
+  },
+  {
+    id: 'pkg-digital-india-professional',
+    categoryId: 'digital-india',
+    name: 'Professional Institutional Setup Package',
+    slug: 'professional-institutional-setup-package',
+    subtitle: 'Smart Classrooms, Video Conference Room & Hybrid Creator Studio',
+    shortDescription:
+      'Best for growing schools, colleges, corporate offices, and media studios deploying multi-room smart AV, conferencing, and digital display boards.',
+    fullDescription:
+      'An end-to-end institutional AV and digital infrastructure package combining multi-classroom smart panels, a boardroom-ready Video Conference / Meeting Room setup, a full Online Teaching & Creator Studio, and optional lobby Digital Advertising Display Boards — engineered and commissioned by one team.',
+    pricingType: 'contact',
+    price: null,
+    previousPrice: null,
+    currency: 'INR',
+    discountLabel: '',
+    duration: '2–4 Weeks Turnkey Execution',
+    features: [
+      {
+        id: 'di-pr-1',
+        text: 'Multi-Room 4K Smart Classroom Setup with OPS PC & Wireless Casting',
+        description: 'Smart Classrooms',
+        highlighted: true,
+      },
+      {
+        id: 'di-pr-2',
+        text: 'Video Conference / Meeting Room Setup (75"/86" Display + PTZ Auto-Framing Camera)',
+        description: 'Conferencing',
+        highlighted: true,
+      },
+      {
+        id: 'di-pr-3',
+        text: 'Echo-Cancelling Table/Ceiling Microphones & Room Soundbar Array',
+        description: 'Audio Engineering',
+      },
+      {
+        id: 'di-pr-4',
+        text: 'Full Hybrid Studio (4K Camera, Softbox Lighting, Acoustic Panels & Chroma Wall)',
+        description: 'Online Teaching Studio',
+        highlighted: true,
+      },
+      {
+        id: 'di-pr-5',
+        text: 'Indoor Digital Advertising Display Board / Standee with CMS Control',
+        description: 'Digital Signage',
+      },
+      {
+        id: 'di-pr-6',
+        text: 'Zoom, Google Meet & Microsoft Teams One-Touch Room Configuration',
+        description: 'Platform Setup',
+      },
+      {
+        id: 'di-pr-7',
+        text: 'Structured Audio/Video Cabling, Rack Dressing & Power Backup Planning',
+        description: 'Infrastructure',
+      },
+      {
+        id: 'di-pr-8',
+        text: 'On-Site Acoustic Check, Live Demo & Multi-Staff Operational Training',
+        description: 'Handover & Training',
+      },
+    ],
+    additionalBenefits: [
+      'On-site pre-installation survey & BOQ planning',
+      'Single point of contact across AV, IT & signage',
+      'CMS scheduling walkthrough for marketing/admin staff',
+      'Priority remote & on-site support escalation',
+    ],
+    icon: 'sparkles',
+    image: IMG_DIGITAL_CLASSROOM,
+    cardTheme: 'navy',
+    badgeText: 'Most Popular',
+    isPopular: true,
+    isRecommended: true,
+    isFeatured: true,
+    isDraftSample: false,
+    ctaText: 'Get This Package',
+    ctaType: 'enquiry',
+    ctaCustomUrl: '',
+    termsAndConditions: DIGITAL_INDIA_TERMS_AND_CONDITIONS,
+    isPublished: true,
+    isActive: true,
+    displayOrder: 2,
+    seoTitle: 'Professional Digital Classroom & Conference Room Package | TiyaSo',
+    seoDescription:
+      'Turnkey smart classrooms, PTZ video conference rooms, hybrid online teaching studios, and indoor digital signage boards installed end to end.',
+    canonicalUrl: '/packages',
+    ogTitle: 'Professional Institutional Setup Package – TiyaSo Digital India',
+    ogDescription:
+      'Upgrade classrooms, boardrooms, and creator studios with complete AV hardware, acoustics, and staff training.',
+    createdAt: DIGITAL_INDIA_CATALOG_TS,
+    updatedAt: DIGITAL_INDIA_CATALOG_TS,
+  },
+  {
+    id: 'pkg-digital-india-premium',
+    categoryId: 'digital-india',
+    name: 'Premium Campus, Lab & 3D Signage Package',
+    slug: 'premium-campus-lab-3d-signage-package',
+    subtitle: 'Bulk Computer Lab Setup, Digital Ad Boards & 3D Outdoor Building Panels',
+    shortDescription:
+      'Enterprise turnkey execution for schools, colleges, offices, training centers, and commercial buildings needing bulk labs and landmark LED facades.',
+    fullDescription:
+      'Our flagship Digital India deployment covering all 6 turnkey verticals at scale: Bulk Computer Lab Setup (10–200+ workstations with LAN, server rack, UPS & OS deployment), networked Digital Advertising Boards, outdoor 3D anamorphic LED building facade panels, smart classrooms, conferencing, and studio rooms — managed from site survey to AMC.',
+    pricingType: 'contact',
+    price: null,
+    previousPrice: null,
+    currency: 'INR',
+    discountLabel: '',
+    duration: '4–8 Weeks Full Project Rollout',
+    features: [
+      {
+        id: 'di-pm-1',
+        text: 'Bulk Computer Setup (10–200+ Desktops/All-in-Ones, Monitors, UPS & Peripherals)',
+        description: 'Computer Lab',
+        highlighted: true,
+      },
+      {
+        id: 'di-pm-2',
+        text: 'Structured Cat6 LAN Cabling, Managed Switches, Wi-Fi & Server Rack Installation',
+        description: 'Networking',
+        highlighted: true,
+      },
+      {
+        id: 'di-pm-3',
+        text: '3D Outdoor LED Building Advertising Panel (Structural Survey, Frame & IP65 Modules)',
+        description: '3D Facade Panel',
+        highlighted: true,
+      },
+      {
+        id: 'di-pm-4',
+        text: 'Indoor & Outdoor Digital Advertising Display Boards with Cloud CMS',
+        description: 'Commercial Signage',
+      },
+      {
+        id: 'di-pm-5',
+        text: 'Batch OS Imaging, Antivirus, Office/Exam Software & Firewall Setup',
+        description: 'Lab Imaging & Security',
+      },
+      {
+        id: 'di-pm-6',
+        text: 'Computer Lab Furniture Layout, Power Distribution & Earthing Coordination',
+        description: 'Lab Readiness',
+      },
+      {
+        id: 'di-pm-7',
+        text: 'Smart Classroom, Boardroom & Studio Add-On Integration',
+        description: 'Campus Ecosystem',
+      },
+      {
+        id: 'di-pm-8',
+        text: 'Weather-Tested 3D Content Calibration, Brightness Scheduling & Load Testing',
+        description: 'Commissioning',
+      },
+      {
+        id: 'di-pm-9',
+        text: 'Admin IT Handover, Asset Tagging Register & Optional Annual AMC Plan',
+        description: 'Maintenance & Handover',
+      },
+    ],
+    additionalBenefits: [
+      'Complete architectural, electrical & network BOQ pack',
+      'Asset inventory sheet for school/college audit compliance',
+      '3D anamorphic display visual consultation & calibration',
+      'Dedicated project engineer throughout installation',
+      'Scheduled preventive maintenance & AMC options',
+    ],
+    icon: 'crown',
+    image: IMG_DIGITAL_LAB,
+    cardTheme: 'gold',
+    badgeText: 'Complete Turnkey',
+    isPopular: false,
+    isRecommended: false,
+    isFeatured: true,
+    isDraftSample: false,
+    ctaText: 'Get This Package',
+    ctaType: 'enquiry',
+    ctaCustomUrl: '',
+    termsAndConditions: DIGITAL_INDIA_TERMS_AND_CONDITIONS,
+    isPublished: true,
+    isActive: true,
+    displayOrder: 3,
+    seoTitle: 'Bulk Computer Lab & 3D LED Building Panel Package | TiyaSo',
+    seoDescription:
+      'Complete turnkey bulk computer lab setups, Cat6 LAN networking, digital advertising boards, and outdoor 3D LED building panels across India.',
+    canonicalUrl: '/packages',
+    ogTitle: 'Premium Campus, Lab & 3D Signage Package – TiyaSo Digital India',
+    ogDescription:
+      'Deploy 10–200+ computer lab seats, networked digital ad boards, and landmark 3D LED building panels with one turnkey partner.',
+    createdAt: DIGITAL_INDIA_CATALOG_TS,
+    updatedAt: DIGITAL_INDIA_CATALOG_TS,
   },
 ];
 

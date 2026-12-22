@@ -18,11 +18,11 @@ import type {
   AdvisoryPackage,
   PackageCardTheme,
   PackageCategory,
+  PackageCategorySlug,
   PackageCtaType,
   PackageFeatureItem,
   PackageIconKey,
   PackagePricingType,
-  VerticalSlug,
 } from '../../types/advisory';
 import { formatPackagePrice, reorderList } from '../../utils/packages';
 import { slugify } from '../../utils/validators';
@@ -44,6 +44,18 @@ export const PACKAGE_IMAGE_PRESETS: Array<{ label: string; url: string }> = [
   {
     label: 'Election Strategy Visual',
     url: '/src/assets/images/hero_election_warroom_1795683097715.jpg',
+  },
+  {
+    label: 'Digital Classroom Visual',
+    url: '/assets/aistudio/1_-Tiyaso_638ae180.jpg',
+  },
+  {
+    label: 'Studio Creator Visual',
+    url: '/src/assets/images/online_teaching_studio_setup_1797947918086.jpg',
+  },
+  {
+    label: 'Lab Bulk Setup Visual',
+    url: '/src/assets/images/bulk_computer_lab_setup_1797948185844.jpg',
   },
 ];
 
@@ -284,7 +296,7 @@ export function PackageFormModal({
                     onChange={(e) =>
                       onChange({
                         ...pkg,
-                        categoryId: e.target.value as VerticalSlug,
+                        categoryId: e.target.value as PackageCategorySlug,
                       })
                     }
                     className="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white"

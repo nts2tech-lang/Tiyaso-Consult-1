@@ -351,6 +351,55 @@ export function AboutPage() {
             );
           })}
         </div>
+
+        <FadeInUp delay={0.28} className="mt-3 sm:mt-4">
+          <article className="group w-full p-4 sm:p-5 rounded-2xl sm:rounded-xl bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 hover:border-[#C8921F] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="text-[11px] sm:text-xs font-mono text-[#A37010] dark:text-[#E0A82E]">
+                05 · With Complete Setup · 6 Turnkey Solutions
+              </div>
+              <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white leading-snug">
+                <a
+                  href="/services/digital-india"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/services/digital-india');
+                  }}
+                  className="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8921F] rounded-xs"
+                >
+                  Digital India — Classroom, Studio, Conference, Bulk PC Lab &amp; 3D Panel Setup
+                </a>
+              </h3>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              <a
+                href="/services/digital-india"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/services/digital-india');
+                }}
+                className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-semibold text-[#0B2559] dark:text-[#E0A82E] hover:underline whitespace-nowrap shrink-0"
+              >
+                <span>Explore</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </a>
+              <button
+                type="button"
+                onClick={() =>
+                  openBookingModal({
+                    vertical: 'business-growth',
+                    serviceTitle: 'Digital India — Complete Setup Consultation',
+                  })
+                }
+                aria-label="Book Site Survey for Digital India"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#C8921F] hover:bg-[#E0A82E] text-[#061229] font-semibold text-[11px] sm:text-xs transition-colors active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Book Now</span>
+              </button>
+            </div>
+          </article>
+        </FadeInUp>
       </section>
     </div>
   );

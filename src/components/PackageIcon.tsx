@@ -7,6 +7,7 @@ import {
   HeartHandshake,
   Layers,
   Megaphone,
+  Monitor,
   ShieldCheck,
   Sparkles,
   Target,
@@ -30,6 +31,7 @@ export const PACKAGE_ICON_OPTIONS: Array<{
   { key: 'compass', label: 'Strategy Compass' },
   { key: 'layers', label: 'Structured Tier' },
   { key: 'target', label: 'War Room / Target' },
+  { key: 'monitor', label: 'Digital Setup / Display' },
 ];
 
 export function PackageIcon({
@@ -62,6 +64,8 @@ export function PackageIcon({
       return <Layers className={className} aria-hidden="true" />;
     case 'target':
       return <Target className={className} aria-hidden="true" />;
+    case 'monitor':
+      return <Monitor className={className} aria-hidden="true" />;
     case 'briefcase':
     default:
       return <Briefcase className={className} aria-hidden="true" />;

@@ -25,6 +25,7 @@ import {
   BlogPageLazy,
   BookingModalLazy,
   ContactPageLazy,
+  DigitalIndiaPageLazy,
   NotFoundPageLazy,
   PackagesPageLazy,
   PrivacyPolicyPageLazy,
@@ -38,6 +39,7 @@ import { dismissInitialPreloader } from './utils/preloader';
 const AdminDashboardPage = AdminDashboardLazy.Component;
 const AboutPage = AboutPageLazy.Component;
 const ServicesHubPage = ServicesHubPageLazy.Component;
+const DigitalIndiaPage = DigitalIndiaPageLazy.Component;
 const PackagesPage = PackagesPageLazy.Component;
 const ShopPage = ShopPageLazy.Component;
 const BlogPage = BlogPageLazy.Component;
@@ -140,6 +142,12 @@ function AppShell() {
         return <VerticalLandingPage slug="election-campaign" />;
       case '/services/ngo-growth':
         return <VerticalLandingPage slug="ngo-growth" />;
+      case '/services/digital-india':
+        return (
+          <Suspense fallback={<PageRouteSkeleton />}>
+            <DigitalIndiaPage />
+          </Suspense>
+        );
       case '/blog':
         return (
           <Suspense fallback={<PageRouteSkeleton />}>

@@ -243,11 +243,11 @@
     },
     "PackageCategory": {
       "title": "Consulting Package Category",
-      "description": "One of the four editable consulting package verticals (Business Growth, NGO Growth, Play School Setup, Election Campaign).",
+      "description": "One of the five editable service package divisions (Business Growth, NGO Growth, Play School Setup, Election Campaign, Digital India).",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "enum": ["business-growth", "play-school", "election-campaign", "ngo-growth"] },
-        "slug": { "type": "string", "enum": ["business-growth", "play-school", "election-campaign", "ngo-growth"] },
+        "id": { "type": "string", "enum": ["business-growth", "play-school", "election-campaign", "ngo-growth", "digital-india"] },
+        "slug": { "type": "string", "enum": ["business-growth", "play-school", "election-campaign", "ngo-growth", "digital-india"] },
         "name": { "type": "string", "minLength": 2, "maxLength": 80 },
         "displayTitle": { "type": "string", "minLength": 3, "maxLength": 120 },
         "subtitle": { "type": "string", "maxLength": 180 },
@@ -262,11 +262,11 @@
     },
     "AdvisoryPackage": {
       "title": "Consulting Service Package",
-      "description": "Structured Starter, Growth, or Premium advisory package belonging to one of the four TiyaSo verticals.",
+      "description": "Structured Starter, Growth/Professional, or Premium advisory and setup package belonging to one of the five TiyaSo divisions.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "categoryId": { "type": "string", "enum": ["business-growth", "play-school", "election-campaign", "ngo-growth"] },
+        "categoryId": { "type": "string", "enum": ["business-growth", "play-school", "election-campaign", "ngo-growth", "digital-india"] },
         "name": { "type": "string", "minLength": 3, "maxLength": 120 },
         "slug": { "type": "string", "minLength": 3, "maxLength": 140, "pattern": "^[a-z0-9\\-]+$" },
         "subtitle": { "type": "string", "maxLength": 160 },
@@ -323,7 +323,7 @@
         "phone": { "type": "string", "minLength": 7, "maxLength": 24 },
         "email": { "type": "string", "format": "email", "maxLength": 160 },
         "city": { "type": "string", "minLength": 2, "maxLength": 80 },
-        "categoryId": { "type": "string", "enum": ["business-growth", "play-school", "election-campaign", "ngo-growth"] },
+        "categoryId": { "type": "string", "enum": ["business-growth", "play-school", "election-campaign", "ngo-growth", "digital-india"] },
         "categoryName": { "type": "string", "minLength": 2, "maxLength": 80 },
         "packageId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "packageName": { "type": "string", "minLength": 2, "maxLength": 120 },
@@ -534,11 +534,11 @@
     },
     "/packageCategories/{categoryId}": {
       "schema": { "$ref": "#/entities/PackageCategory" },
-      "description": "Editable metadata for the four consulting package categories; active categories publicly readable, writable only by verified admins."
+      "description": "Editable metadata for the five service package categories; active categories publicly readable, writable only by verified admins."
     },
     "/packages/{packageId}": {
       "schema": { "$ref": "#/entities/AdvisoryPackage" },
-      "description": "Consulting service packages across all four verticals; published & active packages publicly readable, writable only by verified admins."
+      "description": "Consulting and Digital India turnkey setup packages across all five divisions; published & active packages publicly readable, writable only by verified admins."
     },
     "/packageEnquiries/{enquiryId}": {
       "schema": { "$ref": "#/entities/PackageEnquiry" },

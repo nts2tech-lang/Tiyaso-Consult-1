@@ -22,8 +22,8 @@ export function NotFoundPage() {
               {pathname}
             </span>
             . You can return to the homepage, search our consulting catalog, or
-            jump directly into one of TiyaSo Advisory Consultation&apos;s four
-            practice verticals below.
+            jump directly into one of TiyaSo Advisory Consultation&apos;s five
+            service divisions below.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -52,7 +52,7 @@ export function NotFoundPage() {
 
         <div className="space-y-4">
           <h2 className="text-lg font-semibold text-[#0B2559] dark:text-white">
-            Explore Our Four Consulting Verticals
+            Explore Our Five Service Divisions
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {VERTICAL_LIST.map((v) => (
@@ -82,6 +82,30 @@ export function NotFoundPage() {
                 </span>
               </a>
             ))}
+            <a
+              href="/services/digital-india"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/services/digital-india');
+              }}
+              className="sm:col-span-2 p-4 sm:p-5 rounded-2xl sm:rounded-xl bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 hover:border-[#C8921F] transition-colors flex flex-col justify-between gap-2"
+            >
+              <div>
+                <div className="text-xs font-mono text-[#A37010] dark:text-[#E0A82E]">
+                  05 · 6 Complete Setups
+                </div>
+                <div className="text-base font-semibold text-[#0B2559] dark:text-white mt-1">
+                  Digital India — Complete Turnkey Setup
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                  Digital Classroom, Video Conference Room, Online Teaching Studio, Digital Ad Board, 3D Building Panel &amp; Bulk Computer Lab Setup.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B2559] dark:text-[#E0A82E] pt-1">
+                <span>Explore Digital India</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+            </a>
           </div>
         </div>
       </div>

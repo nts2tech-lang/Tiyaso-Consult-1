@@ -22,8 +22,8 @@ import { useLanguage } from '../context/LanguageContext';
 import type {
   AdvisoryPackage,
   PackageCategory,
+  PackageCategorySlug,
   RoutePath,
-  VerticalSlug,
 } from '../types/advisory';
 import {
   MAX_COMPARE_PACKAGES,
@@ -53,7 +53,7 @@ export function PackagesPage() {
     [packageCategories]
   );
 
-  const [selectedCategoryId, setSelectedCategoryId] = useState<VerticalSlug>(() => {
+  const [selectedCategoryId, setSelectedCategoryId] = useState<PackageCategorySlug>(() => {
     if (typeof window !== 'undefined' && window.location.hash) {
       const rawHash = window.location.hash
         .replace(/^#/, '')
@@ -333,7 +333,11 @@ export function PackagesPage() {
                 >
                   <PackageIcon icon={cat.icon} className="w-4 h-4 shrink-0" />
                   <span>
-                    {isHindi ? getVerticalCopy(cat.id).shortTitle : cat.name}
+                    {isHindi
+                      ? cat.id === 'digital-india'
+                        ? 'डिजिटल इंडिया'
+                        : getVerticalCopy(cat.id).shortTitle
+                      : cat.name}
                   </span>
                 </button>
               );
@@ -506,7 +510,18 @@ export function PackagesPage() {
                     </p>
                     <button
                       type="button"
-                      onClick={() => openBookingModal({ vertical: category.slug })}
+                      onClick={() =>
+                        openBookingModal({
+                          vertical:
+                            category.slug === 'digital-india'
+                              ? 'business-growth'
+                              : category.slug,
+                          serviceTitle:
+                            category.slug === 'digital-india'
+                              ? 'Digital India — Complete Setup Proposal'
+                              : undefined,
+                        })
+                      }
                       className="text-xs font-semibold text-[#0B2559] dark:text-[#E8BA4C] underline underline-offset-4"
                     >
                       Request a custom {category.name} proposal
@@ -758,8 +773,8 @@ export function PackagesPage() {
             </div>
           </div>
 
-          {/* Internal Links to All 4 Service Vertical Pages for SEO & Discovery */}
-          <div className="pt-6 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {/* Internal Links to All 5 Service Pages for SEO & Discovery */}
+          <div className="pt-6 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             {publicCategories.map((cat) => {
               const target = `/services/${cat.slug}` as RoutePath;
               return (

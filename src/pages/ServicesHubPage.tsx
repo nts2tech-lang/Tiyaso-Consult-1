@@ -162,6 +162,57 @@ export function ServicesHubPage() {
           })}
         </div>
 
+        {/* Featured Digital India Turnkey Setup Card */}
+        <article className="mb-7 sm:mb-12 rounded-2xl bg-white dark:bg-[#0F1B33] border border-slate-200 dark:border-slate-800 hover:border-[#C8921F] transition-colors p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
+          <div className="space-y-1.5 min-w-0">
+            <div className="text-[11px] sm:text-xs font-mono text-[#A37010] dark:text-[#E0A82E] tabular-nums">
+              05 · With Complete Setup · 6 Turnkey Solutions
+            </div>
+            <h3 className="text-base sm:text-lg font-semibold text-[#0B2559] dark:text-white leading-snug">
+              <a
+                href="/services/digital-india"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/services/digital-india');
+                }}
+                className="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8921F] rounded-xs"
+              >
+                Digital India — Classroom, Studio, Conference, Bulk PC Lab &amp; 3D Panel Setup
+              </a>
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
+              End-to-end hardware supply, networking, mounting, acoustic &amp; lighting setup, cabling, and training for schools, colleges, coaching institutes, offices, training centers, creators, and commercial buildings.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+            <a
+              href="/services/digital-india"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/services/digital-india');
+              }}
+              className="h-10 px-4 rounded-xl bg-[#0B2559] hover:bg-[#123370] dark:bg-[#C8921F] dark:hover:bg-[#E0A82E] text-white dark:text-[#061229] font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+            >
+              <span>Explore Digital India</span>
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </a>
+            <button
+              type="button"
+              onClick={() =>
+                openBookingModal({
+                  vertical: 'business-growth',
+                  serviceTitle: 'Digital India — Complete Setup Consultation',
+                })
+              }
+              className="h-10 px-4 rounded-xl border border-slate-300 dark:border-slate-700 hover:border-[#C8921F] text-slate-800 dark:text-slate-100 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Book Site Survey</span>
+            </button>
+          </div>
+        </article>
+
         {/* Filter & Search Bar */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 pb-5 sm:pb-6 border-b border-slate-200 dark:border-slate-800">
           <div className="flex overflow-x-auto no-scrollbar flex-nowrap sm:flex-wrap items-center gap-1.5 p-1 bg-slate-200/70 dark:bg-slate-900 rounded-xl sm:rounded-lg">

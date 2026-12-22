@@ -7,6 +7,7 @@ import {
 import { INITIAL_FAQS } from '../data/faqs';
 import { INITIAL_PACKAGES, INITIAL_PACKAGE_CATEGORIES } from '../data/packages';
 import { INITIAL_DIGITAL_PRODUCTS } from '../data/shopProducts';
+import { DIGITAL_INDIA_SETUPS } from '../data/digitalIndiaSetups';
 import type { SiteConfig, VerticalSlug } from '../types/advisory';
 import {
   buildHomepageCoreFaqs,
@@ -132,6 +133,7 @@ export function buildLlmsTxt(
     `- [Home](${origin}/): Overview of TiyaSo Advisory Consultation (Tiyaso Private Limited), 4 practice verticals, packages, FAQs, and consultation booking.`,
     `- [About Us](${origin}/about): Corporate overview of Tiyaso Private Limited / Tiyaso Pvt Ltd (CIN: ${TIYASO_CIN}), Director's Message from ${TIYASO_DIRECTOR_NAME}, institutional methodology, and pan-India delivery standards.`,
     `- [All Services](${origin}/services): Searchable directory of all 270+ consulting services across 4 verticals.`,
+    `- [Digital India — Complete Setup](${origin}/services/digital-india): Turnkey setup for Digital Classrooms, Video Conference Rooms, Online Teaching & Video Creator Studios, Digital Advertising Boards, 3D Advertisement Panels for buildings, and Bulk Computer Setup for schools, colleges, offices & training centers.`,
     `- [Consulting Packages](${origin}/packages): NGO Service Packages, Business Starter/Pro/Pro Max Packages, and Election Campaign Packages.`,
     `- [Digital Shop](${origin}/shop): Ready-to-use PDF guides, editable NGO/Play School/MCA legal documents, financial models, and School/NGO ERP software with instant digital delivery.`,
     `- [News & Advisory Blog](${origin}/blog): Compliance playbooks on 12A/80G/CSR-1, GST/ITR/MCA compliance, Montessori preschool setup, MSME franchising, and election booth compliance.`,
@@ -350,6 +352,7 @@ export function buildRouteSemanticHtml(
     '<a href="/services/business-growth">Business Growth</a> · ',
     '<a href="/services/play-school">Play School Setup</a> · ',
     '<a href="/services/election-campaign">Election Campaign</a> · ',
+    '<a href="/services/digital-india">Digital India</a> · ',
     '<a href="/services">All Services</a> · ',
     '<a href="/packages">Packages</a> · ',
     '<a href="/shop">Digital Shop</a> · ',
@@ -413,6 +416,20 @@ export function buildRouteSemanticHtml(
     }
   } else if (
     parsed.kind === 'static' &&
+    parsed.staticRoute === '/services/digital-india'
+  ) {
+    bodyInner = [
+      `<h1>Digital India — Complete Turnkey Setup — ${escapeHtml(siteConfig.brandName)}</h1>`,
+      '<p>Complete end-to-end supply, installation, integration, and training for digital infrastructure across India.</p>',
+      DIGITAL_INDIA_SETUPS.map(
+        (s) =>
+          `<section><h2>${escapeHtml(s.number)}. ${escapeHtml(s.title)}</h2><p>${escapeHtml(s.description)}</p><ul>${s.whatsIncluded
+            .map((item) => `<li>${escapeHtml(item)}</li>`)
+            .join('')}</ul></section>`
+      ).join(''),
+    ].join('');
+  } else if (
+    parsed.kind === 'static' &&
     parsed.staticRoute &&
     parsed.staticRoute.startsWith('/services/')
   ) {
@@ -455,6 +472,7 @@ export function buildRouteSemanticHtml(
         const count = INITIAL_SERVICES.filter((s) => s.vertical === slug && s.active).length;
         return `<section><h2><a href="/services/${v.slug}">${escapeHtml(v.title)} (${count} Services)</a></h2><p>${escapeHtml(v.description)}</p></section>`;
       }).join(''),
+      '<section><h2><a href="/services/digital-india">05. Digital India — With Complete Setup</a></h2><p>Turnkey setup for Digital Classrooms, Video Conference Rooms, Online Teaching &amp; Creator Studios, Digital Advertising Boards, 3D Advertisement Panels for buildings, and Bulk Computer Setup for schools, colleges, offices &amp; training centers.</p></section>',
     ].join('');
   } else if (parsed.kind === 'static' && parsed.staticRoute === '/packages') {
     const activeCatIds = new Set(
@@ -537,12 +555,13 @@ export function buildRouteSemanticHtml(
     bodyInner = [
       `<h1>${escapeHtml(siteConfig.brandName)} — NGO, Business, Play School &amp; Election Consulting in India</h1>`,
       `<p>Operated by <strong>Tiyaso Private Limited (Tiyaso Pvt Ltd)</strong> (CIN: ${escapeHtml(TIYASO_CIN)}, Director: ${escapeHtml(TIYASO_DIRECTOR_NAME)}), TiyaSo Advisory Consultation operates from ${escapeHtml(siteConfig.officeAddress)} and delivers 270+ structured consulting services across India (99% online delivery across all Indian states).</p>`,
-      '<section><h2>4 Core Consulting Services in India</h2><ul>',
+      '<section><h2>5 Core Consulting &amp; Turnkey Setup Services in India</h2><ul>',
       ORDERED_VERTICAL_SLUGS.map((slug) => {
         const v = VERTICALS[slug];
         const count = INITIAL_SERVICES.filter((s) => s.vertical === slug && s.active).length;
         return `<li><a href="/services/${v.slug}"><strong>${escapeHtml(v.title)} (${count} Services)</strong></a> — ${escapeHtml(v.description)}</li>`;
       }).join(''),
+      '<li><a href="/services/digital-india"><strong>05. Digital India — Complete Turnkey Setup (6 Setups)</strong></a> — Digital Classroom, Video Conference Room, Online Teaching Studio, Digital Ad Boards, 3D Building Panels &amp; Bulk Computer Lab Setup.</li>',
       '</ul></section>',
       '<section><h2>Popular NGO, Business &amp; Election Packages</h2><ul>',
       homePackages

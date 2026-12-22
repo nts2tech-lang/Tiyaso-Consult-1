@@ -80,6 +80,7 @@ import type {
   FaqItem,
   NewsletterSubscriber,
   PackageCategory,
+  PackageCategorySlug,
   PackageEnquiry,
   PackageEnquiryStatus,
   PaymentGatewayConfig,
@@ -523,7 +524,7 @@ interface AdvisoryContextValue {
     phone: string;
     email: string;
     city: string;
-    categoryId: VerticalSlug;
+    categoryId: PackageCategorySlug;
     categoryName: string;
     packageId: string;
     packageName: string;
@@ -1841,20 +1842,42 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
                 INITIAL_PACKAGE_CATEGORIES,
                 INITIAL_PACKAGES
               );
-              if (merged.needsPlaySchoolSeed) {
+              if (merged.needsPlaySchoolSeed || merged.needsDigitalIndiaSeed) {
                 try {
-                  const playSchoolCat = merged.categories.find(
-                    (c) => c.id === 'play-school'
-                  );
-                  const playSchoolPkgs = merged.packages.filter(
-                    (p) => p.categoryId === 'play-school'
-                  );
-                  await Promise.all([
-                    ...(playSchoolCat
-                      ? [setDoc(doc(db, 'packageCategories', playSchoolCat.id), playSchoolCat)]
-                      : []),
-                    ...playSchoolPkgs.map((p) => setDoc(doc(db, 'packages', p.id), p)),
-                  ]);
+                  const seedOps: Promise<unknown>[] = [];
+                  if (merged.needsPlaySchoolSeed) {
+                    const playSchoolCat = merged.categories.find(
+                      (c) => c.id === 'play-school'
+                    );
+                    const playSchoolPkgs = merged.packages.filter(
+                      (p) => p.categoryId === 'play-school'
+                    );
+                    if (playSchoolCat) {
+                      seedOps.push(
+                        setDoc(doc(db, 'packageCategories', playSchoolCat.id), playSchoolCat)
+                      );
+                    }
+                    seedOps.push(
+                      ...playSchoolPkgs.map((p) => setDoc(doc(db, 'packages', p.id), p))
+                    );
+                  }
+                  if (merged.needsDigitalIndiaSeed) {
+                    const digitalIndiaCat = merged.categories.find(
+                      (c) => c.id === 'digital-india'
+                    );
+                    const digitalIndiaPkgs = merged.packages.filter(
+                      (p) => p.categoryId === 'digital-india'
+                    );
+                    if (digitalIndiaCat) {
+                      seedOps.push(
+                        setDoc(doc(db, 'packageCategories', digitalIndiaCat.id), digitalIndiaCat)
+                      );
+                    }
+                    seedOps.push(
+                      ...digitalIndiaPkgs.map((p) => setDoc(doc(db, 'packages', p.id), p))
+                    );
+                  }
+                  await Promise.all(seedOps);
                   invalidateSessionCache(ADVISORY_SESSION_CACHE_KEYS.packagesBundle);
                 } catch (writeErr) {
                   handleFirestoreError(

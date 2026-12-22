@@ -34,6 +34,9 @@ function getMobileRouteContext(
   if (route === '/services') return { title: t('nav.services'), backTo: '/' };
   if (route === '/packages') return { title: t('nav.packages'), backTo: '/' };
   if (route === '/shop') return { title: t('nav.shop'), backTo: '/' };
+  if (route === '/services/digital-india') {
+    return { title: 'Digital India', backTo: '/services' };
+  }
   if (route.startsWith('/services/')) {
     const slug = route.replace('/services/', '') as VerticalSlug;
     const copy = getVerticalCopy(slug);
@@ -257,7 +260,7 @@ export function Navbar() {
                 onKeyDown={(e) => {
                   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                     e.preventDefault();
-                    const targetIdx = e.key === 'ArrowUp' ? VERTICAL_LIST.length : 0;
+                    const targetIdx = e.key === 'ArrowUp' ? VERTICAL_LIST.length + 1 : 0;
                     if (servicesMenuOpen) {
                       focusChildBySelector(
                         servicesMenuRef.current,
@@ -335,6 +338,23 @@ export function Navbar() {
                       </a>
                     );
                   })}
+                  <a
+                    href="/services/digital-india"
+                    role="menuitem"
+                    aria-current={route === '/services/digital-india' ? 'page' : undefined}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleNav('/services/digital-india');
+                    }}
+                    className="block w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors border-t border-slate-100 dark:border-slate-800 mt-1"
+                  >
+                    <div className="text-sm font-medium text-slate-900 dark:text-slate-100">
+                      05. Digital India
+                    </div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                      Smart Classroom, Studio, Bulk PC Lab &amp; 3D Panel
+                    </div>
+                  </a>
                 </div>
               )}
             </div>
@@ -615,6 +635,26 @@ export function Navbar() {
                       </button>
                     );
                   })}
+                  <button
+                    type="button"
+                    aria-current={route === '/services/digital-india' ? 'page' : undefined}
+                    onClick={() => handleNav('/services/digital-india')}
+                    className={`w-full min-h-[50px] px-4 py-3 flex items-center justify-between gap-3 text-left active:bg-slate-100 dark:active:bg-slate-800 transition-colors ${
+                      route === '/services/digital-india'
+                        ? 'bg-white dark:bg-slate-800/80 text-[#0B2559] dark:text-[#E0A82E]'
+                        : 'text-slate-800 dark:text-slate-200'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold truncate">
+                        05. Digital India
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        Classroom, Studio, Bulk PC Lab &amp; 3D Panel Setup
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+                  </button>
                 </div>
               </div>
 

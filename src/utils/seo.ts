@@ -74,6 +74,7 @@ export const STATIC_ROUTES: StaticRoutePath[] = [
   '/services/play-school',
   '/services/election-campaign',
   '/services/ngo-growth',
+  '/services/digital-india',
   '/blog',
   '/contact',
   '/privacy-policy',
@@ -702,6 +703,25 @@ export function buildPageSeoMeta(
         ],
       };
 
+    case '/services/digital-india':
+      return {
+        title: `Digital India — Complete Classroom, Studio & 3D Panel Setup | TiyaSo`,
+        description:
+          'Turnkey Digital India setups by TiyaSo Advisory: Digital Classroom, Video Conference Room, Online Teaching Studio, Digital Ad Boards, 3D Building Panels & Bulk Computer Lab Setup.',
+        canonicalUrl: toAbsoluteUrl(baseUrl, '/services/digital-india'),
+        robots: PUBLIC_ROBOTS_DIRECTIVE,
+        ogType: 'website',
+        ogImage: toAbsoluteUrl(baseUrl, '/assets/aistudio/1_-Tiyaso_638ae180.jpg'),
+        ogLocale: 'en_IN',
+        keywords:
+          'Digital Classroom Setup India, Smart Board Installation School College Coaching, Video Conference Room Setup, Online Teaching Studio Setup, Digital Advertising Board Kiosk, 3D LED Advertisement Panel Building, Bulk Computer Setup School College Office Training Center, TiyaSo Digital India',
+        breadcrumbs: [
+          { label: 'Home', href: '/' },
+          { label: 'Our Services', href: '/services' },
+          { label: 'Digital India', href: '/services/digital-india' },
+        ],
+      };
+
     case '/blog':
       return {
         title: `Advisory Insights, CSR & Compliance Guides | TiyaSo`,
@@ -1156,6 +1176,7 @@ export function buildStructuredDataGraph(
     else if (parsed.staticRoute === '/contact') webPageType = 'ContactPage';
     else if (
       parsed.staticRoute === '/services' ||
+      parsed.staticRoute === '/services/digital-india' ||
       parsed.staticRoute === '/packages' ||
       parsed.staticRoute === '/shop' ||
       parsed.staticRoute === '/blog'
@@ -1578,6 +1599,7 @@ export function buildSitemapXml(
     { path: '/services/play-school', priority: '0.9', changefreq: 'weekly' },
     { path: '/services/election-campaign', priority: '0.9', changefreq: 'weekly' },
     { path: '/services/ngo-growth', priority: '0.9', changefreq: 'weekly' },
+    { path: '/services/digital-india', priority: '0.9', changefreq: 'weekly' },
     { path: '/blog', priority: '0.8', changefreq: 'weekly' },
     { path: '/contact', priority: '0.8', changefreq: 'monthly' },
     { path: '/privacy-policy', priority: '0.5', changefreq: 'yearly' },

@@ -637,18 +637,19 @@ test('Packages catalog ships NGO (4), Business (3), Election Contact-for-Details
     await import('../data/catalog');
   const { INITIAL_FAQS } = await import('../data/faqs');
 
-  // 4 active categories (NGO Service, Business, Election, Play School Setup), 11 packages total
+  // 5 active categories (NGO Service, Business, Election, Play School Setup, Digital India), 14 packages total
   const activeCats = getPublicCategories(INITIAL_PACKAGE_CATEGORIES);
-  assert.equal(activeCats.length, 4);
+  assert.equal(activeCats.length, 5);
   assert.deepEqual(
     activeCats.map((c) => c.id),
-    ['ngo-growth', 'business-growth', 'election-campaign', 'play-school']
+    ['ngo-growth', 'business-growth', 'election-campaign', 'play-school', 'digital-india']
   );
-  assert.equal(INITIAL_PACKAGES.length, 11);
+  assert.equal(INITIAL_PACKAGES.length, 14);
   assert.equal(getPublicPackagesByCategory(INITIAL_PACKAGES, 'ngo-growth').length, 4);
   assert.equal(getPublicPackagesByCategory(INITIAL_PACKAGES, 'business-growth').length, 3);
   assert.equal(getPublicPackagesByCategory(INITIAL_PACKAGES, 'election-campaign').length, 1);
   assert.equal(getPublicPackagesByCategory(INITIAL_PACKAGES, 'play-school').length, 3);
+  assert.equal(getPublicPackagesByCategory(INITIAL_PACKAGES, 'digital-india').length, 3);
 
   // Verify exact requested package names & deliverable counts
   const expectedCounts: Record<string, number> = {
@@ -663,6 +664,9 @@ test('Packages catalog ships NGO (4), Business (3), Election Contact-for-Details
     'Starter Package – Essential Play School Setup': 36,
     'Professional Package – Complete Play School Setup': 57,
     'Premium Package – Complete School Launch & Development': 70,
+    'Starter Digital Setup Package': 7,
+    'Professional Institutional Setup Package': 8,
+    'Premium Campus, Lab & 3D Signage Package': 9,
   };
   for (const pkg of INITIAL_PACKAGES) {
     assert.equal(
@@ -692,8 +696,12 @@ test('Packages catalog ships NGO (4), Business (3), Election Contact-for-Details
   assert.ok(playSchoolPkgs[2].termsAndConditions.includes('No Guaranteed Admissions'));
   assert.ok(playSchoolPkgs[2].termsAndConditions.length <= 3000);
 
-  const remoteWithoutPlaySchool = INITIAL_PACKAGES.filter((p) => p.categoryId !== 'play-school');
-  const remoteCatsDisabledPlaySchool = INITIAL_PACKAGE_CATEGORIES.map((c) =>
+  const remoteWithoutPlaySchool = INITIAL_PACKAGES.filter(
+    (p) => p.categoryId !== 'play-school' && p.categoryId !== 'digital-india'
+  );
+  const remoteCatsDisabledPlaySchool = INITIAL_PACKAGE_CATEGORIES.filter(
+    (c) => c.id !== 'digital-india'
+  ).map((c) =>
     c.id === 'play-school'
       ? { ...c, isActive: false, subtitle: 'Custom Preschool Launch & Consulting on Request' }
       : c
@@ -705,9 +713,14 @@ test('Packages catalog ships NGO (4), Business (3), Election Contact-for-Details
     INITIAL_PACKAGES
   );
   assert.equal(mergedMigration.needsPlaySchoolSeed, true);
-  assert.equal(mergedMigration.packages.length, 11);
+  assert.equal(mergedMigration.needsDigitalIndiaSeed, true);
+  assert.equal(mergedMigration.packages.length, 14);
   assert.equal(
     mergedMigration.categories.find((c) => c.id === 'play-school')?.isActive,
+    true
+  );
+  assert.equal(
+    mergedMigration.categories.find((c) => c.id === 'digital-india')?.isActive,
     true
   );
   const alreadyMigrated = mergeMissingPlaySchoolCatalog(
@@ -717,6 +730,7 @@ test('Packages catalog ships NGO (4), Business (3), Election Contact-for-Details
     INITIAL_PACKAGES
   );
   assert.equal(alreadyMigrated.needsPlaySchoolSeed, false);
+  assert.equal(alreadyMigrated.needsDigitalIndiaSeed, false);
 
   // Legacy untouched template seed detection
   assert.equal(isLegacySamplePackageCatalog(INITIAL_PACKAGES), false);
@@ -913,7 +927,7 @@ test('Packages catalog ships NGO (4), Business (3), Election Contact-for-Details
   );
   assert.equal(
     getMissingDefaultCategories([], INITIAL_PACKAGE_CATEGORIES).length,
-    4
+    5
   );
   assert.equal(
     getMissingDefaultCategories(
@@ -922,10 +936,10 @@ test('Packages catalog ships NGO (4), Business (3), Election Contact-for-Details
     ).length,
     0
   );
-  assert.equal(getMissingDefaultPackages([], INITIAL_PACKAGES).length, 11);
+  assert.equal(getMissingDefaultPackages([], INITIAL_PACKAGES).length, 14);
   assert.equal(
     getMissingDefaultPackages([INITIAL_PACKAGES[0].id], INITIAL_PACKAGES).length,
-    10
+    13
   );
   for (const pkg of INITIAL_PACKAGES) {
     assert.ok(pkg.id && pkg.slug && pkg.categoryId && pkg.name);
@@ -1963,13 +1977,14 @@ test('sitemap.config.ts automatically crawls static & published blog routes and 
   assert.ok(paths.includes('/services/play-school'));
   assert.ok(paths.includes('/services/election-campaign'));
   assert.ok(paths.includes('/services/ngo-growth'));
+  assert.ok(paths.includes('/services/digital-india'));
   assert.ok(paths.includes('/blog'));
   assert.ok(paths.includes('/blog/csr-1-12a-80g-readiness-checklist'));
   assert.ok(paths.includes('/contact'));
   assert.ok(paths.includes('/privacy-policy'));
   assert.ok(paths.includes('/terms-and-conditions'));
   assert.ok(!paths.includes('/admin'), 'Sitemap must exclude private /admin route');
-  assert.equal(entries.length, 19);
+  assert.equal(entries.length, 20);
 
   const xml = generateSitemapXml({
     siteUrl: 'https://tiyaso.com/',
@@ -4887,3 +4902,90 @@ test('Post-payment downloads unlock cleanly on screen, escape email HTML, block 
   assert.ok(!shopPanelCode.includes('window.confirm'));
   assert.ok(shopPanelCode.includes('Confirm Delete'));
 });
+
+test('Digital India route exposes 6 numbered complete setup offerings with verified assets, SEO, sitemap, and breadcrumbs', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { DIGITAL_INDIA_SETUPS } = await import('../data/digitalIndiaSetups');
+  const {
+    DEFAULT_SITE_CONFIG,
+    INITIAL_BLOG_POSTS,
+    INITIAL_SERVICES,
+  } = await import('../data/catalog');
+  const { INITIAL_FAQS } = await import('../data/faqs');
+  const { resolveRouteBreadcrumbs } = await import('./breadcrumbs');
+  const {
+    buildPageSeoMeta,
+    buildSitemapXml,
+    parseAppRoute,
+  } = await import('./seo');
+  const { buildLlmsTxt, renderSeoHtmlDocument } = await import('./serverSeo');
+
+  assert.equal(DIGITAL_INDIA_SETUPS.length, 6);
+  assert.deepEqual(
+    DIGITAL_INDIA_SETUPS.map((s) => s.number),
+    ['01', '02', '03', '04', '05', '06']
+  );
+
+  // Exact image paths exist on disk in numbered order
+  const expectedFiles = [
+    '/assets/aistudio/1_-Tiyaso_638ae180.jpg',
+    '/assets/aistudio/2_-_Tiyaso_meeting_room_6665ecef.jpg',
+    '/src/assets/images/online_teaching_studio_setup_1797947918086.jpg',
+    '/assets/aistudio/4_-_AdvertisingDisplay-Boards_by_tiyaso_12382312.jpg',
+    '/assets/aistudio/5_-_3d_advertising_pannal_by_Tiyaso_5bd2a341.jpg',
+    '/src/assets/images/bulk_computer_lab_setup_1797948185844.jpg',
+  ];
+  assert.deepEqual(
+    DIGITAL_INDIA_SETUPS.map((s) => s.image),
+    expectedFiles
+  );
+  assert.equal(DIGITAL_INDIA_SETUPS[2].imageFit, 'cover');
+  assert.equal(DIGITAL_INDIA_SETUPS[5].imageFit, 'cover');
+  for (const relPath of expectedFiles) {
+    const cleanRel = relPath.replace(/^\/+/, '');
+    const diskPath = relPath.startsWith('/src/')
+      ? path.resolve(process.cwd(), cleanRel)
+      : path.resolve(process.cwd(), 'public', cleanRel);
+    assert.ok(fs.existsSync(diskPath), `Missing image asset: ${diskPath}`);
+  }
+
+  // Routing & breadcrumbs
+  assert.deepEqual(parseAppRoute('/services/digital-india'), {
+    kind: 'static',
+    pathname: '/services/digital-india',
+    staticRoute: '/services/digital-india',
+  });
+  const crumbs = resolveRouteBreadcrumbs('/services/digital-india');
+  assert.equal(crumbs.length, 3);
+  assert.equal(crumbs[0].href, '/');
+  assert.equal(crumbs[1].href, '/services');
+  assert.equal(crumbs[2].label, 'Digital India');
+  assert.equal(crumbs[2].href, '/services/digital-india');
+
+  // SEO meta, sitemap, llms.txt & SSR HTML
+  const meta = buildPageSeoMeta('/services/digital-india', {
+    siteConfig: DEFAULT_SITE_CONFIG,
+    blogPosts: INITIAL_BLOG_POSTS,
+    services: INITIAL_SERVICES,
+    faqs: INITIAL_FAQS,
+    baseUrl: 'https://tiyaso.com',
+  });
+  assert.ok(meta.title.includes('Digital India'));
+  assert.equal(meta.canonicalUrl, 'https://tiyaso.com/services/digital-india');
+  assert.ok(meta.ogImage.endsWith('/assets/aistudio/1_-Tiyaso_638ae180.jpg'));
+
+  const sitemap = buildSitemapXml('https://tiyaso.com', INITIAL_BLOG_POSTS);
+  assert.ok(sitemap.includes('https://tiyaso.com/services/digital-india'));
+  assert.ok(buildLlmsTxt('https://tiyaso.com').includes('https://tiyaso.com/services/digital-india'));
+
+  const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf-8');
+  const rendered = renderSeoHtmlDocument(indexHtml, '/services/digital-india', {
+    siteUrl: 'https://tiyaso.com',
+  });
+  assert.equal(rendered.statusCode, 200);
+  assert.ok(rendered.html.includes('Digital Classroom Setup for School, College &amp; Coaching'));
+  assert.ok(rendered.html.includes('3D Advertisement Panel Setup for Building'));
+  assert.ok(rendered.html.includes('Bulk Computer Setup for Schools, Colleges, Offices &amp; Training Centers'));
+});
+

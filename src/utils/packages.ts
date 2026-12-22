@@ -1,9 +1,9 @@
 import type {
   AdvisoryPackage,
   PackageCategory,
+  PackageCategorySlug,
   PackageEnquiryStatus,
   PackageFeatureItem,
-  VerticalSlug,
 } from '../types/advisory';
 import {
   LEGACY_SAMPLE_PACKAGE_IDS,
@@ -118,7 +118,7 @@ export function getPublicCategories(categories: PackageCategory[]): PackageCateg
  */
 export function getPublicPackagesByCategory(
   packages: AdvisoryPackage[],
-  categoryId: VerticalSlug
+  categoryId: PackageCategorySlug
 ): AdvisoryPackage[] {
   return packages
     .filter((p) => p.categoryId === categoryId && p.isPublished && p.isActive)
@@ -127,7 +127,7 @@ export function getPublicPackagesByCategory(
 }
 
 export interface CategoryPackageCountSummary {
-  categoryId: VerticalSlug;
+  categoryId: PackageCategorySlug;
   categoryName: string;
   totalCount: number;
   publishedActiveCount: number;
@@ -513,10 +513,10 @@ export function isLegacySampleCategoryCatalog(
 }
 
 /**
- * Ensures newly published default Play School packages & active Play School category
+ * Ensures newly published default Play School and Digital India packages & active categories
  * appear immediately when an existing Firestore/cached catalog was previously seeded
- * with Play School disabled and 0 Play School packages.
- * Once Play School packages exist in remote data, Firestore remains the single source of truth.
+ * before those categories were introduced.
+ * Once packages for a category exist in remote data, Firestore remains the single source of truth.
  */
 export function mergeMissingPlaySchoolCatalog(
   remoteCategories: readonly PackageCategory[],
@@ -527,7 +527,13 @@ export function mergeMissingPlaySchoolCatalog(
   categories: PackageCategory[];
   packages: AdvisoryPackage[];
   needsPlaySchoolSeed: boolean;
+  needsDigitalIndiaSeed: boolean;
 } {
+  let nextCategories = [...remoteCategories];
+  let nextPackages = [...remotePackages];
+  let needsPlaySchoolSeed = false;
+  let needsDigitalIndiaSeed = false;
+
   const hasAnyPlaySchoolPkg = remotePackages.some(
     (pkg) => pkg.categoryId === 'play-school'
   );
@@ -538,35 +544,53 @@ export function mergeMissingPlaySchoolCatalog(
     (p) => p.categoryId === 'play-school'
   );
 
-  if (hasAnyPlaySchoolPkg || !defaultPlaySchoolCat || defaultPlaySchoolPkgs.length === 0) {
-    return {
-      categories: [...remoteCategories].sort((a, b) => a.displayOrder - b.displayOrder),
-      packages: [...remotePackages].sort((a, b) => a.displayOrder - b.displayOrder),
-      needsPlaySchoolSeed: false,
-    };
+  if (!hasAnyPlaySchoolPkg && defaultPlaySchoolCat && defaultPlaySchoolPkgs.length > 0) {
+    const existingPlaySchoolCat = nextCategories.find((c) => c.id === 'play-school');
+    const nextPlaySchoolCat: PackageCategory =
+      !existingPlaySchoolCat ||
+      (!existingPlaySchoolCat.isActive &&
+        existingPlaySchoolCat.subtitle === 'Custom Preschool Launch & Consulting on Request')
+        ? defaultPlaySchoolCat
+        : { ...existingPlaySchoolCat, isActive: true };
+
+    nextCategories = [
+      ...nextCategories.filter((c) => c.id !== 'play-school'),
+      nextPlaySchoolCat,
+    ];
+    nextPackages = [...nextPackages, ...defaultPlaySchoolPkgs];
+    needsPlaySchoolSeed = true;
   }
 
-  const existingPlaySchoolCat = remoteCategories.find((c) => c.id === 'play-school');
-  const nextPlaySchoolCat: PackageCategory =
-    !existingPlaySchoolCat ||
-    (!existingPlaySchoolCat.isActive &&
-      existingPlaySchoolCat.subtitle === 'Custom Preschool Launch & Consulting on Request')
-      ? defaultPlaySchoolCat
-      : { ...existingPlaySchoolCat, isActive: true };
-
-  const mergedCategories = [
-    ...remoteCategories.filter((c) => c.id !== 'play-school'),
-    nextPlaySchoolCat,
-  ].sort((a, b) => a.displayOrder - b.displayOrder);
-
-  const mergedPackages = [...remotePackages, ...defaultPlaySchoolPkgs].sort(
-    (a, b) => a.displayOrder - b.displayOrder
+  const hasAnyDigitalIndiaPkg = nextPackages.some(
+    (pkg) => pkg.categoryId === 'digital-india'
+  );
+  const defaultDigitalIndiaCat = defaultCategories.find(
+    (c) => c.id === 'digital-india'
+  );
+  const defaultDigitalIndiaPkgs = defaultPackages.filter(
+    (p) => p.categoryId === 'digital-india'
   );
 
+  if (!hasAnyDigitalIndiaPkg && defaultDigitalIndiaCat && defaultDigitalIndiaPkgs.length > 0) {
+    const existingDigitalIndiaCat = nextCategories.find((c) => c.id === 'digital-india');
+    const nextDigitalIndiaCat: PackageCategory =
+      !existingDigitalIndiaCat
+        ? defaultDigitalIndiaCat
+        : { ...existingDigitalIndiaCat, isActive: true };
+
+    nextCategories = [
+      ...nextCategories.filter((c) => c.id !== 'digital-india'),
+      nextDigitalIndiaCat,
+    ];
+    nextPackages = [...nextPackages, ...defaultDigitalIndiaPkgs];
+    needsDigitalIndiaSeed = true;
+  }
+
   return {
-    categories: mergedCategories,
-    packages: mergedPackages,
-    needsPlaySchoolSeed: true,
+    categories: nextCategories.sort((a, b) => a.displayOrder - b.displayOrder),
+    packages: nextPackages.sort((a, b) => a.displayOrder - b.displayOrder),
+    needsPlaySchoolSeed,
+    needsDigitalIndiaSeed,
   };
 }
 

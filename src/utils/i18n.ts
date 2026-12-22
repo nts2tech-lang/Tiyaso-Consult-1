@@ -226,9 +226,9 @@ export const TRANSLATIONS = {
     'nav.switchLanguageLabel': 'Switch language to Hindi',
     'nav.languageRowTitle': 'Display Language',
     'nav.languageActiveBadge': 'English active',
-    'nav.fourVerticals': 'Four Advisory Verticals',
+    'nav.fourVerticals': 'Five Advisory Divisions',
     'nav.companyGovernance': 'Company & Governance',
-    'nav.mobilePackages': 'Our Packages (4 Verticals)',
+    'nav.mobilePackages': 'Our Packages (5 Divisions)',
     'nav.mobileShop': 'Digital Shop (PDFs, Docs & Software)',
     'nav.mobileServices': 'All Services Directory',
     'nav.mobileAbout': 'About TiyaSo Advisory',
@@ -239,13 +239,13 @@ export const TRANSLATIONS = {
     // Homepage
     'home.servicesCount': '{count} Services',
     'home.advisoryServices': 'Advisory Services',
-    'home.fourUnits': '4 Units',
-    'home.coreVerticals': 'Core Verticals',
+    'home.fourUnits': '5 Units',
+    'home.coreVerticals': 'Core Divisions',
     'home.twentyFourHrs': '24 hrs',
     'home.responseSla': 'Response SLA',
     'home.searchPlaceholder': 'Find any service (GST, CSR, Montessori...)',
-    'home.verticalsEyebrow': 'Dedicated Practice Verticals',
-    'home.verticalsHeading': 'Four Specialized Consulting Divisions Under One Roof',
+    'home.verticalsEyebrow': 'Dedicated Service Divisions',
+    'home.verticalsHeading': 'Five Specialized Consulting Divisions Under One Roof',
     'home.viewFullDirectory': 'View Full Services Directory',
     'home.verticalIndex': 'Vertical {index}',
     'home.explorePrefix': 'Explore {name}',
@@ -262,10 +262,11 @@ export const TRANSLATIONS = {
     'home.contactOffice': 'Contact Office',
 
     // Featured Packages on Home
-    'featuredPkg.eyebrow': 'Structured Service Packages · NGO, Business & Election',
+    'featuredPkg.eyebrow':
+      'Structured Service Packages · NGO, Business, Election, Play School & Digital India',
     'featuredPkg.heading': 'Explore Our Service Packages & Choose Your Roadmap',
     'featuredPkg.description':
-      'Select a vertical below to preview our NGO Service Packages, Business Packages, and Election Packages, then view complete deliverables and compare options.',
+      'Select a division below to preview NGO Service, Business, Election, Play School Setup, and Digital India Complete Setup packages, then view full deliverables and compare options.',
     'featuredPkg.viewAll': 'View All Advisory Packages',
     'featuredPkg.openCategory': 'Open {name} Packages',
     'featuredPkg.viewDetailsAndCompare': 'View Full Package & Compare',
@@ -287,25 +288,25 @@ export const TRANSLATIONS = {
     'stats.successContext':
       'On-time statutory registrations, CSR-1/12A/80G filings, and turnkey launch deliveries.',
     'stats.servicesLabel': 'Advisory Services',
-    'stats.servicesTimeframe': '4 Core Verticals',
+    'stats.servicesTimeframe': '5 Practice Divisions',
     'stats.servicesContext':
-      'Live specialized consulting deliverables spanning Business, Play School, Campaign, and NGO mandates.',
+      'Live specialized consulting deliverables spanning Business, Play School, Campaign, NGO & Digital India mandates.',
 
     // Services Hub Page
     'services.eyebrow': 'Complete Service Portfolio',
-    'services.heading': 'Our Consulting Services Across Four Business Verticals',
+    'services.heading': 'Our Consulting Services Across Five Business Divisions',
     'services.description':
-      'Explore all {count} active services delivered by TiyaSo Advisory Consultation (Tiyaso Pvt Ltd) across Business Growth, Play School Setup, Election Campaign Consulting, and NGO Growth & Development across India.',
+      'Explore all {count} active consulting services plus Digital India turnkey setups delivered by TiyaSo Advisory Consultation (Tiyaso Pvt Ltd) across India.',
     'services.allCount': 'All ({count})',
     'services.filterPlaceholder': 'Filter services by keyword...',
     'services.empty': 'No services matched your filter. Try clearing the search box.',
     'services.detailsSuffix': '{name} Details',
 
     // Packages Page
-    'packages.eyebrow': 'Transparent Advisory Tiers · 4 Consulting Verticals',
-    'packages.heading': 'Structured Consulting Packages Built for India',
+    'packages.eyebrow': 'Transparent Advisory & Setup Tiers · 5 Divisions',
+    'packages.heading': 'Structured Consulting & Digital Setup Packages',
     'packages.description':
-      'Compare Starter, Growth, and Enterprise consulting packages across Business Growth, Play School Setup, Election Campaign Management, and NGO Development.',
+      'Compare Starter, Growth/Professional, and Premium packages across NGO Growth, Business Growth, Election Campaign, Play School Setup, and Digital India Turnkey Setups.',
     'packages.tabbedView': 'Vertical View',
     'packages.allView': 'Show All Verticals',
 
@@ -399,9 +400,9 @@ export const TRANSLATIONS = {
     'nav.switchLanguageLabel': 'Switch language to English',
     'nav.languageRowTitle': 'भाषा (Language)',
     'nav.languageActiveBadge': 'हिन्दी सक्रिय',
-    'nav.fourVerticals': 'चार प्रमुख परामर्श प्रभाग',
+    'nav.fourVerticals': 'पाँच प्रमुख परामर्श प्रभाग',
     'nav.companyGovernance': 'कंपनी एवं प्रशासन',
-    'nav.mobilePackages': 'हमारे पैकेज (4 प्रभाग)',
+    'nav.mobilePackages': 'हमारे पैकेज (5 प्रभाग)',
     'nav.mobileShop': 'डिजिटल शॉप (PDF, डॉक्यूमेंट्स, सॉफ्टवेयर)',
     'nav.mobileServices': 'संपूर्ण सेवा निर्देशिका',
     'nav.mobileAbout': 'TiyaSo Advisory के बारे में',
@@ -412,13 +413,13 @@ export const TRANSLATIONS = {
     // Homepage
     'home.servicesCount': '{count} सेवाएँ',
     'home.advisoryServices': 'परामर्श सेवाएँ',
-    'home.fourUnits': '4 इकाइयाँ',
+    'home.fourUnits': '5 इकाइयाँ',
     'home.coreVerticals': 'मुख्य प्रभाग',
     'home.twentyFourHrs': '24 घंटे',
     'home.responseSla': 'प्रतिक्रिया समय',
     'home.searchPlaceholder': 'कोई भी सेवा खोजें (GST, CSR, मोंटेसरी...)',
-    'home.verticalsEyebrow': 'विशेषज्ञ परामर्श प्रभाग',
-    'home.verticalsHeading': 'एक ही छत के नीचे चार विशेष परामर्श विभाग',
+    'home.verticalsEyebrow': 'विशेषज्ञ परामर्श एवं डिजिटल प्रभाग',
+    'home.verticalsHeading': 'एक ही छत के नीचे पाँच विशेष परामर्श विभाग',
     'home.viewFullDirectory': 'संपूर्ण सेवा निर्देशिका देखें',
     'home.verticalIndex': 'प्रभाग {index}',
     'home.explorePrefix': '{name} देखें',
@@ -435,10 +436,11 @@ export const TRANSLATIONS = {
     'home.contactOffice': 'कार्यालय से संपर्क करें',
 
     // Featured Packages on Home
-    'featuredPkg.eyebrow': 'संरचित सेवा पैकेज · NGO, बिज़नेस और चुनाव',
+    'featuredPkg.eyebrow':
+      'संरचित सेवा पैकेज · NGO, बिज़नेस, चुनाव, प्ले स्कूल और डिजिटल इंडिया',
     'featuredPkg.heading': 'हमारे सेवा पैकेज देखें और सही रोडमैप चुनें',
     'featuredPkg.description':
-      'NGO सेवा पैकेज, बिज़नेस पैकेज और चुनाव पैकेज देखने के लिए नीचे श्रेणी चुनें और संपूर्ण सेवाओं की तुलना करें।',
+      'NGO सेवा, बिज़नेस, चुनाव, प्ले स्कूल सेटअप और डिजिटल इंडिया कम्पलीट सेटअप पैकेज देखने के लिए नीचे प्रभाग चुनें और संपूर्ण सेवाओं की तुलना करें।',
     'featuredPkg.viewAll': 'सभी परामर्श पैकेज देखें',
     'featuredPkg.openCategory': '{name} पैकेज खोलें',
     'featuredPkg.viewDetailsAndCompare': 'पूरा पैकेज देखें और तुलना करें',
@@ -460,25 +462,25 @@ export const TRANSLATIONS = {
     'stats.successContext':
       'समय पर वैधानिक पंजीकरण, CSR-1/12A/80G फाइलिंग और टर्नकी प्रोजेक्ट लॉन्च।',
     'stats.servicesLabel': 'परामर्श सेवाएँ',
-    'stats.servicesTimeframe': '4 प्रमुख प्रभाग',
+    'stats.servicesTimeframe': '5 प्रमुख प्रभाग',
     'stats.servicesContext':
-      'व्यवसाय, प्ले स्कूल, चुनाव प्रचार और एनजीओ विकास में सक्रिय विशेषज्ञ सेवाएँ।',
+      'व्यवसाय, प्ले स्कूल, चुनाव प्रचार, एनजीओ विकास एवं डिजिटल इंडिया सेटअप में सक्रिय विशेषज्ञ सेवाएँ।',
 
     // Services Hub Page
     'services.eyebrow': 'संपूर्ण सेवा पोर्टफोलियो',
-    'services.heading': 'चार प्रमुख प्रभागों में हमारी परामर्श सेवाएँ',
+    'services.heading': 'पाँच प्रमुख प्रभागों में हमारी परामर्श एवं सेटअप सेवाएँ',
     'services.description':
-      'TiyaSo Advisory Consultation (Tiyaso Pvt Ltd) द्वारा भारत भर में व्यवसाय वृद्धि, प्ले स्कूल सेटअप, चुनाव प्रचार और एनजीओ विकास हेतु प्रदान की जाने वाली सभी {count} सक्रिय सेवाएँ देखें।',
+      'TiyaSo Advisory Consultation (Tiyaso Pvt Ltd) द्वारा भारत भर में व्यवसाय वृद्धि, प्ले स्कूल सेटअप, चुनाव प्रचार, एनजीओ विकास और डिजिटल इंडिया कम्पलीट सेटअप हेतु प्रदान की जाने वाली सभी {count} सक्रिय सेवाएँ देखें।',
     'services.allCount': 'सभी ({count})',
     'services.filterPlaceholder': 'कीवर्ड द्वारा सेवाएँ खोजें...',
     'services.empty': 'आपके फ़िल्टर से कोई सेवा नहीं मिली। कृपया खोज शब्द बदलें।',
     'services.detailsSuffix': '{name} विवरण',
 
     // Packages Page
-    'packages.eyebrow': 'पारदर्शी परामर्श पैकेज · 4 प्रमुख प्रभाग',
-    'packages.heading': 'भारत के उद्यमों और संस्थानों के लिए संरचित परामर्श पैकेज',
+    'packages.eyebrow': 'पारदर्शी परामर्श एवं सेटअप पैकेज · 5 प्रभाग',
+    'packages.heading': 'भारत के उद्यमों और संस्थानों के लिए संरचित पैकेज',
     'packages.description':
-      'व्यवसाय वृद्धि, प्ले स्कूल सेटअप, चुनाव प्रचार प्रबंधन और एनजीओ विकास के लिए स्टार्टर, ग्रोथ और एंटरप्राइज़ पैकेज की तुलना करें।',
+      'NGO विकास, व्यवसाय वृद्धि, चुनाव प्रचार, प्ले स्कूल सेटअप और डिजिटल इंडिया टर्नकी सेटअप के लिए स्टार्टर, प्रोफेशनल और प्रीमियम पैकेज की तुलना करें।',
     'packages.tabbedView': 'प्रभाग अनुसार',
     'packages.allView': 'सभी प्रभाग दिखाएँ',
 

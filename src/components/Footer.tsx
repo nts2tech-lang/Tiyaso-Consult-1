@@ -94,6 +94,19 @@ export function Footer() {
                     </li>
                   );
                 })}
+                <li>
+                  <a
+                    href="/services/digital-india"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate('/services/digital-india');
+                    }}
+                    className="text-slate-300 hover:text-[#E0A82E] transition-colors text-left leading-snug inline-block"
+                  >
+                    <span className="lg:hidden">05. Digital India</span>
+                    <span className="hidden lg:inline">05. Digital India — Complete Setup</span>
+                  </a>
+                </li>
               </ul>
             </div>
 
