@@ -732,6 +732,49 @@ test('Packages catalog ships NGO (4), Business (3), Election Contact-for-Details
   assert.equal(alreadyMigrated.needsPlaySchoolSeed, false);
   assert.equal(alreadyMigrated.needsDigitalIndiaSeed, false);
 
+  // Deleting ALL packages inside an existing active Play School or Digital India category must NOT resurrect defaults
+  const afterDeletingAllDigitalIndia = mergeMissingPlaySchoolCatalog(
+    INITIAL_PACKAGE_CATEGORIES,
+    INITIAL_PACKAGES.filter((p) => p.categoryId !== 'digital-india'),
+    INITIAL_PACKAGE_CATEGORIES,
+    INITIAL_PACKAGES
+  );
+  assert.equal(afterDeletingAllDigitalIndia.needsDigitalIndiaSeed, false);
+  assert.equal(
+    afterDeletingAllDigitalIndia.packages.filter((p) => p.categoryId === 'digital-india')
+      .length,
+    0
+  );
+
+  const afterDeletingAllPlaySchool = mergeMissingPlaySchoolCatalog(
+    INITIAL_PACKAGE_CATEGORIES,
+    INITIAL_PACKAGES.filter((p) => p.categoryId !== 'play-school'),
+    INITIAL_PACKAGE_CATEGORIES,
+    INITIAL_PACKAGES
+  );
+  assert.equal(afterDeletingAllPlaySchool.needsPlaySchoolSeed, false);
+  assert.equal(
+    afterDeletingAllPlaySchool.packages.filter((p) => p.categoryId === 'play-school')
+      .length,
+    0
+  );
+
+  // Tombstoned IDs must not be resurrected during initial category migration either
+  const deletedDigitalIndiaId = INITIAL_PACKAGES.find(
+    (p) => p.categoryId === 'digital-india'
+  )!.id;
+  const migratedWithTombstone = mergeMissingPlaySchoolCatalog(
+    remoteCatsDisabledPlaySchool,
+    remoteWithoutPlaySchool,
+    INITIAL_PACKAGE_CATEGORIES,
+    INITIAL_PACKAGES,
+    { deletedPackageIds: [deletedDigitalIndiaId] }
+  );
+  assert.equal(
+    migratedWithTombstone.packages.some((p) => p.id === deletedDigitalIndiaId),
+    false
+  );
+
   // Legacy untouched template seed detection
   assert.equal(isLegacySamplePackageCatalog(INITIAL_PACKAGES), false);
   assert.equal(isLegacySampleCategoryCatalog(INITIAL_PACKAGE_CATEGORIES), false);

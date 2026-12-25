@@ -514,15 +514,22 @@ export function isLegacySampleCategoryCatalog(
 
 /**
  * Ensures newly published default Play School and Digital India packages & active categories
- * appear immediately when an existing Firestore/cached catalog was previously seeded
- * before those categories were introduced.
- * Once packages for a category exist in remote data, Firestore remains the single source of truth.
+ * appear when an existing Firestore/cached catalog was previously seeded BEFORE those
+ * categories existed.
+ *
+ * Once a category document already exists in remoteCategories (and for Play School is no
+ * longer the untouched legacy disabled placeholder), Firestore is treated as the single
+ * source of truth so admin edits or deletions — even deleting all packages in that category —
+ * are never overwritten or resurrected.
  */
 export function mergeMissingPlaySchoolCatalog(
   remoteCategories: readonly PackageCategory[],
   remotePackages: readonly AdvisoryPackage[],
   defaultCategories: readonly PackageCategory[],
-  defaultPackages: readonly AdvisoryPackage[]
+  defaultPackages: readonly AdvisoryPackage[],
+  options?: {
+    deletedPackageIds?: ReadonlySet<string> | readonly string[];
+  }
 ): {
   categories: PackageCategory[];
   packages: AdvisoryPackage[];
@@ -534,22 +541,44 @@ export function mergeMissingPlaySchoolCatalog(
   let needsPlaySchoolSeed = false;
   let needsDigitalIndiaSeed = false;
 
+  const deletedSet = options?.deletedPackageIds
+    ? options.deletedPackageIds instanceof Set
+      ? options.deletedPackageIds
+      : new Set(options.deletedPackageIds)
+    : null;
+
+  const filterNotDeleted = (items: readonly AdvisoryPackage[]) =>
+    deletedSet && deletedSet.size > 0
+      ? items.filter((p) => !deletedSet.has(p.id))
+      : [...items];
+
+  const existingPlaySchoolCat = nextCategories.find((c) => c.id === 'play-school');
+  const isLegacyDisabledPlaySchoolPlaceholder =
+    Boolean(existingPlaySchoolCat) &&
+    !existingPlaySchoolCat!.isActive &&
+    existingPlaySchoolCat!.subtitle ===
+      'Custom Preschool Launch & Consulting on Request';
+  const shouldConsiderPlaySchoolSeed =
+    !existingPlaySchoolCat || isLegacyDisabledPlaySchoolPlaceholder;
+
   const hasAnyPlaySchoolPkg = remotePackages.some(
     (pkg) => pkg.categoryId === 'play-school'
   );
   const defaultPlaySchoolCat = defaultCategories.find(
     (c) => c.id === 'play-school'
   );
-  const defaultPlaySchoolPkgs = defaultPackages.filter(
-    (p) => p.categoryId === 'play-school'
+  const defaultPlaySchoolPkgs = filterNotDeleted(
+    defaultPackages.filter((p) => p.categoryId === 'play-school')
   );
 
-  if (!hasAnyPlaySchoolPkg && defaultPlaySchoolCat && defaultPlaySchoolPkgs.length > 0) {
-    const existingPlaySchoolCat = nextCategories.find((c) => c.id === 'play-school');
+  if (
+    shouldConsiderPlaySchoolSeed &&
+    !hasAnyPlaySchoolPkg &&
+    defaultPlaySchoolCat &&
+    defaultPlaySchoolPkgs.length > 0
+  ) {
     const nextPlaySchoolCat: PackageCategory =
-      !existingPlaySchoolCat ||
-      (!existingPlaySchoolCat.isActive &&
-        existingPlaySchoolCat.subtitle === 'Custom Preschool Launch & Consulting on Request')
+      !existingPlaySchoolCat || isLegacyDisabledPlaySchoolPlaceholder
         ? defaultPlaySchoolCat
         : { ...existingPlaySchoolCat, isActive: true };
 
@@ -561,27 +590,28 @@ export function mergeMissingPlaySchoolCatalog(
     needsPlaySchoolSeed = true;
   }
 
+  const existingDigitalIndiaCat = nextCategories.find(
+    (c) => c.id === 'digital-india'
+  );
+  const shouldConsiderDigitalIndiaSeed = !existingDigitalIndiaCat;
+
   const hasAnyDigitalIndiaPkg = nextPackages.some(
     (pkg) => pkg.categoryId === 'digital-india'
   );
   const defaultDigitalIndiaCat = defaultCategories.find(
     (c) => c.id === 'digital-india'
   );
-  const defaultDigitalIndiaPkgs = defaultPackages.filter(
-    (p) => p.categoryId === 'digital-india'
+  const defaultDigitalIndiaPkgs = filterNotDeleted(
+    defaultPackages.filter((p) => p.categoryId === 'digital-india')
   );
 
-  if (!hasAnyDigitalIndiaPkg && defaultDigitalIndiaCat && defaultDigitalIndiaPkgs.length > 0) {
-    const existingDigitalIndiaCat = nextCategories.find((c) => c.id === 'digital-india');
-    const nextDigitalIndiaCat: PackageCategory =
-      !existingDigitalIndiaCat
-        ? defaultDigitalIndiaCat
-        : { ...existingDigitalIndiaCat, isActive: true };
-
-    nextCategories = [
-      ...nextCategories.filter((c) => c.id !== 'digital-india'),
-      nextDigitalIndiaCat,
-    ];
+  if (
+    shouldConsiderDigitalIndiaSeed &&
+    !hasAnyDigitalIndiaPkg &&
+    defaultDigitalIndiaCat &&
+    defaultDigitalIndiaPkgs.length > 0
+  ) {
+    nextCategories = [...nextCategories, defaultDigitalIndiaCat];
     nextPackages = [...nextPackages, ...defaultDigitalIndiaPkgs];
     needsDigitalIndiaSeed = true;
   }

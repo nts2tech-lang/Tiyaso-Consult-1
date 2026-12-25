@@ -27,6 +27,7 @@ import {
   getDoc,
   getDocFromServer,
   getDocs,
+  limit,
   onSnapshot,
   query,
   setDoc,
@@ -240,6 +241,20 @@ function recordDeletedEntityId(bucket: DeletableEntityBucket, id: string): void 
     ...EMPTY_DELETED_RECORDS,
     ...all,
     [bucket]: Array.from(nextSet).slice(-400),
+  });
+}
+
+function removeDeletedEntityId(bucket: DeletableEntityBucket, id: string): void {
+  const all = loadLocal<Partial<DeletedRecordMap>>(
+    STORAGE_KEYS.deletedRecordIds,
+    EMPTY_DELETED_RECORDS
+  );
+  const existing = Array.isArray(all[bucket]) ? all[bucket] : [];
+  if (!existing.includes(id)) return;
+  saveLocal(STORAGE_KEYS.deletedRecordIds, {
+    ...EMPTY_DELETED_RECORDS,
+    ...all,
+    [bucket]: existing.filter((item) => item !== id),
   });
 }
 
@@ -735,7 +750,8 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         cached.categories,
         cached.packages,
         INITIAL_PACKAGE_CATEGORIES,
-        INITIAL_PACKAGES
+        INITIAL_PACKAGES,
+        { deletedPackageIds: loadDeletedRecordSet('packages') }
       ).categories;
     }
     const local = loadLocal(
@@ -761,7 +777,8 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         cached.categories,
         cached.packages,
         INITIAL_PACKAGE_CATEGORIES,
-        INITIAL_PACKAGES
+        INITIAL_PACKAGES,
+        { deletedPackageIds: loadDeletedRecordSet('packages') }
       ).packages;
     }
     const local = loadLocal(STORAGE_KEYS.packages, INITIAL_PACKAGES);
@@ -1126,6 +1143,11 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
     digitalProducts,
   };
 
+  const isVerifiedFirebaseAdmin =
+    adminSessionMode === 'firebase' && Boolean(firebaseUser?.emailVerified);
+  const isVerifiedFirebaseAdminRef = useRef(isVerifiedFirebaseAdmin);
+  isVerifiedFirebaseAdminRef.current = isVerifiedFirebaseAdmin;
+
   // Load public siteConfig & advisory catalog from Firestore in parallel using
   // stale-while-revalidate: paint sessionStorage immediately, then always verify
   // against live Cloud Firestore so admin text edits appear on client pages immediately.
@@ -1258,6 +1280,11 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         }
       })(),
       (async () => {
+        if (isVerifiedFirebaseAdminRef.current) {
+          if (isMountedRef.current) setPackagesLoading(false);
+          return;
+        }
+        const deletedPkgIds = loadDeletedRecordSet('packages');
         if (!forceRefresh) {
           const cached = readSessionCache<{
             categories: PackageCategory[];
@@ -1266,6 +1293,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
           if (
             cached &&
             isMountedRef.current &&
+            !isVerifiedFirebaseAdminRef.current &&
             !isLegacySamplePackageCatalog(cached.packages) &&
             !isLegacySampleCategoryCatalog(cached.categories)
           ) {
@@ -1273,7 +1301,8 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
               cached.categories,
               cached.packages,
               INITIAL_PACKAGE_CATEGORIES,
-              INITIAL_PACKAGES
+              INITIAL_PACKAGES,
+              { deletedPackageIds: deletedPkgIds }
             );
             setPackageCategories(hydrated.categories);
             setPackages(hydrated.packages);
@@ -1286,41 +1315,46 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
             getDocs(
               query(
                 collection(db, 'packageCategories'),
-                where('isActive', '==', true)
+                where('isActive', '==', true),
+                limit(50)
               )
             ),
             getDocs(
               query(
                 collection(db, 'packages'),
                 where('isPublished', '==', true),
-                where('isActive', '==', true)
+                where('isActive', '==', true),
+                limit(200)
               )
             ),
           ]);
-          if (!isMountedRef.current) return;
-          let baseCategories = INITIAL_PACKAGE_CATEGORIES;
-          if (!catSnap.empty) {
-            const remoteCats = catSnap.docs
-              .map((d) => d.data() as PackageCategory)
-              .sort((a, b) => a.displayOrder - b.displayOrder);
-            baseCategories = isLegacySampleCategoryCatalog(remoteCats)
+          if (!isMountedRef.current || isVerifiedFirebaseAdminRef.current) return;
+
+          const dbLooksUnseeded = catSnap.empty && pkgSnap.empty;
+          const remoteCats = catSnap.docs
+            .map((d) => d.data() as PackageCategory)
+            .sort((a, b) => a.displayOrder - b.displayOrder);
+          const remotePkgs = pkgSnap.docs
+            .map((d) => d.data() as AdvisoryPackage)
+            .sort((a, b) => a.displayOrder - b.displayOrder);
+
+          const baseCategories = dbLooksUnseeded
+            ? INITIAL_PACKAGE_CATEGORIES
+            : isLegacySampleCategoryCatalog(remoteCats)
               ? INITIAL_PACKAGE_CATEGORIES
               : remoteCats;
-          }
-          let basePackages = INITIAL_PACKAGES;
-          if (!pkgSnap.empty) {
-            const remotePkgs = pkgSnap.docs
-              .map((d) => d.data() as AdvisoryPackage)
-              .sort((a, b) => a.displayOrder - b.displayOrder);
-            basePackages = isLegacySamplePackageCatalog(remotePkgs)
+          const basePackages = dbLooksUnseeded
+            ? INITIAL_PACKAGES
+            : isLegacySamplePackageCatalog(remotePkgs)
               ? INITIAL_PACKAGES
               : remotePkgs;
-          }
+
           const mergedPublic = mergeMissingPlaySchoolCatalog(
             baseCategories,
             basePackages,
             INITIAL_PACKAGE_CATEGORIES,
-            INITIAL_PACKAGES
+            INITIAL_PACKAGES,
+            { deletedPackageIds: deletedPkgIds }
           );
           const resolvedCategories = mergedPublic.categories;
           const resolvedPackages = mergedPublic.packages;
@@ -1331,8 +1365,8 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
             categories: resolvedCategories,
             packages: resolvedPackages,
           });
-        } catch {
-          // Fallback to locally hydrated packages if offline or unseeded
+        } catch (err) {
+          handleFirestoreError(err, OperationType.LIST, 'packages', false);
         } finally {
           if (isMountedRef.current) setPackagesLoading(false);
         }
@@ -1509,6 +1543,107 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
       unsubscribe();
     };
   }, []);
+
+  // Real-time Firestore listener for `packageCategories` and `packages` so admin
+  // edits, unpublishes, reorders, and deletions reflect immediately across all open
+  // client tabs and devices without waiting for a manual refresh.
+  // Verified Firebase admins subscribe to the full unfiltered collections so drafts
+  // and inactive packages remain visible in the Admin Console.
+  useEffect(() => {
+    if (!authReady) return;
+
+    let active = true;
+    let hasCats = false;
+    let hasPkgs = false;
+    let latestCats: PackageCategory[] = [];
+    let latestPkgs: AdvisoryPackage[] = [];
+
+    const applySnapshots = () => {
+      if (!active || !isMountedRef.current || !hasCats || !hasPkgs) return;
+      const dbLooksUnseeded = latestCats.length === 0 && latestPkgs.length === 0;
+      const baseCategories = dbLooksUnseeded
+        ? INITIAL_PACKAGE_CATEGORIES
+        : isLegacySampleCategoryCatalog(latestCats)
+          ? INITIAL_PACKAGE_CATEGORIES
+          : latestCats;
+      const basePackages = dbLooksUnseeded
+        ? INITIAL_PACKAGES
+        : isLegacySamplePackageCatalog(latestPkgs)
+          ? INITIAL_PACKAGES
+          : latestPkgs;
+
+      const merged = mergeMissingPlaySchoolCatalog(
+        baseCategories,
+        basePackages,
+        INITIAL_PACKAGE_CATEGORIES,
+        INITIAL_PACKAGES,
+        { deletedPackageIds: loadDeletedRecordSet('packages') }
+      );
+
+      setPackageCategories(merged.categories);
+      setPackages(merged.packages);
+      setPackagesError(null);
+      setPackagesLoading(false);
+
+      // Only cache public-filtered snapshots so admin drafts never leak into public session cache.
+      if (!isVerifiedFirebaseAdmin) {
+        writeSessionCache(ADVISORY_SESSION_CACHE_KEYS.packagesBundle, {
+          categories: merged.categories,
+          packages: merged.packages,
+        });
+      }
+    };
+
+    const categoriesQuery = isVerifiedFirebaseAdmin
+      ? query(collection(db, 'packageCategories'), limit(50))
+      : query(
+          collection(db, 'packageCategories'),
+          where('isActive', '==', true),
+          limit(50)
+        );
+    const packagesQuery = isVerifiedFirebaseAdmin
+      ? query(collection(db, 'packages'), limit(200))
+      : query(
+          collection(db, 'packages'),
+          where('isPublished', '==', true),
+          where('isActive', '==', true),
+          limit(200)
+        );
+
+    const unsubCats = onSnapshot(
+      categoriesQuery,
+      (snap) => {
+        latestCats = snap.docs
+          .map((d) => d.data() as PackageCategory)
+          .sort((a, b) => a.displayOrder - b.displayOrder);
+        hasCats = true;
+        applySnapshots();
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, 'packageCategories', false);
+      }
+    );
+
+    const unsubPkgs = onSnapshot(
+      packagesQuery,
+      (snap) => {
+        latestPkgs = snap.docs
+          .map((d) => d.data() as AdvisoryPackage)
+          .sort((a, b) => a.displayOrder - b.displayOrder);
+        hasPkgs = true;
+        applySnapshots();
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, 'packages', false);
+      }
+    );
+
+    return () => {
+      active = false;
+      unsubCats();
+      unsubPkgs();
+    };
+  }, [authReady, isVerifiedFirebaseAdmin]);
 
   const suppressFirebaseAutoLoginRef = useRef(false);
 
@@ -1786,10 +1921,11 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
             const remoteCats = catSnap.docs.map((d) => d.data() as PackageCategory);
             const remotePkgs = pkgSnap.docs.map((d) => d.data() as AdvisoryPackage);
 
+            const dbLooksUnseeded = catSnap.empty && pkgSnap.empty;
             const shouldResetCategories =
-              catSnap.empty || isLegacySampleCategoryCatalog(remoteCats);
+              dbLooksUnseeded || isLegacySampleCategoryCatalog(remoteCats);
             const shouldResetPackages =
-              pkgSnap.empty || isLegacySamplePackageCatalog(remotePkgs);
+              dbLooksUnseeded || isLegacySamplePackageCatalog(remotePkgs);
 
             if (shouldResetCategories || shouldResetPackages) {
               try {
@@ -1840,7 +1976,8 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
                 remoteCats,
                 remotePkgs,
                 INITIAL_PACKAGE_CATEGORIES,
-                INITIAL_PACKAGES
+                INITIAL_PACKAGES,
+                { deletedPackageIds: loadDeletedRecordSet('packages') }
               );
               if (merged.needsPlaySchoolSeed || merged.needsDigitalIndiaSeed) {
                 try {
@@ -3701,6 +3838,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         throw new Error(formatAdminFirestoreWriteError(err, 'package'));
       }
 
+      removeDeletedEntityId('packages', normalized.id);
       setPackages((prev) => {
         const filtered = prev.filter((p) => p.id !== normalized.id);
         return [...filtered, normalized].sort((a, b) => a.displayOrder - b.displayOrder);
@@ -3720,17 +3858,13 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
 
   const deletePackage = useCallback(
     async (id: string) => {
-      if (adminSessionMode === 'none') {
-        throw new Error('Sign in to the Admin Console to delete a package.');
-      }
+      assertFirebaseCloudWriteSession('delete packages');
       const target = packages.find((p) => p.id === id);
-      if (adminSessionMode === 'firebase' && firebaseUser?.emailVerified) {
-        try {
-          await deleteDoc(doc(db, 'packages', id));
-        } catch (err) {
-          handleFirestoreError(err, OperationType.DELETE, `packages/${id}`, false);
-          throw new Error(formatAdminFirestoreWriteError(err, 'package deletion'));
-        }
+      try {
+        await deleteDoc(doc(db, 'packages', id));
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `packages/${id}`, false);
+        throw new Error(formatAdminFirestoreWriteError(err, 'package deletion'));
       }
       recordDeletedEntityId('packages', id);
       setPackages((prev) => prev.filter((p) => p.id !== id));
@@ -3742,7 +3876,7 @@ export function AdvisoryProvider({ children }: { children: React.ReactNode }) {
         'warning'
       );
     },
-    [packages, adminSessionMode, firebaseUser, appendAuditLog]
+    [packages, assertFirebaseCloudWriteSession, appendAuditLog]
   );
 
   const duplicatePackage = useCallback(
